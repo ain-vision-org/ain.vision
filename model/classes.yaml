@@ -1,0 +1,116 @@
+# جدول توحيد أسامي الفئات (T05). ده الملف الوحيد اللي بيربط أسامي المصادر بفئاتنا.
+#
+# classes: فئاتنا بالترتيب. الترتيب ده هو رقم الفئة في YOLO، فماتغيّرش ترتيب فئة موجودة؛ زوّد في الآخر بس.
+#   الوش والضهر فئة واحدة في التدريب، والوش/الضهر بيتسجّل في التقرير بس.
+#   العملات المعدنية متأجلة لـ T10 (حاجة مفتوحة #1).
+#
+# aliases: كل اسم ممكن ييجي من مصدر، وبيتربط بأنهي فئة وأنهي وش.
+#   name: الاسم زي ما هو في المصدر. بيتوحّد قبل المقارنة: حروف صغيرة، والمسافة و_ و- زي بعض،
+#         والأرقام العربية زي الإنجليزي. يعني "10_Front" = "10 front".
+#   side: front (وش) / back (ضهر) / unknown (مش معروف).
+#   source: (اختياري) kaggle / roboflow / ours. لو موجود الاسم ده يخص المصدر ده بس، وبيكسب على الاسم العام.
+#   confirmed: false = لسه مش متأكدين. prepare_data.py بيقف لو لقى اسم مش متأكد في الداتا.
+#              بعد ما تراجع الاسم الحقيقي (python prepare_data.py --list-names) خليها true.
+#   note: ملاحظة للمراجعة.
+#
+# ignore: أسامي بنرميها عمدًا. أي صورة فيها مربع باسم منهم بتتشال كلها (عشان الحاجة دي ماتتعلّمش إنها خلفية).
+#
+# أي اسم في الداتا مش هنا ولا في ignore: السكريبت بيقف ويقول الاسم وعدده.
+
+classes:
+  - {id: egp5_paper, ar: خمسة جنيه, value: 5, material: paper}
+  - {id: egp10_paper, ar: عشرة جنيه, value: 10, material: paper}
+  - {id: egp20_paper, ar: عشرين جنيه, value: 20, material: paper}
+  - {id: egp50_paper, ar: خمسين جنيه, value: 50, material: paper}
+  - {id: egp100_paper, ar: مية جنيه, value: 100, material: paper}
+  - {id: egp200_paper, ar: ميتين جنيه, value: 200, material: paper}
+  - {id: egp10_polymer, ar: عشرة جنيه بلاستيك, value: 10, material: polymer}
+  - {id: egp20_polymer, ar: عشرين جنيه بلاستيك, value: 20, material: polymer}
+  - {id: not_egp, ar: مش فلوس مصرية, value: null, material: other}
+
+# كل الأسامي دي متوقعة ولسه مش متأكدة: مفيش حد شاف أسامي Kaggle وRoboflow الحقيقية لسه (بتتراجع في T06).
+aliases:
+  # ورق
+  - {name: "5", class: egp5_paper, side: unknown, confirmed: false}
+  - {name: "5 egp", class: egp5_paper, side: unknown, confirmed: false}
+  - {name: "5 pounds", class: egp5_paper, side: unknown, confirmed: false}
+  - {name: "five", class: egp5_paper, side: unknown, confirmed: false}
+  - {name: "5 front", class: egp5_paper, side: front, confirmed: false}
+  - {name: "5 egp front", class: egp5_paper, side: front, confirmed: false}
+  - {name: "5 back", class: egp5_paper, side: back, confirmed: false}
+  - {name: "5 egp back", class: egp5_paper, side: back, confirmed: false}
+
+  - {name: "10", class: egp10_paper, side: unknown, confirmed: false,
+     note: "ممكن الصور فيها البلاستيك كمان؛ بص على عينة قبل ما تأكّد"}
+  - {name: "10 egp", class: egp10_paper, side: unknown, confirmed: false}
+  - {name: "10 pounds", class: egp10_paper, side: unknown, confirmed: false}
+  - {name: "ten", class: egp10_paper, side: unknown, confirmed: false}
+  - {name: "10 front", class: egp10_paper, side: front, confirmed: false}
+  - {name: "10 egp front", class: egp10_paper, side: front, confirmed: false}
+  - {name: "10 back", class: egp10_paper, side: back, confirmed: false}
+  - {name: "10 egp back", class: egp10_paper, side: back, confirmed: false}
+
+  - {name: "20", class: egp20_paper, side: unknown, confirmed: false,
+     note: "ممكن الصور فيها البلاستيك كمان؛ بص على عينة قبل ما تأكّد"}
+  - {name: "20 egp", class: egp20_paper, side: unknown, confirmed: false}
+  - {name: "20 pounds", class: egp20_paper, side: unknown, confirmed: false}
+  - {name: "twenty", class: egp20_paper, side: unknown, confirmed: false}
+  - {name: "20 front", class: egp20_paper, side: front, confirmed: false}
+  - {name: "20 egp front", class: egp20_paper, side: front, confirmed: false}
+  - {name: "20 back", class: egp20_paper, side: back, confirmed: false}
+  - {name: "20 egp back", class: egp20_paper, side: back, confirmed: false}
+
+  - {name: "50", class: egp50_paper, side: unknown, confirmed: false}
+  - {name: "50 egp", class: egp50_paper, side: unknown, confirmed: false}
+  - {name: "50 pounds", class: egp50_paper, side: unknown, confirmed: false}
+  - {name: "fifty", class: egp50_paper, side: unknown, confirmed: false}
+  - {name: "50 front", class: egp50_paper, side: front, confirmed: false}
+  - {name: "50 egp front", class: egp50_paper, side: front, confirmed: false}
+  - {name: "50 back", class: egp50_paper, side: back, confirmed: false}
+  - {name: "50 egp back", class: egp50_paper, side: back, confirmed: false}
+
+  - {name: "100", class: egp100_paper, side: unknown, confirmed: false}
+  - {name: "100 egp", class: egp100_paper, side: unknown, confirmed: false}
+  - {name: "100 pounds", class: egp100_paper, side: unknown, confirmed: false}
+  - {name: "hundred", class: egp100_paper, side: unknown, confirmed: false}
+  - {name: "100 front", class: egp100_paper, side: front, confirmed: false}
+  - {name: "100 egp front", class: egp100_paper, side: front, confirmed: false}
+  - {name: "100 back", class: egp100_paper, side: back, confirmed: false}
+  - {name: "100 egp back", class: egp100_paper, side: back, confirmed: false}
+
+  - {name: "200", class: egp200_paper, side: unknown, confirmed: false}
+  - {name: "200 egp", class: egp200_paper, side: unknown, confirmed: false}
+  - {name: "200 pounds", class: egp200_paper, side: unknown, confirmed: false}
+  - {name: "200 front", class: egp200_paper, side: front, confirmed: false}
+  - {name: "200 egp front", class: egp200_paper, side: front, confirmed: false}
+  - {name: "200 back", class: egp200_paper, side: back, confirmed: false}
+  - {name: "200 egp back", class: egp200_paper, side: back, confirmed: false}
+
+  # بلاستيك. "new" بالذات مش مضمون: ممكن يكون ورق بتصميم جديد مش بلاستيك.
+  - {name: "10 new", class: egp10_polymer, side: unknown, confirmed: false,
+     note: "ممكن يكون ورق بتصميم جديد مش بلاستيك؛ بص على عينة صور"}
+  - {name: "new 10", class: egp10_polymer, side: unknown, confirmed: false,
+     note: "ممكن يكون ورق بتصميم جديد مش بلاستيك؛ بص على عينة صور"}
+  - {name: "new 10 front", class: egp10_polymer, side: front, confirmed: false,
+     note: "ممكن يكون ورق بتصميم جديد مش بلاستيك؛ بص على عينة صور"}
+  - {name: "new 10 back", class: egp10_polymer, side: back, confirmed: false,
+     note: "ممكن يكون ورق بتصميم جديد مش بلاستيك؛ بص على عينة صور"}
+  - {name: "10 polymer", class: egp10_polymer, side: unknown, confirmed: false}
+  - {name: "10 plastic", class: egp10_polymer, side: unknown, confirmed: false}
+  - {name: "20 new", class: egp20_polymer, side: unknown, confirmed: false,
+     note: "ممكن يكون ورق بتصميم جديد مش بلاستيك؛ بص على عينة صور"}
+  - {name: "new 20", class: egp20_polymer, side: unknown, confirmed: false,
+     note: "ممكن يكون ورق بتصميم جديد مش بلاستيك؛ بص على عينة صور"}
+  - {name: "new 20 front", class: egp20_polymer, side: front, confirmed: false,
+     note: "ممكن يكون ورق بتصميم جديد مش بلاستيك؛ بص على عينة صور"}
+  - {name: "new 20 back", class: egp20_polymer, side: back, confirmed: false,
+     note: "ممكن يكون ورق بتصميم جديد مش بلاستيك؛ بص على عينة صور"}
+  - {name: "20 polymer", class: egp20_polymer, side: unknown, confirmed: false}
+  - {name: "20 plastic", class: egp20_polymer, side: unknown, confirmed: false}
+
+  # مش فلوس مصرية (صورنا، T10)
+  - {name: "not egp", class: not_egp, side: unknown, confirmed: false}
+  - {name: "foreign", class: not_egp, side: unknown, confirmed: false}
+
+ignore:
+  - {name: "coin", confirmed: false, note: "العملات المعدنية متأجلة لـ T10"}

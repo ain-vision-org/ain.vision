@@ -1,0 +1,41 @@
+# إعدادات تجهيز الداتا (T05). أسامي الفئات في classes.yaml مش هنا.
+
+seed: 2026  # نفس الداتا + نفس الـ seed = نفس التقسيم
+
+split:
+  ours_test_fraction: 0.3  # نسبة مجموعات صورنا اللي بتروح الاختبار (الاختبار من صورنا بس، قاعدة 13.3)
+  val_fraction: 0.15       # نسبة المراجعة من الباقي (الداتا الجاهزة + باقي صورنا)
+
+dedup:
+  hash_max_distance: 8       # من 64: صورتين الفرق بين بصماتهم كده أو أقل = شبه بعض
+  warn_group_fraction: 0.05  # تحذير لو مجموعة واحدة فيها أكتر من النسبة دي من الصور
+  warn_group_min_images: 50  # ... ولو فيها الصور دي على الأقل (عشان الداتا الصغيرة ماتطلّعش تحذير على الفاضي)
+
+boxes:
+  min_size: 0.002  # مربع عرضه أو طوله أقل من كده (من حجم الصورة) بيتشال
+
+targets:  # تقدير مبدئي (13.4 و13-testing)، بيطلّع تحذير في التقرير لو أقل
+  train_boxes: 300
+  test_boxes: 100
+
+image_extensions: [.jpg, .jpeg, .png, .bmp, .webp]
+
+# أسامي صورنا: N<رقم الورقة>_<YYYYMMDD>_<كلمات الظروف بأي ترتيب>_<رقم>.jpg
+# مثال: N012_20261101_day_folded_hand_near_plain_ph-samsung_01.jpg
+# الموبايل: كلمة بتبدأ بـ ph- (أي اسم بعدها).
+conditions:
+  light:
+    ar: الإضاءة
+    values: {day: نهار, yellow: لمبة صفرا, white: لمبة بيضا, dim: ضلمة نسبيًا, flash: فلاش}
+  state:
+    ar: الحالة
+    values: {new: جديدة, old: قديمة, folded: مطوية, crumpled: مكرمشة, torn: مقطعة شوية, written: مكتوب عليها}
+  hold:
+    ar: المسك
+    values: {hand: في الإيد, table: على ترابيزة, wallet: في المحفظة, multi: كذا ورقة, stacked: ورقة فوق ورقة}
+  angle:
+    ar: الزاوية والمسافة
+    values: {near: قريب, far: بعيد, tilted: مايلة, half: نص الورقة}
+  background:
+    ar: الخلفية
+    values: {plain: سادة, busy: زحمة, cloth: قماش, wood: خشب}

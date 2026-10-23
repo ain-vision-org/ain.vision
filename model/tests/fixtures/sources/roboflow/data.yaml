@@ -1,0 +1,10 @@
+names:
+- 10 front
+- 10 back
+- 200 front
+- 200 back
+- 50 front
+nc: 5
+test: ../test/images
+train: ../train/images
+val: ../valid/images

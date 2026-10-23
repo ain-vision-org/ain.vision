@@ -64,7 +64,8 @@
 - أسامي موديلات Gemini: server/settings.toml بس (قرار 23)
 - فحص الـ APK (أذونات + بصمة، على الـ CI بعد البناء): python3 scripts/check_apk.py ain-debug.apk
 - الـ APK: بيتبني على GitHub Actions (.github/workflows/checks.yml) ويتحط في Release «latest-debug» بعد كل push لـ main
-- اختبارات الداتا: cd model && pytest
+- اختبارات الداتا: cd model && pip install -r requirements-dev.txt && pytest
+- تجهيز الداتا (T05): cd model && python prepare_data.py --kaggle K --roboflow R --ours O [--list-names]؛ أسامي الفئات في model/classes.yaml بس
 - تقييم الموديل: cd model && python evaluate.py (بيكتب model/reports/)
 - الجمل الصوتية: cd voice && python generate.py --check
 - حالة الـ CI: gh run list --limit 5 ، gh run view <id> --log-failed
