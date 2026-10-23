@@ -1,0 +1,10 @@
+# ممنوع أي سر يدخل الـ image
+.env
+*.env
+.env.*
+tests/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/

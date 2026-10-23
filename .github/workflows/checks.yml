@@ -1,4 +1,4 @@
-# فحوصات T01، واختبارات التطبيق والسيرفر وبناء الـ APK (T03).
+# فحوصات T01، واختبارات التطبيق والسيرفر وبناء الـ APK (T03)، وبناء Docker للسيرفر من غير رفع (T04).
 # على كل PR وكل push لـ main. الـ Release «latest-debug» بيتعمل من main بس.
 name: checks
 
@@ -76,15 +76,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: pytest (if server exists)
+      - name: pip install
+        working-directory: server
+        run: pip install -r requirements-dev.txt
+      - name: pytest
+        working-directory: server
+        run: pytest -v
+      # بناء وتشغيل الـ image هنا بس، من غير رفع (deploy).
+      - name: Docker build and /health
         working-directory: server
         run: |
-          if [[ ! -f requirements.txt ]]; then
-            echo "مفيش server/requirements.txt لسه (T04)، مفيش اختبارات سيرفر."
-            exit 0
-          fi
-          pip install -r requirements.txt pytest
-          pytest -v
+          docker build -t ain-server:ci .
+          docker run -d --name ain-server -p 8080:8080 ain-server:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/health; then echo; exit 0; fi
+            sleep 1
+          done
+          docker logs ain-server
+          exit 1
 
   apk:
     name: Build debug APK and check permissions/signature

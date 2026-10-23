@@ -1,0 +1,13 @@
+# إعدادات السيرفر: المكان الوحيد لأسامي موديلات Gemini (قرار 23).
+# الأسامي بتتغير كل كام شهر: غيّرها هنا بس، مش في الكود.
+# مفيش أي مفتاح هنا. المفاتيح: docs/ENVIRONMENT.md
+
+[gemini]
+# الفهم والقراية والوصف وفهم التذكير
+understand = "gemini-3.5-flash-lite"
+# مراجعة الفلوس لما الثقة بين الحدّين (T21)
+money_review = "gemini-3.5-flash-lite"
+# الصوت ← نص
+transcribe = "gemini-3.5-transcribe"
+# نص ← صوت (مبدئي: بيتحسم بالتجربة في T08)
+tts = "gemini-3.8-flash-lite-tts"
