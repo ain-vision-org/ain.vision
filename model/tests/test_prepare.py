@@ -28,6 +28,7 @@ def test_full_run_writes_yolo_dataset_and_report(sources, tmp_path, capsys):
     rows = list(csv.DictReader(open(out / "manifest.csv", encoding="utf-8")))
     assert len(rows) == 36  # 38 صورة - k07 (من غير مربعات) - k06 (فيها coin)
     assert {r["source"] for r in rows if r["split"] == "test"} == {"ours"}
+    assert next(r for r in rows if "IMG_9999" in r["original"])["dropped"] == "unnamed"
     # ملف مربعات: الفئة egp200_paper رقمها 5
     poly = next(r for r in rows if "IMG_011" in r["original"])
     line = (out / "labels" / poly["split"] / poly["file"]).with_suffix(".txt").read_text()

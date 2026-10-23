@@ -2,11 +2,14 @@ import pytest
 
 from ain_data.config import ConfigError, load_classes, load_config
 from ain_data.convert import (
-    BAD_IMAGE, BAD_LABEL, BOX_CLIPPED, BOX_DROPPED, IGNORED_IMAGE, NO_LABEL, OURS_NAME, OURS_WORD,
+    BAD_IMAGE, BAD_LABEL, BOX_CLIPPED, BOX_DROPPED, EXIF_ROTATED, EXIF_UNSURE, IGNORED_IMAGE, NO_LABEL,
+    OURS_NAME, OURS_WORD,
     name_inventory, origin_stem, parse_ours_name, scan_source, to_items,
 )
 
-from .conftest import FIXTURE_CLASSES, write_image
+from PIL import Image
+
+from .conftest import FIXTURE_CLASSES, pattern_image, write_image
 
 CFG = load_config()
 
@@ -131,3 +134,59 @@ def test_inventory_marks_unknown_and_unconfirmed(sources):
     assert not by_name["10 front"]["mapping"].confirmed
     rows = name_inventory(scan(sources, "ours")[0], load_classes())
     assert {r["name"] for r in rows if r["mapping"] is None} == {"10 polymer front", "20 polymer back"}
+
+
+VOC_BOX = "<object><name>50</name><bndbox><xmin>8</xmin><ymin>4</ymin><xmax>24</xmax><ymax>12</ymax></bndbox></object>"
+
+
+def test_voc_same_names_in_train_and_test_folders(tmp_path):
+    """train/images/1.jpg + train/annotations/1.xml، ونفس الأسامي في test/."""
+    for split, pattern in (("train", 1), ("test", 2)):
+        write_image(tmp_path / split / "images" / "1.jpg", pattern)
+        (tmp_path / split / "annotations").mkdir()
+        (tmp_path / split / "annotations" / "1.xml").write_text(f"<annotation>{VOC_BOX}</annotation>")
+    raws, problems = scan_source("kaggle", tmp_path, "kaggle", CFG)
+    assert problems == [] and len(raws) == 2
+    # تعادل حقيقي (ملفين XML بنفس البعد): مانخمّنش
+    write_image(tmp_path / "x" / "2.jpg", 3)
+    for d in ("a", "b"):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "2.xml").write_text(f"<annotation>{VOC_BOX}</annotation>")
+    raws, problems = scan_source("kaggle", tmp_path, "kaggle", CFG)
+    assert [(p.kind, p.path) for p in problems] == [(NO_LABEL, "kaggle/x/2.jpg")]
+
+
+def save_rotated(path, size=(64, 32)):
+    """صورة خام 64×32 وEXIF بيقول تتلف 90 (يعني ultralytics بيشوفها 32×64)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img = Image.fromarray(pattern_image(1)).resize(size).convert("RGB")
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    img.save(path, exif=exif)
+
+
+def test_exif_rotated_voc(tmp_path):
+    save_rotated(tmp_path / "ok" / "a.jpg")  # الـ XML على الصورة الملفوفة (32×64)
+    (tmp_path / "ok" / "a.xml").write_text(
+        f"<annotation><size><width>32</width><height>64</height></size>{VOC_BOX}</annotation>"
+    )
+    raws, problems = scan_source("kaggle", tmp_path / "ok", "kaggle", CFG)
+    assert problems == []
+    assert (raws[0].width, raws[0].height) == (32, 64)
+    assert raws[0].boxes[0].xc == pytest.approx(16 / 32) and raws[0].boxes[0].yc == pytest.approx(8 / 64)
+
+    save_rotated(tmp_path / "raw" / "a.jpg")  # الـ XML على الصورة الخام (64×32): المربعات هتبقى غلط
+    (tmp_path / "raw" / "a.xml").write_text(
+        f"<annotation><size><width>64</width><height>32</height></size>{VOC_BOX}</annotation>"
+    )
+    raws, problems = scan_source("kaggle", tmp_path / "raw", "kaggle", CFG)
+    assert raws == [] and [p.kind for p in problems] == [EXIF_ROTATED]
+
+
+def test_exif_rotated_yolo_is_flagged(tmp_path):
+    save_rotated(tmp_path / "images" / "a.jpg")
+    (tmp_path / "labels").mkdir()
+    (tmp_path / "labels" / "a.txt").write_text("0 0.5 0.5 0.2 0.2\n")
+    (tmp_path / "data.yaml").write_text("names: ['50']\n")
+    raws, problems = scan_source("roboflow", tmp_path, "roboflow", CFG)
+    assert len(raws) == 1 and [p.kind for p in problems] == [EXIF_UNSURE]

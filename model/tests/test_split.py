@@ -5,7 +5,7 @@ from PIL import Image
 
 from ain_data.config import load_classes, load_config
 from ain_data.convert import Box, Item, scan_source, to_items
-from ain_data.split import DROP_LEAK, TEST, TRAIN, VAL, make_split, verify_split
+from ain_data.split import DROP_LEAK, DROP_TEST_COPY, DROP_UNNAMED, TEST, TRAIN, VAL, make_split, verify_split
 
 from .conftest import FIXTURE_CLASSES, pattern_image
 
@@ -58,8 +58,8 @@ def test_fixture_test_is_ours_only_and_other_days(sources):
     for cid in ("egp10_polymer", "egp20_polymer"):
         splits = {result.split.get(it.key) for it in items if cid in it.class_ids}
         assert {TEST, TRAIN} <= splits, cid
-    # الصورة اللي اسمها مش بالشكل ماتروحش الاختبار
-    assert by_name(items, result, "IMG_9999") <= {TRAIN, VAL}
+    # الصورة اللي اسمها مش بالشكل بتتشال لما يبقى فيه اختبار (ممكن تبقى نفس ورقة اختبار)
+    assert by_name(items, result, "IMG_9999") == {DROP_UNNAMED}
 
 
 def test_split_is_deterministic(sources):
@@ -153,3 +153,40 @@ def test_class_keeps_training_photos():
     assert result.split["ours/x1"] != TEST
     assert TEST in {result.split["ours/y1"], result.split["ours/y2"]}
     assert TRAIN in {result.split["ours/y1"], result.split["ours/y2"]}
+
+
+def test_test_keeps_one_copy_per_photo():
+    """Roboflow augmentation لصورنا: الاختبار فيه نسخة واحدة بس."""
+    items = sorted(
+        [
+            replace(make_item("ours/a_jpg.rf.1", "ours", 1, note="1", date="20261101"), origin="ours:a"),
+            replace(make_item("ours/a_jpg.rf.2", "ours", 1, "rot90", note="1", date="20261101"), origin="ours:a"),
+            replace(make_item("ours/a_jpg.rf.3", "ours", 4, note="1", date="20261101"), origin="ours:a"),
+            make_item("ours/b", "ours", 1, "bright", note="1", date="20261101"),  # شبهها من غير نفس الأصل
+            make_item("ours/c", "ours", 2, note="2", date="20261102"),
+            make_item("roboflow/r", "roboflow", 3),
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, replace(CFG, ours_test_fraction=0.5))
+    assert verify_split(items, result) == []
+    in_test = [k for k, v in result.split.items() if v == TEST]
+    copies = [k for k, v in result.dropped.items() if v == DROP_TEST_COPY]
+    if "ours/c" in in_test:
+        assert in_test == ["ours/c"] and copies == []
+    else:
+        assert in_test == ["ours/a_jpg.rf.1"]
+        assert sorted(copies) == ["ours/a_jpg.rf.2", "ours/a_jpg.rf.3", "ours/b"]
+
+    broken = replace(result, split=dict(result.split), dropped={})
+    for k in ("ours/a_jpg.rf.1", "ours/a_jpg.rf.2", "ours/a_jpg.rf.3", "ours/b"):
+        broken.split[k] = TEST
+    problems = verify_split(items, broken)
+    assert any("في الاختبار 3 مرات" in p for p in problems)
+    assert any("شبه بعض في الاختبار" in p for p in problems)
+
+
+def test_unnamed_ours_kept_when_there_is_no_test():
+    items = [make_item("ours/IMG_1", "ours", 1), make_item("roboflow/r", "roboflow", 2)]
+    result = make_split(items, CFG)
+    assert result.dropped == {} and result.split["ours/IMG_1"] in (TRAIN, VAL)

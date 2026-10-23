@@ -25,7 +25,13 @@ TRAIN, VAL, TEST = "train", "val", "test"
 SPLITS = (TRAIN, VAL, TEST)
 
 DROP_LEAK = "leak"
-DROP_LABELS = {DROP_LEAK: "شبه صورة اختبار أو من نفس الورقة (اتشالت عشان الاختبار يفضل نضيف)"}
+DROP_UNNAMED = "unnamed"
+DROP_TEST_COPY = "test_copy"
+DROP_LABELS = {
+    DROP_LEAK: "شبه صورة اختبار أو من نفس الورقة (اتشالت عشان الاختبار يفضل نضيف)",
+    DROP_UNNAMED: "من صورنا ومن غير رقم ورقة وتاريخ في الاسم، وفيه اختبار (اتشالت: ممكن تبقى نفس ورقة في الاختبار)",
+    DROP_TEST_COPY: "نسخة تانية (نفس الأصل في Roboflow أو شبهها خالص) من صورة في الاختبار (اتشالت؛ الاختبار فيه نسخة واحدة)",
+}
 
 
 @dataclass
@@ -146,6 +152,25 @@ def make_split(items: list[Item], cfg: DataConfig) -> SplitResult:
             if len(chosen) == len(blocks):
                 result.warnings.append("كل مجموعات صورنا راحت الاختبار؛ مفيش صور لينا في التدريب")
 
+    # نسخة واحدة بس من كل صورة في الاختبار (Roboflow ممكن يكون عامل augmentation)
+    if test:
+        same = UnionFind(len(items))
+        first_origin: dict[str, int] = {}
+        for i in sorted(test):
+            o = items[i].origin
+            if o:
+                if o in first_origin:
+                    same.union(first_origin[o], i)
+                else:
+                    first_origin[o] = i
+        for i, j in result.pairs:
+            if i in test and j in test:
+                same.union(i, j)
+        for members in same.groups(sorted(test)):
+            for i in members[1:]:
+                result.dropped[items[i].key] = DROP_TEST_COPY
+                test.discard(i)
+
     for i in sorted(test):
         result.split[items[i].key] = TEST
 
@@ -153,11 +178,18 @@ def make_split(items: list[Item], cfg: DataConfig) -> SplitResult:
     for members in groups:
         if any(i in test for i in members):
             for i in members:
-                if i not in test:
+                if i not in test and items[i].key not in result.dropped:
                     result.dropped[items[i].key] = DROP_LEAK
+    if test:
+        for it in items:
+            if it.source == "ours" and not _test_eligible(it) and it.key not in result.dropped:
+                result.dropped[it.key] = DROP_UNNAMED
 
     # 4. تدريب ومراجعة
-    remaining = [g for g in groups if not any(i in test for i in g)]
+    remaining = [
+        [i for i in g if items[i].key not in result.dropped] for g in groups if not any(i in test for i in g)
+    ]
+    remaining = [g for g in remaining if g]
     total_by_class = Counter(_main_class([items[i]]) for g in remaining for i in g)
     in_val: Counter = Counter()
     rng.shuffle(remaining)
@@ -202,6 +234,19 @@ def verify_split(items: list[Item], result: SplitResult) -> list[str]:
     for it in items:
         if where.get(it.key) == TEST and (it.source in READY_SOURCES or not _test_eligible(it)):
             problems.append(f"صورة في الاختبار مش من صورنا (أو من غير رقم ورقة وتاريخ): {it.key}")
+
+    has_test = any(where.get(it.key) == TEST for it in items)
+    for it in items:
+        if has_test and it.source == "ours" and where.get(it.key) and not _test_eligible(it):
+            problems.append(f"صورة من صورنا من غير رقم ورقة وتاريخ وفيه اختبار: {it.key}")
+
+    test_origins = Counter(it.origin for it in items if where.get(it.key) == TEST and it.origin)
+    for origin, n in sorted(test_origins.items()):
+        if n > 1:
+            problems.append(f"أصل Roboflow {origin} في الاختبار {n} مرات")
+    for i, j in result.pairs:
+        if where.get(items[i].key) == TEST == where.get(items[j].key):
+            problems.append(f"صورتين شبه بعض في الاختبار: {items[i].key} و{items[j].key}")
 
     test_days = {it.date for it in items if where.get(it.key) == TEST}
     for it in items:

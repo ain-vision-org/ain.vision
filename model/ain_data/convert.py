@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import yaml
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .config import SOURCES, ClassTable, ConfigError, DataConfig, Mapping, normalize_name
 
@@ -37,6 +37,8 @@ BOX_CLIPPED = "box_clipped"
 IGNORED_IMAGE = "ignored_image"
 OURS_NAME = "ours_name"
 OURS_WORD = "ours_word"
+EXIF_ROTATED = "exif_rotated"
+EXIF_UNSURE = "exif_unsure"
 
 PROBLEM_LABELS = {
     NO_LABEL: "صورة مالهاش ملف مربعات (اتشالت)",
@@ -47,6 +49,8 @@ PROBLEM_LABELS = {
     IGNORED_IMAGE: "صورة فيها اسم من ignore (اتشالت)",
     OURS_NAME: "صورة من صورنا اسمها مش بالشكل N<رقم>_<تاريخ> (مش هتروح الاختبار)",
     OURS_WORD: "كلمة ظرف مش معروفة في اسم صورة من صورنا",
+    EXIF_ROTATED: "صورة ملفوفة بالـ EXIF ومربعات VOC بتاعتها على الصورة الخام (اتشالت)",
+    EXIF_UNSURE: "صورة ملفوفة بالـ EXIF (اتسابت؛ بص على مربعاتها)",
 }
 
 
@@ -194,11 +198,26 @@ def _read_yolo(label: Path, names: list[str]) -> list[RawBox]:
     return boxes
 
 
-def _read_voc(xml_path: Path, width: int, height: int) -> list[RawBox]:
+def _voc_size(root) -> tuple[int, int] | None:
+    try:
+        return int(float(root.findtext("size/width"))), int(float(root.findtext("size/height")))
+    except (TypeError, ValueError):
+        return None
+
+
+def _read_voc(xml_path: Path, opened: "_Opened") -> tuple[list[RawBox], str | None]:
+    """المربعات، ومشكلة EXIF لو فيه. ultralytics بيفتح الصورة بعد ما يلفّها بالـ EXIF،
+    فالمربعات لازم تبقى على الصورة الملفوفة."""
     try:
         root = ET.parse(xml_path).getroot()
     except ET.ParseError as exc:
         raise ValueError(str(exc)) from exc
+    width, height = opened.width, opened.height
+    if opened.rotated:
+        xml_size = _voc_size(root)
+        # مربعات على الصورة الملفوفة: ينفع نعرف بس لو الطول والعرض اتبدلوا وملف XML مكتوب فيه المقاس الملفوف
+        if xml_size is None or xml_size != (width, height) or (width, height) == opened.raw_size:
+            return [], EXIF_ROTATED
     boxes = []
     for obj in root.iter("object"):
         name = (obj.findtext("name") or "").strip()
@@ -212,15 +231,47 @@ def _read_voc(xml_path: Path, width: int, height: int) -> list[RawBox]:
         boxes.append(
             RawBox(name, (x1 + x2) / 2 / width, (y1 + y2) / 2 / height, (x2 - x1) / width, (y2 - y1) / height)
         )
-    return boxes
+    return boxes, None
 
 
-def _open(path: Path) -> tuple[int, int, np.ndarray]:
+@dataclass
+class _Opened:
+    width: int  # بعد اللفّ بالـ EXIF (زي ما ultralytics بيشوفها)
+    height: int
+    raw_size: tuple[int, int]
+    rotated: bool  # فيه EXIF orientation غير 1
+    thumb: np.ndarray
+
+
+def _open(path: Path) -> _Opened:
     with Image.open(path) as img:
-        width, height = img.size
+        raw_size = img.size
+        orientation = img.getexif().get(0x0112, 1)
+        rotated = orientation not in (1, None)
+        width, height = (raw_size[1], raw_size[0]) if orientation in (5, 6, 7, 8) else raw_size
         img.draft("L", (THUMB * 2, THUMB * 2))  # أسرع للـ JPEG الكبيرة
-        thumb = np.asarray(img.convert("L").resize((THUMB, THUMB), Image.BILINEAR), dtype=np.uint8)
-    return width, height, thumb
+        small = ImageOps.exif_transpose(img.convert("L")) if rotated else img.convert("L")
+        thumb = np.asarray(small.resize((THUMB, THUMB), Image.BILINEAR), dtype=np.uint8)
+    return _Opened(width, height, raw_size, rotated, thumb)
+
+
+def _nearest_xml(img: Path, candidates: list[Path]) -> Path | None:
+    """ملف XML بنفس الاسم وفولدره أقرب لفولدر الصورة. لو فيه تعادل: None."""
+    if not candidates:
+        return None
+
+    def shared(x: Path) -> int:
+        n = 0
+        for a, b in zip(img.parent.parts, x.parent.parts):
+            if a != b:
+                break
+            n += 1
+        return n
+
+    scores = sorted(((shared(x), x) for x in candidates), reverse=True)
+    if len(scores) > 1 and scores[0][0] == scores[1][0]:
+        return None
+    return scores[0][1]
 
 
 def scan_source(source: str, root: Path, root_label: str, cfg: DataConfig) -> tuple[list[RawImage], list[Problem]]:
@@ -239,13 +290,12 @@ def scan_source(source: str, root: Path, root_label: str, cfg: DataConfig) -> tu
     for img in images:
         rel = img.relative_to(root).as_posix()
         yolo = _yolo_label_path(img)
-        xml_candidates = [x for x in xml_by_stem.get(img.stem.lower(), []) if x.parent == img.parent]
-        xml_candidates = xml_candidates or xml_by_stem.get(img.stem.lower(), [])
-        if yolo is None and len(xml_candidates) != 1:
+        xml = None if yolo is not None else _nearest_xml(img, xml_by_stem.get(img.stem.lower(), []))
+        if yolo is None and xml is None:
             problems.append(Problem(NO_LABEL, f"{root_label}/{rel}"))
             continue
         try:
-            width, height, thumb = _open(img)
+            opened = _open(img)
         except (UnidentifiedImageError, OSError, ValueError) as exc:
             problems.append(Problem(BAD_IMAGE, f"{root_label}/{rel}", str(exc)))
             continue
@@ -256,12 +306,17 @@ def scan_source(source: str, root: Path, root_label: str, cfg: DataConfig) -> tu
                 if names is None:
                     raise ConfigError(f"{root}: فيه مربعات YOLO ومفيش data.yaml ولا classes.txt بالأسامي")
                 boxes = _read_yolo(yolo, names)
+                if opened.rotated:  # YOLO نسب، فمانقدرش نعرف اتعملت على أنهي اتجاه
+                    problems.append(Problem(EXIF_UNSURE, f"{root_label}/{rel}"))
             else:
-                boxes = _read_voc(xml_candidates[0], width, height)
+                boxes, exif_problem = _read_voc(xml, opened)
+                if exif_problem:
+                    problems.append(Problem(exif_problem, f"{root_label}/{rel}"))
+                    continue
         except ValueError as exc:
             problems.append(Problem(BAD_LABEL, f"{root_label}/{rel}", str(exc)))
             continue
-        out.append(RawImage(source, root_label, img, rel, width, height, thumb, boxes))
+        out.append(RawImage(source, root_label, img, rel, opened.width, opened.height, opened.thumb, boxes))
     return out, problems
 
 
