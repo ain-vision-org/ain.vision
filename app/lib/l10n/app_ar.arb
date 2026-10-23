@@ -1,0 +1,42 @@
+{
+  "@@locale": "ar",
+
+  "appTitle": "عين",
+  "@appTitle": {"description": "اسم التطبيق"},
+
+  "cameraOn": "الكاميرا شغالة",
+  "@cameraOn": {"description": "وصف الكاميرا لقارئ الشاشة وهي شغالة"},
+
+  "cameraStarting": "بفتح الكاميرا",
+  "@cameraStarting": {"description": "وإحنا بنتأكد من الإذن أو بنفتح الكاميرا"},
+
+  "permissionExplain": "محتاجين الكاميرا عشان نشوف الفلوس والحاجات اللي قدامك. الصور مابتتحفظش.",
+  "@permissionExplain": {"description": "شرح قبل طلب إذن الكاميرا أول مرة"},
+
+  "permissionAllowButton": "اسمح بالكاميرا",
+  "@permissionAllowButton": {"description": "زرار طلب إذن الكاميرا"},
+
+  "permissionDeniedExplain": "من غير الكاميرا مش هنقدر نشوف الفلوس ولا نقرالك. لو غيّرت رأيك دوس الزرار.",
+  "@permissionDeniedExplain": {"description": "بعد ما المستخدم رفض الإذن مرة"},
+
+  "permissionTryAgainButton": "اسمح بالكاميرا تاني",
+  "@permissionTryAgainButton": {"description": "زرار طلب الإذن تاني بعد الرفض"},
+
+  "permissionSettingsExplain": "إذن الكاميرا مقفول. عشان تفتحه: دوس الزرار اللي تحت، وبعدين الأذونات، وبعدين الكاميرا، واختار اسمح، وارجع للتطبيق.",
+  "@permissionSettingsExplain": {"description": "لما الإذن مرفوض نهائي ولازم يتفتح من الإعدادات"},
+
+  "openSettingsButton": "افتح الإعدادات",
+  "@openSettingsButton": {"description": "زرار فتح إعدادات التطبيق"},
+
+  "permissionRestrictedExplain": "الموبايل مانع الكاميرا للتطبيق ده. اسأل حد يساعدك يفتحها من إعدادات الموبايل.",
+  "@permissionRestrictedExplain": {"description": "لما الإذن ممنوع من الموبايل نفسه (رقابة أبوية مثلًا)"},
+
+  "noCamera": "مش لاقيين كاميرا في الموبايل ده.",
+  "@noCamera": {"description": "الموبايل مفيهوش كاميرا"},
+
+  "cameraFailed": "الكاميرا مافتحتش. ممكن تكون شغالة في تطبيق تاني.",
+  "@cameraFailed": {"description": "حصلت مشكلة وإحنا بنفتح الكاميرا"},
+
+  "tryAgainButton": "جرّب تاني",
+  "@tryAgainButton": {"description": "زرار إعادة المحاولة"}
+}

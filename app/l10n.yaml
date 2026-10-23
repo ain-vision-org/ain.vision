@@ -1,0 +1,6 @@
+# الجمل: app/lib/l10n/app_ar.arb هو المصدر الوحيد (شوف app/README.md).
+arb-dir: lib/l10n
+template-arb-file: app_ar.arb
+output-localization-file: app_localizations.dart
+output-class: AppStrings
+nullable-getter: false
