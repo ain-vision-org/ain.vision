@@ -48,6 +48,9 @@
 - أي طلب على النت ليه مهلة ورسالة واضحة لو فشل.
 - كل ميزة جديدة معاها اختبار. منطق الفلوس والحدود ليه اختبارات بنتايج وهمية.
 - منطق الشغل منفصل عن الكاميرا والشاشة عشان يتختبر من غير موبايل.
+- أذونات أندرويد: الأذونات الحساسة المسموحة بس اللي في scripts/apk_permissions.json (جنب كل إذن رقم التاسك اللي زوّده)، والـ CI بيفشل
+  لو لقى في الـ APK إذن حساس مش فيه. أي تاسك محتاج إذن جديد (زي المايك في T18، والإشعارات والمنبّهات في T13)
+  لازم يزوّده في الملف ده صراحةً ويقول عليه في الخطة.
 - رسائل commit بالإنجليزي وبتبدأ برقم التاسك: "T05: what changed". كل تاسك في Pull Request لوحده.
   في الجلسات السحابية بنشتغل على الفرع اللي الجلسة بتحدده (claude/...)؛ غير كده فرع لكل تاسك: t05-short-name.
 
@@ -58,6 +61,8 @@
 - اختبارات التطبيق: cd app && flutter analyze && flutter test
 - السيرفر محليًا: cd server && pip install -r requirements.txt && uvicorn main:app --reload
 - اختبارات السيرفر: cd server && pytest
+- فحص الـ APK (أذونات + بصمة، على الـ CI بعد البناء): python3 scripts/check_apk.py ain-debug.apk
+- الـ APK: بيتبني على GitHub Actions (.github/workflows/checks.yml) ويتحط في Release «latest-debug» بعد كل push لـ main
 - اختبارات الداتا: cd model && pytest
 - تقييم الموديل: cd model && python evaluate.py (بيكتب model/reports/)
 - الجمل الصوتية: cd voice && python generate.py --check

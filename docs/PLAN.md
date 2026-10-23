@@ -55,7 +55,7 @@
 - **خلصت لما:** `flutter analyze` و`flutter test` نضاف، وفيه widget test.
 - **عليك:** ولا حاجة (التجربة على الموبايل بعد T03).
 
-### T03 · بناء APK أوتوماتيك على GitHub ⬜
+### T03 · بناء APK أوتوماتيك على GitHub 🟨
 - **يقرا:** `docs/ENVIRONMENT.md` (جزء GitHub Actions)
 - **المطلوب:**
   - Workflow على كل Pull Request: `flutter analyze` + `flutter test` + `pytest` (لو فيه server).
@@ -63,6 +63,8 @@
   - **مهم:** keystore ثابت للـ debug (متخزّن في المستودع، مش سر، ولو `.gitignore` بتاع Flutter بيتجاهل `*.keystore` استثني الملف ده بس) عشان كل APK جديد يتنزّل **فوق** القديم من غير ما الموبايل يقول «التطبيق مش متثبّت». واختبار في الـ workflow بيتأكد إن البصمة (SHA-1) ثابتة.
   - نسخة Flutter في الـ workflow هي نفس النسخة المثبّتة في T01.
 - **خلصت لما:** الـ workflow نجح على GitHub (يتأكد بـ `gh run list` / `gh run view`)، والـ Release فيه `ain-debug.apk`.
+- **الحالة:** الـ CI على الـ PR أخضر (بناء الـ APK + فحص الأذونات والبصمة). فاضل: الـ merge، وبعده التأكد إن Release `latest-debug` فيه `ain-debug.apk`، وتجربة الموبايل.
+- **مفتوح:** نسخة الـ release لسه بتتوقّع بمفتاح debug (يتحسم في تاسك بعدين).
 - **عليك:** 📱 مرة واحدة: سجّل دخول GitHub في متصفح الموبايل، وافتح الـ Release ونزّل `ain-debug.apk`، ووافق على «تثبيت تطبيقات من مصادر غير معروفة» للمتصفح. افتح التطبيق: الكاميرا لازم تفتح لوحدها. قول لـ Claude Code النتيجة.
 
 ### T04 · سيرفر فاضي ⬜

@@ -1,0 +1,23 @@
+# T03: بيسطّب Flutter بنفس الـ SessionStart hook، فالنسخة جاية من .flutter-version بس.
+name: Setup Flutter
+description: Install the Flutter version pinned in .flutter-version via the SessionStart hook.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/flutter
+          ~/.pub-cache
+        key: flutter-${{ runner.os }}-${{ hashFiles('.flutter-version') }}-${{ hashFiles('app/pubspec.lock') }}
+        restore-keys: flutter-${{ runner.os }}-${{ hashFiles('.flutter-version') }}-
+    - name: Install Flutter
+      shell: bash
+      env:
+        CLAUDE_CODE_REMOTE: "true"
+        CLAUDE_PROJECT_DIR: ${{ github.workspace }}
+      run: |
+        bash .claude/hooks/session-start.sh
+        echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+        "$HOME/flutter/bin/flutter" --version | tee "$RUNNER_TEMP/flutter-version.log"
+        grep -q "Flutter $(tr -d '[:space:]' < .flutter-version) " "$RUNNER_TEMP/flutter-version.log"

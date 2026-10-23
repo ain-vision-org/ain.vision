@@ -1,0 +1,8 @@
+{
+  "_comment": "الأذونات المسموحة في الـ APK النهائي. أي إذن حساس جديد لازم يتزوّد هنا صراحةً برقم التاسك اللي محتاجه، ويتقال عليه في خطة التاسك. الفحص: scripts/check_apk.py",
+  "required": ["android.permission.CAMERA"],
+  "allowed": {
+    "android.permission.CAMERA": "T02",
+    "android.permission.INTERNET": "T03"
+  }
+}

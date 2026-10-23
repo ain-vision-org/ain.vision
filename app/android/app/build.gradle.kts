@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.ainvision.ain"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android محتاج compileSdk 37 (Flutter الافتراضي 36). ده بيغيّر البناء بس، مش targetSdk ولا minSdk.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -27,6 +28,17 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // T03: مفتاح debug ثابت في المستودع (مش سر) عشان كل APK جديد يتنزّل فوق القديم.
+    // البصمة المتوقعة في keystores/debug.sha1 والـ CI بيتأكد منها.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../keystores/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
