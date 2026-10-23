@@ -1,0 +1,155 @@
+from dataclasses import replace
+
+import numpy as np
+from PIL import Image
+
+from ain_data.config import load_classes, load_config
+from ain_data.convert import Box, Item, scan_source, to_items
+from ain_data.split import DROP_LEAK, TEST, TRAIN, VAL, make_split, verify_split
+
+from .conftest import FIXTURE_CLASSES, pattern_image
+
+CFG = load_config()
+
+
+def fixture_items(sources):
+    table = load_classes(FIXTURE_CLASSES)
+    raws = []
+    for name in ("kaggle", "roboflow", "ours"):
+        raws += scan_source(name, sources / name, name, CFG)[0]
+    items = to_items(raws, table, CFG)[0]
+    return sorted(items, key=lambda it: it.key)
+
+
+def by_name(items, result, part):
+    keys = [it.key for it in items if part in it.key]
+    assert keys, part
+    return {result.split.get(k) or result.dropped.get(k) for k in keys}
+
+
+def test_fixture_split_has_no_shared_note_or_similar_images(sources):
+    items = fixture_items(sources)
+    result = make_split(items, CFG)
+    assert verify_split(items, result) == []
+    # نسخ Roboflow لنفس الأصل (كانت في train وvalid وtest عندهم) في قسم واحد
+    assert len(by_name(items, result, "IMG_001_")) == 1
+    # نفس الصورة في Kaggle وRoboflow
+    assert by_name(items, result, "kaggle/k04") == by_name(items, result, "IMG_005_")
+    # نفس الورقة N005 مرتين (واحدة متصغّرة)، والنسخة المقلوبة منها في Roboflow
+    n005 = by_name(items, result, "N005_")
+    assert len(n005) == 1
+    assert by_name(items, result, "IMG_013_") <= n005 | {DROP_LEAK}
+    # الورقة N003 متصوّرة يومين، والورقة N004 في اليوم التاني: مع بعض
+    assert by_name(items, result, "N003_") == by_name(items, result, "N004_")
+
+
+def test_fixture_test_is_ours_only_and_other_days(sources):
+    items = fixture_items(sources)
+    result = make_split(items, CFG)
+    test = [it for it in items if result.split.get(it.key) == TEST]
+    assert test, "لازم يبقى فيه اختبار"
+    assert {it.source for it in test} == {"ours"}
+    test_days = {it.date for it in test}
+    test_notes = {it.note_id for it in test}
+    for it in items:
+        if it.source == "ours" and result.split.get(it.key) in (TRAIN, VAL):
+            assert it.date not in test_days and it.note_id not in test_notes
+    # كل فئة بلاستيك ليها صور في الاختبار وفي التدريب
+    for cid in ("egp10_polymer", "egp20_polymer"):
+        splits = {result.split.get(it.key) for it in items if cid in it.class_ids}
+        assert {TEST, TRAIN} <= splits, cid
+    # الصورة اللي اسمها مش بالشكل ماتروحش الاختبار
+    assert by_name(items, result, "IMG_9999") <= {TRAIN, VAL}
+
+
+def test_split_is_deterministic(sources):
+    items = fixture_items(sources)
+    assert make_split(items, CFG).split == make_split(items, CFG).split
+
+
+def test_verify_catches_broken_splits(sources):
+    items = fixture_items(sources)
+    good = make_split(items, CFG)
+
+    def broken(**moves):
+        r = replace(good, split=dict(good.split))
+        for part, split in moves.items():
+            for it in items:
+                if part in it.key:
+                    r.split[it.key] = split
+        return verify_split(items, r)
+
+    copy = next(it.key for it in items if "IMG_001_jpg.rf.a3" in it.key)
+    r = replace(good, split=dict(good.split))
+    r.split[copy] = VAL if good.split[copy] != VAL else TRAIN
+    assert any("أصل Roboflow" in p for p in verify_split(items, r))
+
+    assert any("مش من صورنا" in p for p in broken(k01=TEST))
+
+    note_photo = next(it.key for it in items if "N005_20261110_day_crumpled_hand_02" in it.key)
+    r = replace(good, split=dict(good.split))
+    r.split[note_photo] = VAL if good.split[note_photo] != VAL else TRAIN
+    problems = verify_split(items, r)
+    assert any("الورقة 5" in p for p in problems)
+    assert any("شبه بعض" in p for p in problems)
+
+    # صورة لينا في يوم اختبار وهي في التدريب
+    test_item = next(it for it in items if good.split.get(it.key) == TEST)
+    other = next(it for it in items if it.source == "ours" and good.split.get(it.key) == TRAIN and it.note_id)
+    items2 = [replace(it, date=test_item.date) if it is other else it for it in items]
+    assert any("يوم اختبار" in p for p in verify_split(items2, good))
+
+    r = replace(good, split={k: v for k, v in good.split.items() if "k01" not in k})
+    assert any("مالهاش قسم" in p for p in verify_split(items, r))
+
+
+def make_item(key, source, pattern, variant="same", cls="a", note=None, date=None):
+    thumb = np.asarray(Image.fromarray(pattern_image(pattern, variant)).resize((32, 32), Image.BILINEAR))
+    return Item(
+        key=key, source=source, root_label=source, path=None, rel=key, thumb=thumb,
+        boxes=[Box(cls, "unknown", 0.5, 0.5, 0.5, 0.5)], note_id=note, date=date,
+    )
+
+
+def test_ready_copy_of_a_test_photo_is_dropped():
+    items = sorted(
+        [
+            make_item("ours/n1", "ours", 1, note="1", date="20261101"),
+            make_item("ours/n2", "ours", 2, note="2", date="20261102"),
+            make_item("roboflow/r1", "roboflow", 1, "mirror"),
+            make_item("roboflow/r2", "roboflow", 2, "bright"),
+            make_item("roboflow/r3", "roboflow", 3),
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, replace(CFG, ours_test_fraction=0.5))
+    assert verify_split(items, result) == []
+    twin = {"ours/n1": "roboflow/r1", "ours/n2": "roboflow/r2"}
+    tested = [k for k in twin if result.split.get(k) == TEST]
+    assert len(tested) == 1
+    assert result.dropped == {twin[tested[0]]: DROP_LEAK}
+    other = next(k for k in twin if k not in tested)
+    assert result.split[other] == result.split[twin[other]] != TEST
+
+
+def test_all_ours_on_one_day_gives_no_test_and_a_warning():
+    items = [make_item(f"ours/n{i}", "ours", i, note=str(i), date="20261101") for i in range(1, 5)]
+    result = make_split(items, CFG)
+    assert TEST not in result.split.values()
+    assert any("يوم لوحده" in w for w in result.warnings)
+
+
+def test_class_keeps_training_photos():
+    """فئة ليها ورقة واحدة بس ماتروحش الاختبار كلها."""
+    items = sorted(
+        [
+            make_item("ours/x1", "ours", 1, cls="x", note="1", date="20261101"),
+            make_item("ours/y1", "ours", 2, cls="y", note="2", date="20261102"),
+            make_item("ours/y2", "ours", 3, cls="y", note="3", date="20261103"),
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, replace(CFG, ours_test_fraction=0.9))
+    assert result.split["ours/x1"] != TEST
+    assert TEST in {result.split["ours/y1"], result.split["ours/y2"]}
+    assert TRAIN in {result.split["ours/y1"], result.split["ours/y2"]}

@@ -1,0 +1,1 @@
+<annotation><filename>k05.jpg</filename><size><width>64</width><height>64</height><depth>3</depth></size><object><name>100</name><bndbox><xmin>-10</xmin><ymin>10</ymin><xmax>40</xmax><ymax>50</ymax></bndbox></object><object><name>50</name><bndbox><xmin>60</xmin><ymin>60</ymin><xmax>60.05</xmax><ymax>60.05</ymax></bndbox></object></annotation>

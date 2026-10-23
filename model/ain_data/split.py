@@ -1,0 +1,210 @@
+"""التقسيم تدريب / مراجعة / اختبار من غير ما نفس الورقة (أو صور شبه بعض) تبقى في قسمين.
+
+1. مجموعات عامة (G): صورتين في مجموعة واحدة لو ليهم نفس الأصل في Roboflow، أو شبه بعض
+   بالبصمة، أو نفس رقم الورقة في صورنا. المجموعة كلها بتروح قسم واحد.
+2. الاختبار من صورنا بس: بنجمّع صورنا اللي ليها نفس الورقة أو نفس اليوم (D)، ونختار مجموعات كاملة للاختبار.
+   كده ورق الاختبار تلقائيًا ورق تاني ومتصوّر في أيام تانية (قاعدة 13.3).
+3. أي صورة تانية في نفس مجموعة G مع صورة اختبار بتتشال خالص (حماية الاختبار).
+4. الباقي بيتقسم تدريب ومراجعة بمجموعات G.
+5. verify_split بيتأكد من كل ده في الآخر.
+"""
+
+from __future__ import annotations
+
+import random
+from collections import Counter
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .config import READY_SOURCES, DataConfig
+from .convert import Item
+from .dedup import UnionFind, hash_variants, near_duplicate_pairs
+
+TRAIN, VAL, TEST = "train", "val", "test"
+SPLITS = (TRAIN, VAL, TEST)
+
+DROP_LEAK = "leak"
+DROP_LABELS = {DROP_LEAK: "شبه صورة اختبار أو من نفس الورقة (اتشالت عشان الاختبار يفضل نضيف)"}
+
+
+@dataclass
+class SplitResult:
+    split: dict[str, str] = field(default_factory=dict)  # key -> train/val/test
+    dropped: dict[str, str] = field(default_factory=dict)  # key -> السبب
+    group: dict[str, int] = field(default_factory=dict)  # key -> رقم المجموعة G
+    pairs: list[tuple[int, int]] = field(default_factory=list)  # أزواج الصور الشبه بعض (أرقام في items)
+    warnings: list[str] = field(default_factory=list)
+
+
+def _main_class(items: list[Item]) -> str:
+    counts = Counter(b.class_id for it in items for b in it.boxes)
+    return min(counts, key=lambda c: (-counts[c], c)) if counts else ""
+
+
+def _test_eligible(item: Item) -> bool:
+    return item.source == "ours" and item.note_id is not None and item.date is not None
+
+
+def global_groups(items: list[Item], pairs: list[tuple[int, int]]) -> UnionFind:
+    uf = UnionFind(len(items))
+    first: dict[tuple[str, str], int] = {}
+    for i, it in enumerate(items):
+        keys = []
+        if it.origin:
+            keys.append(("origin", it.origin))
+        if it.source == "ours" and it.note_id is not None:
+            keys.append(("note", it.note_id))
+        for k in keys:
+            if k in first:
+                uf.union(first[k], i)
+            else:
+                first[k] = i
+    for i, j in pairs:
+        uf.union(i, j)
+    return uf
+
+
+def make_split(items: list[Item], cfg: DataConfig) -> SplitResult:
+    order = sorted(range(len(items)), key=lambda i: items[i].key)
+    if order != list(range(len(items))):
+        raise ValueError("items لازم تكون مترتبة بالـ key")
+    rng = random.Random(cfg.seed)
+    result = SplitResult()
+
+    variants = np.array([hash_variants(it.thumb) for it in items], dtype=np.uint64).reshape(-1, 8)
+    result.pairs = near_duplicate_pairs(variants, cfg.hash_max_distance)
+    uf = global_groups(items, result.pairs)
+    groups = uf.groups()
+    for gid, members in enumerate(groups):
+        for i in members:
+            result.group[items[i].key] = gid
+
+    biggest = max((len(g) for g in groups), default=0)
+    if biggest >= cfg.warn_group_min_images and biggest > cfg.warn_group_fraction * len(items):
+        result.warnings.append(
+            f"أكبر مجموعة صور شبه بعض فيها {biggest} صورة من {len(items)}: "
+            "ممكن حد التشابه (hash_max_distance) واسع زيادة"
+        )
+
+    # 2. اختيار الاختبار من صورنا
+    test: set[int] = set()
+    eligible = [i for i, it in enumerate(items) if _test_eligible(it)]
+    if eligible and cfg.ours_test_fraction > 0:
+        d = UnionFind(len(items))
+        first: dict[tuple[str, str], int] = {}
+        for i in eligible:
+            for k in (("note", items[i].note_id), ("date", items[i].date)):
+                if k in first:
+                    d.union(first[k], i)
+                else:
+                    first[k] = i
+        eligible_set = set(eligible)
+        for i, j in result.pairs:
+            if i in eligible_set and j in eligible_set:
+                d.union(i, j)
+        for members in groups:  # نفس الأصل في Roboflow
+            inside = [i for i in members if i in eligible_set]
+            for i in inside[1:]:
+                d.union(inside[0], i)
+        blocks = d.groups(eligible)
+        if len(blocks) < 2:
+            result.warnings.append(
+                "كل صورنا مجموعة واحدة (نفس الورقة أو نفس اليوم)، فمفيش اختبار. "
+                "صوّر ورق الاختبار في يوم لوحده وبأرقام ورق تانية."
+            )
+        else:
+            rng.shuffle(blocks)
+            total = Counter(c for it in items for c in it.class_ids)
+            in_test: Counter = Counter()
+            target = cfg.ours_test_fraction * len(eligible)
+
+            def can_add(block: list[int]) -> bool:
+                block_counts = Counter(c for i in block for c in items[i].class_ids)
+                # كل فئة لازم يفضل ليها صورة واحدة على الأقل برّه الاختبار
+                return all(total[c] - in_test[c] - n >= 1 for c, n in block_counts.items())
+
+            def add(block: list[int]) -> None:
+                test.update(block)
+                in_test.update(c for i in block for c in items[i].class_ids)
+
+            chosen: set[int] = set()
+            for c in sorted({c for i in eligible for c in items[i].class_ids}):  # الأول: كل فئة ليها اختبار
+                if in_test[c]:
+                    continue
+                for bi, block in enumerate(blocks):
+                    if bi not in chosen and any(c in items[i].class_ids for i in block) and can_add(block):
+                        add(block)
+                        chosen.add(bi)
+                        break
+            for bi, block in enumerate(blocks):  # بعدين: نكمّل لحد النسبة
+                if len(test) >= target:
+                    break
+                if bi not in chosen and len(test) + len(block) <= target + len(block) / 2 and can_add(block):
+                    add(block)
+                    chosen.add(bi)
+            if len(chosen) == len(blocks):
+                result.warnings.append("كل مجموعات صورنا راحت الاختبار؛ مفيش صور لينا في التدريب")
+
+    for i in sorted(test):
+        result.split[items[i].key] = TEST
+
+    # 3. حماية الاختبار
+    for members in groups:
+        if any(i in test for i in members):
+            for i in members:
+                if i not in test:
+                    result.dropped[items[i].key] = DROP_LEAK
+
+    # 4. تدريب ومراجعة
+    remaining = [g for g in groups if not any(i in test for i in g)]
+    total_by_class = Counter(_main_class([items[i]]) for g in remaining for i in g)
+    in_val: Counter = Counter()
+    rng.shuffle(remaining)
+    remaining.sort(key=len, reverse=True)  # sort ثابت: المتساويين بيفضلوا بترتيب الـ shuffle
+    for members in remaining:
+        main = _main_class([items[i] for i in members])
+        target = cfg.val_fraction * total_by_class[main]
+        split = VAL if in_val[main] + len(members) / 2 <= target else TRAIN
+        if split == VAL:
+            in_val[main] += len(members)
+        for i in members:
+            result.split[items[i].key] = split
+    return result
+
+
+def verify_split(items: list[Item], result: SplitResult) -> list[str]:
+    """كل المشاكل في التقسيم. فاضية = تمام."""
+    problems = []
+    where = {it.key: result.split.get(it.key) for it in items if it.key not in result.dropped}
+    for it in items:
+        if it.key not in result.dropped and where[it.key] not in SPLITS:
+            problems.append(f"صورة مالهاش قسم: {it.key}")
+
+    def check_shared(label: str, key_of) -> None:
+        seen: dict[str, set[str]] = {}
+        for it in items:
+            k = key_of(it)
+            if k is not None and where.get(it.key):
+                seen.setdefault(k, set()).add(where[it.key])
+        for k, splits in sorted(seen.items()):
+            if len(splits) > 1:
+                problems.append(f"{label} {k} في أكتر من قسم: {', '.join(sorted(splits))}")
+
+    check_shared("الورقة", lambda it: it.note_id if it.source == "ours" else None)
+    check_shared("أصل Roboflow", lambda it: it.origin)
+
+    for i, j in result.pairs:
+        a, b = where.get(items[i].key), where.get(items[j].key)
+        if a and b and a != b:
+            problems.append(f"صورتين شبه بعض في قسمين: {items[i].key} ({a}) و{items[j].key} ({b})")
+
+    for it in items:
+        if where.get(it.key) == TEST and (it.source in READY_SOURCES or not _test_eligible(it)):
+            problems.append(f"صورة في الاختبار مش من صورنا (أو من غير رقم ورقة وتاريخ): {it.key}")
+
+    test_days = {it.date for it in items if where.get(it.key) == TEST}
+    for it in items:
+        if it.source == "ours" and where.get(it.key) in (TRAIN, VAL) and it.date in test_days:
+            problems.append(f"صورة {it.key} متصوّرة في يوم اختبار ({it.date}) وهي في {where[it.key]}")
+    return problems

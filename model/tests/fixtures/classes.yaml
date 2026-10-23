@@ -1,0 +1,25 @@
+# جدول أسامي للاختبارات بس: كل الأسامي متأكدة. الجدول الحقيقي في model/classes.yaml.
+classes:
+  - {id: egp5_paper, ar: خمسة جنيه, value: 5, material: paper}
+  - {id: egp10_paper, ar: عشرة جنيه, value: 10, material: paper}
+  - {id: egp20_paper, ar: عشرين جنيه, value: 20, material: paper}
+  - {id: egp50_paper, ar: خمسين جنيه, value: 50, material: paper}
+  - {id: egp100_paper, ar: مية جنيه, value: 100, material: paper}
+  - {id: egp200_paper, ar: ميتين جنيه, value: 200, material: paper}
+  - {id: egp10_polymer, ar: عشرة جنيه بلاستيك, value: 10, material: polymer}
+  - {id: egp20_polymer, ar: عشرين جنيه بلاستيك, value: 20, material: polymer}
+  - {id: not_egp, ar: مش فلوس مصرية, value: null, material: other}
+aliases:
+  - {name: "20", class: egp20_paper, side: unknown, confirmed: true}
+  - {name: "50", class: egp50_paper, side: unknown, confirmed: true}
+  - {name: "100", class: egp100_paper, side: unknown, confirmed: true}
+  - {name: "10 front", class: egp10_paper, side: front, confirmed: true}
+  - {name: "10 back", class: egp10_paper, side: back, confirmed: true}
+  - {name: "200 front", class: egp200_paper, side: front, confirmed: true}
+  - {name: "200 back", class: egp200_paper, side: back, confirmed: true}
+  - {name: "50 front", class: egp50_paper, side: front, confirmed: true}
+  - {name: "10 polymer front", class: egp10_polymer, side: front, confirmed: true}
+  - {name: "20 polymer back", class: egp20_polymer, side: back, confirmed: true}
+  - {name: "foreign", class: not_egp, side: unknown, confirmed: true}
+ignore:
+  - {name: "coin", confirmed: true}

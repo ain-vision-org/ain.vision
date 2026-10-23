@@ -1,4 +1,4 @@
-# فحوصات T01، واختبارات التطبيق والسيرفر وبناء الـ APK (T03)، وبناء Docker للسيرفر من غير رفع (T04).
+# فحوصات T01، واختبارات التطبيق والسيرفر وبناء الـ APK (T03)، وبناء Docker للسيرفر من غير رفع (T04)، وسكريبتات الداتا (T05).
 # على كل PR وكل push لـ main. الـ Release «latest-debug» بيتعمل من main بس.
 name: checks
 
@@ -95,6 +95,22 @@ jobs:
           docker logs ain-server
           exit 1
 
+  model:
+    name: Model data scripts tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: pip install
+        working-directory: model
+        run: pip install -r requirements-dev.txt
+      - name: pytest
+        working-directory: model
+        run: pytest -v
+
   apk:
     name: Build debug APK and check permissions/signature
     needs: app
@@ -124,7 +140,7 @@ jobs:
   release:
     name: Publish latest-debug release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [repo, flutter-hook, app, server, apk]
+    needs: [repo, flutter-hook, app, server, model, apk]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

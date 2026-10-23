@@ -2,7 +2,35 @@
 
 موديل YOLO للفلوس المصرية، بيتدرّب على Colab وبيتصدّر TFLite.
 
-- سكريبتات الداتا في **T05**، ونوت بوك التدريب و`evaluate.py` في **T06**.
-- Kaggle وRoboflow مش متاحين من Claude Code: التنزيل والتدريب في Colab.
+- Kaggle وRoboflow مش متاحين من Claude Code: التنزيل والتدريب في Colab (T06).
 - ممنوع على git: `data/`، و`model/runs/`، وأوزان التدريب (`*.pt`)، والصور. ملف الـ `.tflite` النهائي بس مسموح (في `app/assets/model/`).
-- الأوامر (بعد T05/T06): `cd model && pytest` · `cd model && python evaluate.py`
+- المصادر والرخص: `DATA_SOURCES.md`.
+
+## تجهيز الداتا (T05)
+
+| الملف | فيه إيه |
+|---|---|
+| `classes.yaml` | جدول توحيد أسامي الفئات (الملف الوحيد اللي بيربط أسامي المصادر بفئاتنا) |
+| `data_config.yaml` | نسب التقسيم، وحد التشابه، وكلمات الظروف في أسامي صورنا، والعدد المستهدف |
+| `prepare_data.py` | الأمر الواحد: تحويل + تقسيم + تقرير |
+| `ain_data/` | الكود: `convert.py` (القراية)، `dedup.py` (البصمة)، `split.py` (التقسيم والفحص)، `report.py` |
+
+```bash
+cd model
+pip install -r requirements.txt
+# 1) الأول: شوف الأسامي الحقيقية في كل مصدر وعددها واتربطت بإيه (مابيكتبش حاجة)
+python prepare_data.py --kaggle K --roboflow R --ours O --list-names
+# 2) راجع الأسامي على عينة صور، وخلي confirmed: true في classes.yaml للي اتأكدت منه
+# 3) التجهيز (بيكتب في data/ain/: images/ labels/ data.yaml manifest.csv report.md)
+python prepare_data.py --kaggle K --roboflow R --ours O
+```
+
+بيقف قبل ما يكتب أي حاجة لو: فيه اسم مش في الجدول (2)، أو اسم لسه `confirmed: false` (3)، أو التقسيم فيه ورقة في قسمين (4).
+
+**التقسيم:** الاختبار من صورنا بس، ومجموعات كاملة (نفس الورقة أو نفس اليوم) عشان ورق الاختبار يبقى ورق تاني وأيام تانية.
+الداتا الجاهزة تدريب ومراجعة بس. الصور اللي ليها نفس الأصل في Roboflow (`*_jpg.rf.*`)، أو شبه بعض بالبصمة (حتى لو مقلوبة)، أو نفس رقم الورقة، بتروح قسم واحد. وأي صورة جاهزة شبه صورة اختبار بتتشال.
+
+**أسامي صورنا:** `N<رقم الورقة>_<YYYYMMDD>_<كلمات الظروف>_<رقم>.jpg`، مثلًا `N012_20261101_day_folded_hand_near_plain_ph-samsung_01.jpg`. الكلمات في `data_config.yaml`.
+
+## الاختبارات
+`cd model && pip install -r requirements-dev.txt && pytest` — بداتا وهمية: ملفات المربعات في `tests/fixtures/sources/`، والصور بتتولّد وقت الاختبار (مفيش صور على git).
