@@ -29,6 +29,17 @@ android {
         versionName = flutter.versionName
     }
 
+    // T03: مفتاح debug ثابت في المستودع (مش سر) عشان كل APK جديد يتنزّل فوق القديم.
+    // البصمة المتوقعة في keystores/debug.sha1 والـ CI بيتأكد منها.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../keystores/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

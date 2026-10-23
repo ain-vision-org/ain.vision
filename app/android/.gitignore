@@ -12,3 +12,5 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# T03: مفتاح debug ثابت (مش سر) عشان كل APK يتنزّل فوق القديم.
+!/keystores/debug.keystore
