@@ -22,30 +22,35 @@ through our server to ready-made services (Gemini, speech-to-text, text-to-speec
 
 ## Project structure
 
-Planned layout (created in task T01, see `docs/PLAN.md`):
-
 ```
 ain.vision/
-├── app/           # Flutter app (Android first)
-├── server/        # Python (FastAPI) server — holds the API keys
-├── model/         # Data scripts, Colab training notebook, evaluation
-├── voice/         # Script that generates the saved voice phrases
+├── app/           # Flutter app (Android first) — T02
+├── server/        # Python (FastAPI) server — holds the API keys — T04
+├── model/         # Data scripts, Colab training notebook, evaluation — T05/T06
+├── voice/         # Script that generates the saved voice phrases — T08
+├── scripts/       # Repo checks (run in CI)
 ├── docs/          # Plan, workflow, environment and analysis
-├── data/          # Datasets (not tracked by git)
-├── models/        # Trained model weights (not tracked by git)
+├── .claude/       # Claude Code: SessionStart hook, /task command, reviewer agent
+├── .github/       # GitHub Actions (CI)
+├── .flutter-version  # The pinned Flutter version (single source)
 └── README.md
 ```
 
+`data/` (datasets) and training weights (`*.pt`) are never tracked by git. Only the final TFLite model goes in `app/assets/model/`.
+
 ## Getting started
+
+All work runs in Claude Code on the web ([claude.ai/code](https://claude.ai/code)) on the repo
+`ain-vision-org/ain.vision`; nothing is installed on a personal computer. See [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
+In a cloud session the SessionStart hook installs the Flutter version in `.flutter-version` automatically.
 
 ```bash
 git clone https://github.com/ain-vision-org/ain.vision.git
 cd ain.vision
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # macOS / Linux
-pip install -r requirements.txt
+python3 scripts/check_repo.py && pytest scripts/tests   # repo checks
 ```
+
+Each folder's README lists its own commands.
 
 ## Team
 

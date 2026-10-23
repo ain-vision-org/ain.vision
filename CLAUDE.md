@@ -48,9 +48,12 @@
 - أي طلب على النت ليه مهلة ورسالة واضحة لو فشل.
 - كل ميزة جديدة معاها اختبار. منطق الفلوس والحدود ليه اختبارات بنتايج وهمية.
 - منطق الشغل منفصل عن الكاميرا والشاشة عشان يتختبر من غير موبايل.
-- رسائل commit بالإنجليزي: "T05: what changed". فرع لكل تاسك: t05-short-name.
+- رسائل commit بالإنجليزي وبتبدأ برقم التاسك: "T05: what changed". كل تاسك في Pull Request لوحده.
+  في الجلسات السحابية بنشتغل على الفرع اللي الجلسة بتحدده (claude/...)؛ غير كده فرع لكل تاسك: t05-short-name.
 
 ## أوامر (حدّثها لما الملفات تتعمل)
+- فحص المستودع (T01): python3 scripts/check_repo.py && pytest scripts/tests
+- نسخة Flutter: في .flutter-version بس؛ الـ hook: bash .claude/hooks/session-start.sh
 - التطبيق: cd app && flutter pub get
 - اختبارات التطبيق: cd app && flutter analyze && flutter test
 - السيرفر محليًا: cd server && pip install -r requirements.txt && uvicorn main:app --reload
