@@ -60,7 +60,8 @@
 - التطبيق: cd app && flutter pub get
 - اختبارات التطبيق: cd app && flutter analyze && flutter test
 - السيرفر محليًا: cd server && pip install -r requirements.txt && uvicorn main:app --reload
-- اختبارات السيرفر: cd server && pytest
+- اختبارات السيرفر: cd server && pip install -r requirements-dev.txt && pytest
+- أسامي موديلات Gemini: server/settings.toml بس (قرار 23)
 - فحص الـ APK (أذونات + بصمة، على الـ CI بعد البناء): python3 scripts/check_apk.py ain-debug.apk
 - الـ APK: بيتبني على GitHub Actions (.github/workflows/checks.yml) ويتحط في Release «latest-debug» بعد كل push لـ main
 - اختبارات الداتا: cd model && pytest
