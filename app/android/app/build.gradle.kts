@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.ainvision.ain"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android محتاج compileSdk 37 (Flutter الافتراضي 36). ده بيغيّر البناء بس، مش targetSdk ولا minSdk.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
