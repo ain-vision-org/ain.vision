@@ -54,7 +54,10 @@ def test_tracked_env_file_fails(repo, path):
     assert any(path in p for p in check_repo.run_checks(repo))
 
 
-@pytest.mark.parametrize("path", ["data/img.jpg", "model/data/img.jpg", "model/runs/best.pt"])
+@pytest.mark.parametrize(
+    "path",
+    ["data/img.jpg", "model/data/img.jpg", "models/w.bin", "model/models/w.bin", "model/runs/best.pt"],
+)
 def test_tracked_data_or_weights_fail(repo, path):
     force_add(repo, path)
     assert any(path in p for p in check_repo.run_checks(repo))
@@ -93,3 +96,38 @@ def test_weak_gitignore_fails(repo):
     problems = check_repo.run_checks(repo)
     assert any(".env" in p for p in problems)
     assert any("model/runs" in p for p in problems)
+
+
+@pytest.mark.parametrize("path", ["app/lib/data/repository.dart", "app/lib/models/note.dart"])
+def test_code_folders_named_data_or_models_are_allowed(repo, path):
+    dest = repo / path
+    dest.parent.mkdir(parents=True)
+    dest.write_text("class X {}\n")
+    git(repo, "add", path)  # من غير -f: لازم مايكونش متجاهل
+    assert path in subprocess.run(
+        ["git", "ls-files"], cwd=repo, capture_output=True, text=True
+    ).stdout
+    assert check_repo.run_checks(repo) == []
+
+
+def test_old_unanchored_patterns_fail(repo):
+    with (repo / ".gitignore").open("a") as f:
+        f.write("data/\nmodels/\n")
+    problems = check_repo.run_checks(repo)
+    assert any("app/lib/data" in p for p in problems)
+    assert any("app/lib/models" in p for p in problems)
+
+
+@pytest.mark.parametrize(
+    ("path", "ignored"),
+    [
+        ("app/lib/data/x.dart", False),
+        ("app/lib/models/x.dart", False),
+        ("data/x.jpg", True),
+        ("model/data/x.jpg", True),
+        ("models/x.bin", True),
+        ("model/models/x.bin", True),
+    ],
+)
+def test_real_gitignore(path, ignored):
+    assert check_repo.is_ignored(REPO, path) is ignored

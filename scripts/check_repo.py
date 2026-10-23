@@ -28,6 +28,8 @@ REQUIRED_FILES = [
 MUST_IGNORE = [
     "data/sample.jpg",
     "model/data/sample.jpg",
+    "models/best.pt",
+    "model/models/best.pt",
     ".env",
     "server/.env",
     "server/prod.env",
@@ -38,7 +40,16 @@ MUST_IGNORE = [
     "build/output.txt",
 ]
 
-MUST_NOT_IGNORE = ["server/.env.example", "app/assets/model/money.tflite"]
+# فولدرات كود عادية لازم تترفع حتى لو اسمها data أو models.
+MUST_NOT_IGNORE = [
+    "server/.env.example",
+    "app/assets/model/money.tflite",
+    "app/lib/data/repository.dart",
+    "app/lib/models/note.dart",
+]
+
+# فولدرات الداتا والأوزان: ممنوع يتتبّع منها أي حاجة.
+DATA_DIRS = ("data/", "model/data/", "models/", "model/models/")
 
 SECRET_PATTERNS = {
     "مفتاح جوجل": re.compile(r"AIza[0-9A-Za-z_\-]{35}"),
@@ -88,7 +99,7 @@ def check_tracked(files: list[str]) -> list[str]:
         is_env = name.endswith(".env") or name.startswith(".env.")
         if is_env and name != ".env.example":
             problems.append(f"ملف أسرار متتبّع في git: {f}")
-        if f.startswith(("data/", "model/data/")):
+        if f.startswith(DATA_DIRS):
             problems.append(f"داتا متتبّعة في git: {f}")
         if f.endswith((".pt", ".pth")):
             problems.append(f"أوزان تدريب متتبّعة في git: {f}")

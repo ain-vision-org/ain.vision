@@ -20,8 +20,10 @@ env/
 !.env.example
 
 # Data and model artifacts
-data/
-models/
+/data/
+model/data/
+/models/
+model/models/
 *.pt
 *.pth
 *.onnx
