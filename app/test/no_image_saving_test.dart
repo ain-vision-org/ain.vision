@@ -37,11 +37,20 @@ void main() {
     }
   });
 
-  test('أندرويد مش طالب إذن تخزين ولا مايك', () {
+  test('أندرويد مش طالب إذن تخزين ولا مايك (حتى اللي جاي من مكتبة camera)', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    for (final perm in ['WRITE_EXTERNAL_STORAGE', 'READ_MEDIA_IMAGES', 'RECORD_AUDIO']) {
-      expect(manifest.contains(perm), isFalse, reason: perm);
+    final permissions = RegExp(r'<uses-permission\b[^>]*>').allMatches(manifest).map((m) => m.group(0)!);
+    final kept = <String>[];
+    final removed = <String>[];
+    for (final tag in permissions) {
+      final name = RegExp(r'android:name="([^"]+)"').firstMatch(tag)!.group(1)!;
+      (tag.contains('tools:node="remove"') ? removed : kept).add(name);
     }
-    expect(manifest.contains('android.permission.CAMERA'), isTrue);
+    expect(kept, ['android.permission.CAMERA']);
+    // مكتبة camera_android_camerax بتطلبهم في الـ manifest بتاعها، ولازم نشيلهم صراحةً.
+    expect(
+      removed,
+      containsAll(['android.permission.RECORD_AUDIO', 'android.permission.WRITE_EXTERNAL_STORAGE']),
+    );
   });
 }
