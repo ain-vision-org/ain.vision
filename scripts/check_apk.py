@@ -31,7 +31,7 @@ SENSITIVE = {
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_MEDIA_LOCATION",
     "android.permission.ACTIVITY_RECOGNITION",
-    "android.permission.ADD_VOICEMAIL",
+    "com.android.voicemail.permission.ADD_VOICEMAIL",
     "android.permission.ANSWER_PHONE_CALLS",
     "android.permission.BLUETOOTH_ADVERTISE",
     "android.permission.BLUETOOTH_CONNECT",
@@ -76,6 +76,12 @@ SENSITIVE = {
     "android.permission.USE_FULL_SCREEN_INTENT",
     "android.permission.BIND_ACCESSIBILITY_SERVICE",
     "android.permission.PACKAGE_USAGE_STATS",
+    "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.ACCESS_NOTIFICATION_POLICY",
+    # خدمات في الخلفية بتستخدم الكاميرا أو المايك أو الموقع
+    "android.permission.FOREGROUND_SERVICE_CAMERA",
+    "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+    "android.permission.FOREGROUND_SERVICE_LOCATION",
 }
 
 USES_PERMISSION = re.compile(r"^uses-permission(?:-sdk-23)?: name='([^']+)'", re.MULTILINE)

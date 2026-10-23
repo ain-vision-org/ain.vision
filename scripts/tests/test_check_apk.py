@@ -47,6 +47,8 @@ def test_unlisted_normal_permission_passes():
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "com.android.voicemail.permission.ADD_VOICEMAIL",
     ],
 )
 def test_sensitive_permission_not_in_list_fails(perm):
