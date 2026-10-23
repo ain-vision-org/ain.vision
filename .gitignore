@@ -20,8 +20,10 @@ env/
 !.env.example
 
 # Data and model artifacts
-data/
-models/
+/data/
+model/data/
+/models/
+model/models/
 *.pt
 *.pth
 *.onnx
@@ -38,3 +40,25 @@ mlruns/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Secrets: any *.env file (keep .env.example)
+*.env
+
+# Model training outputs
+model/runs/
+
+# Flutter / Dart / Android build
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+*.iml
+local.properties
+app/build/
+app/android/.gradle/
+app/android/app/debug/
+app/android/app/release/
+
+# Claude Code (personal settings only; .claude/ itself is tracked)
+.claude/settings.local.json

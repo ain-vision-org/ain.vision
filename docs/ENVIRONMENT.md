@@ -7,7 +7,7 @@
 | الحاجة | فين | مين |
 |---|---|---|
 | كتابة الكود والاختبارات | Claude Code في السحابة (claude.ai/code) | Claude Code |
-| حفظ الكود | GitHub (مستودع private اسمه `ain`) | Claude Code |
+| حفظ الكود | GitHub (مستودع private اسمه `ain.vision`: `ain-vision-org/ain.vision`) | Claude Code |
 | بناء الـ APK | GitHub Actions، والملف بيتحط في Release اسمه `latest-debug` | أوتوماتيك |
 | تدريب الموديل | Google Colab (GPU ببلاش) | إنت بتدوس Run all |
 | الصور ورسم المربعات | Roboflow (موقع) | إنت |
@@ -16,7 +16,7 @@
 
 ## بيئة Claude Code السحابية (اتأكدنا منها)
 
-- مسطّب فيها: Python 3 وpip وpytest، وJava 21 وGradle، وNode، وDocker، وgit وgh. **Flutter مش مسطّب**، والـ hook اللي في T01 بيسطّبه لوحده.
+- مسطّب فيها: Python 3 وpip وpytest، وJava 21 وGradle، وNode، وDocker، وgit وgh. **Flutter مش مسطّب**، والـ SessionStart hook (`.claude/hooks/session-start.sh`) بيسطّبه لوحده في أول الجلسة السحابية (حوالي دقيقة) في `~/flutter`. النسخة مكتوبة في مكان واحد: `.flutter-version`. على جهاز شخصي الـ hook مابينزّلش حاجة، بيقول بس لو Flutter مش موجود.
 - الحدود: حوالي 4 معالج، 16 جيجا رام، 30 جيجا مساحة. الأمر الواحد بياخد لحد 10 دقايق في المقدمة.
 - **الشبكة: خليها Trusted (الافتراضي).** بتوصل لـ: GitHub، وpub.dev (حزم Flutter)، وstorage.googleapis.com (Flutter نفسه)، وكل `*.googleapis.com` (ومنها Gemini وجوجل كلاود)، وPyPI، وmaven.google.com وGradle، وDocker Hub.
 - **مابتوصلش لـ:** Kaggle وRoboflow (عشان كده الداتا بتتنزّل في Colab مش في Claude Code)، وdl.google.com (أدوات أندرويد؛ عشان كده الـ APK بيتبني على GitHub Actions).
@@ -27,8 +27,8 @@
 | # | الحساب | إمتى | فين | ملاحظة |
 |---|---|---|---|---|
 | 1 | Claude Pro | ✅ عندك | — | فيه Claude Code السحابي وNetwork Secrets |
-| 2 | GitHub | قبل T01 | 🌐 github.com | ببلاش. مستودع **private** اسمه `ain` |
-| 3 | ربط GitHub بـ Claude | قبل T01 | 🌐 claude.ai/code | أول مرة بيطلب يسطّب «Claude GitHub App»: اختار **Only select repositories** ← `ain` |
+| 2 | GitHub | قبل T01 | 🌐 github.com | ببلاش. مستودع **private** اسمه `ain.vision` (`ain-vision-org/ain.vision`) |
+| 3 | ربط GitHub بـ Claude | قبل T01 | 🌐 claude.ai/code | أول مرة بيطلب يسطّب «Claude GitHub App»: اختار **Only select repositories** ← `ain.vision` |
 | 4 | GitHub على الموبايل | T03 | 📱 متصفح الموبايل | سجّل دخول عشان تنزّل الـ APK (المستودع private) |
 | 5 | Kaggle + Roboflow | T05 | 🌐 | ببلاش. المفاتيح بتتحط في Colab Secrets بس |
 | 6 | Google (Colab + Drive) | T06 | 🌐 | أي حساب جوجل |

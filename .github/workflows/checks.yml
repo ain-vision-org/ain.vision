@@ -1,0 +1,44 @@
+# فحوصات T01 على كل Pull Request. T03 هيزوّد عليه flutter analyze/test وpytest بتاع السيرفر.
+name: checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repo:
+    name: Repo structure and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Check repo
+        run: python scripts/check_repo.py
+      - name: Hook syntax
+        run: bash -n .claude/hooks/session-start.sh
+      - name: Tests
+        run: pytest scripts/tests -v
+
+  flutter-hook:
+    name: SessionStart hook installs Flutter
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run hook as a cloud session
+        env:
+          CLAUDE_CODE_REMOTE: "true"
+          CLAUDE_PROJECT_DIR: ${{ github.workspace }}
+        run: |
+          export CLAUDE_ENV_FILE="$RUNNER_TEMP/claude-env"
+          bash .claude/hooks/session-start.sh | tee "$RUNNER_TEMP/hook.log"
+          source "$CLAUDE_ENV_FILE"
+          flutter --version | tee "$RUNNER_TEMP/version.log"
+          grep -q "Flutter $(cat .flutter-version)" "$RUNNER_TEMP/version.log"

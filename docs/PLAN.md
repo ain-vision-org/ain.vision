@@ -37,7 +37,7 @@
 
 ## M0 · التجهيز
 
-### T01 · هيكل المستودع ⬜
+### T01 · هيكل المستودع ✅
 - **يقرا:** `CLAUDE.md`، `docs/ENVIRONMENT.md`، `docs/analysis/05-architecture.md`
 - **المطلوب:**
   - فولدرات `app/` `server/` `model/` `voice/` (كل واحد فيه README صغير)، و`.gitignore` يغطي: `data/`، `.env`، `*.env`، `model/runs/`، `*.pt`، والـ build.

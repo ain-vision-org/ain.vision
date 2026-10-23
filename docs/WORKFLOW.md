@@ -4,7 +4,7 @@ Claude Code بيشتغل **في السحابة** على claude.ai/code. مفيش
 
 ## كل تاسك من أوله لآخره
 
-1. 🌐 افتح [claude.ai/code](https://claude.ai/code) ← **New session** ← اختار المستودع `ain` والفرع `main`.
+1. 🌐 افتح [claude.ai/code](https://claude.ai/code) ← **New session** ← اختار المستودع `ain-vision-org/ain.vision` والفرع `main`.
 2. من قايمة الوضع (mode) جنب مربع الكتابة اختار **Plan** لو موجودة. (لو مش لاقيها مش مشكلة، الرسالة نفسها بتقوله يخطط الأول.)
 3. الصق الرسالة دي وغيّر رقم التاسك بس:
 
