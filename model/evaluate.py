@@ -104,15 +104,16 @@ def suggest_high(rows, max_wrong_rate: float, step: float) -> float | None:
 
 
 def suggest_low(rows, high: float, min_accuracy: float, step: float) -> float:
-    """اقتراح (مش من التحليل): بنقسم الثقة لشرايح (0.05–0.10، 0.10–0.15، ...).
-    الحد الواطي = أول شريحة الموديل فيها صح min_accuracy من المرات على الأقل. لو مفيش: الواطي = العالي."""
-    for t in grid(step):
-        if t >= high:
-            break
+    """اقتراح (مش من التحليل): بنقسم الثقة تحت الحد العالي لشرايح (... 0.60–0.65، 0.65–0.70).
+    بننزل من الحد العالي شريحة شريحة، ونقف عند أول شريحة الموديل فيها صح أقل من min_accuracy.
+    الحد الواطي = آخر شريحة نجحت. الشريحة الفاضية بنعدّيها. لو أول شريحة فشلت: الواطي = العالي."""
+    low = high
+    for t in reversed([t for t in grid(step) if t < high]):
         part = [r for r in rows if t <= r["confidence"] < min(t + step, high)]
-        if part and sum(r["pred_class"] == r["true_class"] for r in part) >= min_accuracy * len(part):
-            return t
-    return high
+        if part and sum(r["pred_class"] == r["true_class"] for r in part) < min_accuracy * len(part):
+            break
+        low = t
+    return low
 
 
 def per_class(rows, high: float) -> dict[str, dict]:
@@ -187,9 +188,9 @@ def write_report(result: dict, settings: dict, out: Path) -> str:
         f"- **الحد العالي: {r['high']:.2f}** = أقل حد «غلط وهو واثق» عنده مش أكتر من "
         f"{pct(settings['max_confident_wrong'])} من الورق (النسبة دي قرار صاحب المشروع، قرار 5)."
         + ("" if r["high_found"] else " ⚠ مفيش حد بيحقق النسبة دي: الموديل محتاج داتا أو تدريب أكتر."),
-        f"- **الحد الواطي: {r['low']:.2f}** = **اقتراح، مش قاعدة من التحليل:** أول شريحة ثقة (عرضها "
-        f"{settings['threshold_step']}) الموديل فيها صح {pct(settings['min_band_accuracy'])} من المرات على الأقل. "
-        "تحته الموديل غالبًا غلطان، فمش هنسأل Gemini.",
+        f"- **الحد الواطي: {r['low']:.2f}** = **اقتراح، مش قاعدة من التحليل:** بننزل من الحد العالي شريحة شريحة (عرضها "
+        f"{settings['threshold_step']})، ونقف عند أول شريحة الموديل فيها صح أقل من {pct(settings['min_band_accuracy'])}. "
+        "تحت الحد الواطي الموديل غالبًا غلطان، فمش هنسأل Gemini.",
         "",
         "## الملخص عند الحدّين دول",
         "",

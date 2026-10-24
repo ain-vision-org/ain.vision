@@ -9,7 +9,7 @@ from pathlib import Path
 
 NOTEBOOK = Path(__file__).resolve().parent.parent / "train_colab.ipynb"
 CELLS = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
-KEY_NAMES = {"KAGGLE_USERNAME", "KAGGLE_KEY", "ROBOFLOW_API_KEY", "GH_TOKEN"}
+KEY_NAMES = {"KAGGLE_API_TOKEN", "ROBOFLOW_API_KEY", "GH_TOKEN"}
 
 
 def source(cell) -> str:
@@ -59,9 +59,15 @@ def test_code_cells_are_valid_python():
         ast.parse(python)
 
 
+def test_results_go_to_drive_not_lost_on_disconnect():
+    code = "\n".join(code_cells())
+    for name in ["RUN_DIR", "TFLITE", "PREDICTIONS", "METRICS"]:
+        assert re.search(name + r' = f"\{SAVE\}/', code), name
+
+
 def test_steps_in_order():
     code = "\n".join(code_cells())
-    steps = ["userdata.get", "git", "--list-names", "prepare_data.py {SOURCES}\"", ".train(", 'format="tflite"',
-             "ev.match_image", "ev.evaluate", "drive.mount"]
+    steps = ["userdata.get", "drive.mount", "git", "--list-names", "prepare_data.py {SOURCES}\"", ".train(", 'format="tflite"',
+             "ev.match_image", "ev.evaluate", "get_ipynb"]
     positions = [code.index(s) for s in steps]
     assert positions == sorted(positions)

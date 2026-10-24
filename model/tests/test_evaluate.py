@@ -75,13 +75,23 @@ def test_suggest_high_none_when_impossible():
     assert ev.suggest_high(rows, 0.0, 0.1) is None
 
 
-def test_suggest_low_first_slice_right_half_the_time():
-    rows = [row("a", "a", 0.62), row("a", "a", 0.55), row("a", "b", 0.45), row("a", "a", 0.42), row("a", "b", 0.15), row("a", "b", 0.12)]
-    # شريحة 0.1–0.2: صح 0 من 2 · شريحة 0.4–0.5: صح 1 من 2 = النص -> 0.4
+def test_suggest_low_walks_down_until_a_slice_fails():
+    rows = [row("a", "a", 0.62), row("a", "a", 0.55), row("a", "b", 0.45), row("a", "a", 0.42),
+            row("a", "b", 0.35), row("a", "b", 0.32), row("a", "a", 0.15)]
+    # 0.6–0.7 صح · 0.5–0.6 صح · 0.4–0.5 صح 1 من 2 = النص · 0.3–0.4 صح 0 من 2 -> نقف، الواطي 0.4
     assert ev.suggest_low(rows, 0.7, 0.5, 0.1) == 0.4
     assert ev.suggest_low(rows, 0.7, 0.6, 0.1) == 0.5  # 0.4–0.5 مابقتش كفاية
-    assert ev.suggest_low([row("a", "b", 0.5)], 0.7, 0.5, 0.1) == 0.7  # مفيش: الواطي = العالي
-    assert ev.suggest_low([row("a", "a", 0.75)], 0.7, 0.5, 0.1) == 0.7  # فوق العالي مابيتحسبش
+
+
+def test_suggest_low_ignores_a_lucky_low_slice():
+    # ورقة واحدة صح بالصدفة عند 0.12 مابتنزّلش الحد تحت الشرايح الغلط
+    rows = [row("a", "a", 0.65), row("a", "b", 0.45), row("a", "b", 0.42), row("a", "a", 0.12)]
+    assert ev.suggest_low(rows, 0.7, 0.5, 0.1) == 0.5  # 0.5–0.6 فاضية بتتعدّى
+
+
+def test_suggest_low_edges():
+    assert ev.suggest_low([row("a", "b", 0.65)], 0.7, 0.5, 0.1) == 0.7  # أول شريحة فشلت: الواطي = العالي
+    assert ev.suggest_low([row("a", "a", 0.75)], 0.7, 0.5, 0.1) == 0.1  # فوق العالي مابيتحسبش، والفاضي بيتعدّى
 
 
 def test_evaluate_and_confusion():

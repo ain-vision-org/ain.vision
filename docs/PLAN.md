@@ -83,11 +83,12 @@
 - **خلصت لما:** `pytest model/` نضيف، والتقرير بيطلع جدول لكل فئة، واختبار بيثبت إن مفيش ورقة في قسمين.
 - **عليك:** 🌐 اعمل حساب Kaggle وحساب Roboflow (ببلاش) لو مش موجودين، وهات مفتاح API لكل واحد (هتحطهم في Colab في T06، **مش** في الشات).
 
-### T06 · نوت بوك التدريب على Colab + التقييم ⬜
+### T06 · نوت بوك التدريب على Colab + التقييم 🟨
 - **يقرا:** `docs/analysis/10-dataset-model.md`، `docs/analysis/06-money-logic.md`
 - **المطلوب:** `model/train_colab.ipynb` بيشتغل من أوله لآخره على Colab (GPU ببلاش): ينزّل الداتا بمفاتيح من **Colab Secrets**، يشغّل سكريبتات T05، يدرّب YOLO نسخة صغيرة بـ Transfer Learning، يصدّر TFLite، ويحفظ النتايج على Google Drive. و`model/evaluate.py` يحسب: رقم غلط وهو واثق، ونسبة «مش متأكد»، والدقة لكل فئة، وجدول الغلطات، ويقترح الحدّين، ويكتب `model/reports/metrics.md`. في أول النوت بوك: خطوات بالعربي لصاحب المشروع.
 - **خلصت لما:** `evaluate.py` اشتغل على عينة صغيرة جوه الجلسة وطلّع التقرير؛ النوت بوك فيه كل الخلايا ومتجرّب على قد ما ينفع من غير GPU.
-- **عليك:** 🌐 تفتح النوت بوك في Colab من GitHub، تحط المفتاحين في Secrets، وتدوس Run all. 🌐 بعد ما يخلص: ترفع ملف الـ `.tflite` و`metrics.md` على GitHub (Add file ← Upload files) في الفولدر اللي Claude Code يقولك عليه، أو تحطهم على Drive وتديله اللينك.
+- **الحالة:** النوت بوك و`evaluate.py` و`STUDY_GUIDE.md` جاهزين ومتجرّبين على داتا وهمية. فاضل التشغيل الحقيقي على Colab.
+- **عليك:** 🌐 تفتح النوت بوك في Colab من GitHub، وتحط 3 مفاتيح في Secrets (`KAGGLE_API_TOKEN` و`ROBOFLOW_API_KEY` و`GH_TOKEN`؛ الخطوات في أول النوت بوك)، وتدوس Run all. هيقف مرتين: تختار الداتا، وتعلّم الأسامي `confirmed` في `classes.yaml`. 🧑 توافق على نسبة «غلط وهو واثق» المسموحة (`evaluate:` في `model/data_config.yaml`). 🌐 بعد ما يخلص: ترفع `money.tflite` في `app/assets/model/` و`metrics.md` في `model/reports/` (Add file ← Upload files)، وتكتب رخصة Kaggle في `model/DATA_SOURCES.md`. النسخة بالنتايج للمعيد على Drive.
 
 ### T07 · الموديل جوه التطبيق ⬜
 - **يقرا:** `docs/analysis/06-money-logic.md`، `docs/analysis/05-architecture.md`، `docs/analysis/11-edge-cases.md`
