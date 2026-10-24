@@ -75,12 +75,13 @@ def test_suggest_high_none_when_impossible():
     assert ev.suggest_high(rows, 0.0, 0.1) is None
 
 
-def test_suggest_low_band_must_be_right_half_the_time():
-    rows = [row("a", "a", 0.6), row("a", "a", 0.5), row("a", "b", 0.35), row("a", "b", 0.25), row("a", "b", 0.15)]
-    # [0.1, 0.7): صح 2 من 5 · [0.2, 0.7): صح 2 من 4 = النص بالظبط -> 0.2
-    assert ev.suggest_low(rows, 0.7, 0.5, 0.1) == 0.2
-    assert ev.suggest_low(rows, 0.7, 0.6, 0.1) == 0.3  # 2 من 3
+def test_suggest_low_first_slice_right_half_the_time():
+    rows = [row("a", "a", 0.62), row("a", "a", 0.55), row("a", "b", 0.45), row("a", "a", 0.42), row("a", "b", 0.15), row("a", "b", 0.12)]
+    # شريحة 0.1–0.2: صح 0 من 2 · شريحة 0.4–0.5: صح 1 من 2 = النص -> 0.4
+    assert ev.suggest_low(rows, 0.7, 0.5, 0.1) == 0.4
+    assert ev.suggest_low(rows, 0.7, 0.6, 0.1) == 0.5  # 0.4–0.5 مابقتش كفاية
     assert ev.suggest_low([row("a", "b", 0.5)], 0.7, 0.5, 0.1) == 0.7  # مفيش: الواطي = العالي
+    assert ev.suggest_low([row("a", "a", 0.75)], 0.7, 0.5, 0.1) == 0.7  # فوق العالي مابيتحسبش
 
 
 def test_evaluate_and_confusion():

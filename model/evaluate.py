@@ -104,12 +104,13 @@ def suggest_high(rows, max_wrong_rate: float, step: float) -> float | None:
 
 
 def suggest_low(rows, high: float, min_accuracy: float, step: float) -> float:
-    """اقتراح (مش من التحليل): أقل حد واطي الموديل بين الحدّين بيكون صح فيه min_accuracy من المرات على الأقل."""
+    """اقتراح (مش من التحليل): بنقسم الثقة لشرايح (0.05–0.10، 0.10–0.15، ...).
+    الحد الواطي = أول شريحة الموديل فيها صح min_accuracy من المرات على الأقل. لو مفيش: الواطي = العالي."""
     for t in grid(step):
         if t >= high:
             break
-        band = [r for r in rows if t <= r["confidence"] < high]
-        if band and sum(r["pred_class"] == r["true_class"] for r in band) >= min_accuracy * len(band):
+        part = [r for r in rows if t <= r["confidence"] < min(t + step, high)]
+        if part and sum(r["pred_class"] == r["true_class"] for r in part) >= min_accuracy * len(part):
             return t
     return high
 
@@ -186,8 +187,9 @@ def write_report(result: dict, settings: dict, out: Path) -> str:
         f"- **الحد العالي: {r['high']:.2f}** = أقل حد «غلط وهو واثق» عنده مش أكتر من "
         f"{pct(settings['max_confident_wrong'])} من الورق (النسبة دي قرار صاحب المشروع، قرار 5)."
         + ("" if r["high_found"] else " ⚠ مفيش حد بيحقق النسبة دي: الموديل محتاج داتا أو تدريب أكتر."),
-        f"- **الحد الواطي: {r['low']:.2f}** = **اقتراح، مش قاعدة من التحليل:** أقل حد الموديل بين الحدّين بيكون صح فيه "
-        f"{pct(settings['min_band_accuracy'])} من المرات على الأقل. تحته مش هنسأل Gemini.",
+        f"- **الحد الواطي: {r['low']:.2f}** = **اقتراح، مش قاعدة من التحليل:** أول شريحة ثقة (عرضها "
+        f"{settings['threshold_step']}) الموديل فيها صح {pct(settings['min_band_accuracy'])} من المرات على الأقل. "
+        "تحته الموديل غالبًا غلطان، فمش هنسأل Gemini.",
         "",
         "## الملخص عند الحدّين دول",
         "",
