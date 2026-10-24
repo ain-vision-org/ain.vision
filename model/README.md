@@ -39,6 +39,7 @@ python prepare_data.py --kaggle K --roboflow R --egycurrency E --ours O
 | الملف | فيه إيه |
 |---|---|
 | `train_colab.ipynb` | بيشتغل على Colab (أو Kaggle كخطة بديلة): تنزيل الداتا بمفاتيح Secrets ← `prepare_data.py` ← تدريب YOLO11n (early stopping وحد 3.5 ساعة، وبيكمّل من `last.pt` لو Colab فصل) ← `money.tflite` ← تقييم ومقارنة بموديل T06 على نفس الصور ← حفظ على Drive. خطوات التشغيل بالعربي في أوله |
+| `train_utils.py` | T10: لو Colab فصل، بيحسب لحد أنهي epoch يكمّل من `last.pt` في الوقت اللي فاضل (Ultralytics لوحده كان هيقف بدري) |
 | `evaluate.py` | بيقرا `predictions.csv` (الصح، والموديل قال إيه، والثقة، والصورة «نضيفة» ولا لأ، وحجم الورقة)، ويحسب الأرقام مرتين (النضيفة وكل صور المراجعة) وحسب حجم الورقة (بعيدة/قريبة)، ويقترح الحدّين من النضيفة، ويكتب `reports/metrics.md`. مع `--baseline` بيحط موديل T06 جنب الجديد على نفس الصور |
 | `STUDY_GUIDE.md` | دليل مذاكرة للتيم: الأدوات والملفات والمقاييس والقرارات وأسئلة المعيد |
 

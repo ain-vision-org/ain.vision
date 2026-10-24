@@ -107,7 +107,9 @@ def test_resume_from_last_pt_in_the_same_drive_folder():
     assert "SAVE = RESUME_FROM or" in code
     train_cell = next(c for c in code_cells() if "model.train(" in c)
     assert 'last = f"{RUN_DIR}/weights/last.pt"' in train_cell and "YOLO(last).train(resume=True)" in train_cell
-    assert 'checkpoint["train_args"]["time"] = hours' in train_cell  # الوقت اللي فاضل بس، مش الحد كله من الأول
+    # الوقت اللي فاضل بس: وضع الوقت بيتلغي وعدد الـ epochs بيتحسب (train_utils، متختبر لوحده)
+    assert 'checkpoint["train_args"].update(time=None, epochs=epochs)' in train_cell
+    assert "train_utils.resume_epochs(" in train_cell
     assert train_cell.index("if TRAINED_RUN:") < train_cell.index("if RESUME_FROM:") < train_cell.index("model.train(")
     assert '/DONE", "w")' in train_cell
 

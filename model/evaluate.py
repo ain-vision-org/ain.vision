@@ -234,7 +234,7 @@ def evaluate(rows, settings: dict, thresholds: tuple | None = None) -> dict:
         "per_class": per_class(rows, high),
         "confusion": confusion(rows),
         "sweep": [(t, confident_wrong(rows, t), unsure(rows, t)) for t in grid(step)],
-        "by_size": by_size(rows, temporary, settings.get("size_edges", [0.2, 0.4])),
+        "by_size": by_size(rows, temporary, settings["size_edges"]),
     }
 
 

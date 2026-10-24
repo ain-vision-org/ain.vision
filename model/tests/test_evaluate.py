@@ -10,7 +10,8 @@ import pytest
 
 import evaluate as ev
 
-SETTINGS = {"iou_match": 0.5, "max_confident_wrong": 0.0, "min_band_accuracy": 0.5, "threshold_step": 0.1, "temporary_high": 0.9}
+SETTINGS = {"iou_match": 0.5, "max_confident_wrong": 0.0, "min_band_accuracy": 0.5, "threshold_step": 0.1, "temporary_high": 0.9,
+            "size_edges": [0.2, 0.4]}
 
 
 def row(true, pred, conf, image="a.jpg", clean="1"):
