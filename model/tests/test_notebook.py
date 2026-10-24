@@ -67,7 +67,7 @@ def test_results_go_to_drive_not_lost_on_disconnect():
 
 def test_steps_in_order():
     code = "\n".join(code_cells())
-    steps = ["userdata.get", "drive.mount", "git", "--list-names", "prepare_data.py {SOURCES}\"", ".train(", 'format="tflite"',
+    steps = ["userdata.get", "drive.mount", "git", "--list-names", "prepare_data.py {SOURCES}\"", ".train(", 'format="litert"',
              "ev.match_image", "ev.evaluate", "get_ipynb"]
     positions = [code.index(s) for s in steps]
     assert positions == sorted(positions)
