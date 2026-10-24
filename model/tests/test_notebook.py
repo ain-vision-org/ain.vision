@@ -71,3 +71,12 @@ def test_steps_in_order():
              "ev.match_image", "ev.evaluate", "get_ipynb"]
     positions = [code.index(s) for s in steps]
     assert positions == sorted(positions)
+
+
+def test_trained_run_skips_training():
+    """لو Colab فصل بعد التدريب: TRAINED_RUN بيكمّل من الأوزان على CPU من غير تدريب تاني."""
+    code = "\n".join(code_cells())
+    assert 'TRAINED_RUN = ""' in code
+    train_cell = next(c for c in code_cells() if ".train(" in c)
+    assert train_cell.index("if TRAINED_RUN:") < train_cell.index(".train(")
+    assert "RUN_DIR = TRAINED_RUN" in train_cell

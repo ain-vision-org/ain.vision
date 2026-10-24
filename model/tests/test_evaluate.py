@@ -119,6 +119,7 @@ def test_cli_writes_report(tmp_path):
     assert ev.main(["--predictions", str(pred), "--out", str(out)]) == 0
     text = out.read_text(encoding="utf-8")
     assert "أرقام مبدئية" in text and "المراجعة (val)" in text
+    assert "أحلى بكتير من الحقيقة" in text and "متركّبة على خلفيات" in text
     assert "اقتراح، مش قاعدة من التحليل" in text
     assert "مفيش حد بيحقق النسبة دي" in text  # الغلطة ثقتها 0.99
     assert "| egp50_paper |" in text
