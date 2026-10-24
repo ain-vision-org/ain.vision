@@ -2,13 +2,13 @@
 #
 # classes: فئاتنا بالترتيب. الترتيب ده هو رقم الفئة في YOLO، فماتغيّرش ترتيب فئة موجودة؛ زوّد في الآخر بس.
 #   الوش والضهر فئة واحدة في التدريب، والوش/الضهر بيتسجّل في التقرير بس.
-#   العملات المعدنية متأجلة لـ T10 (حاجة مفتوحة #1).
+#   العملات المعدنية متأجلة للجزء التاني من T10 (حاجة مفتوحة #1).
 #
 # aliases: كل اسم ممكن ييجي من مصدر، وبيتربط بأنهي فئة وأنهي وش.
 #   name: الاسم زي ما هو في المصدر. بيتوحّد قبل المقارنة: حروف صغيرة، والمسافة و_ و- زي بعض،
 #         والأرقام العربية زي الإنجليزي. يعني "10_Front" = "10 front".
 #   side: front (وش) / back (ضهر) / unknown (مش معروف).
-#   source: (اختياري) kaggle / roboflow / ours. لو موجود الاسم ده يخص المصدر ده بس، وبيكسب على الاسم العام.
+#   source: (اختياري) kaggle / roboflow / egycurrency / ours. لو موجود الاسم ده يخص المصدر ده بس، وبيكسب على الاسم العام.
 #   confirmed: false = لسه مش متأكدين. prepare_data.py بيقف لو لقى اسم مش متأكد في الداتا.
 #              بعد ما تراجع الاسم الحقيقي (python prepare_data.py --list-names) خليها true.
 #              صاحب المشروع بس اللي بيخليها true، بعد ما يشوف عينة الصور.
@@ -63,5 +63,24 @@ aliases:
   - {name: "12", source: roboflow, class: egp10_polymer, side: unknown, confirmed: true}
   - {name: "13", source: roboflow, class: egp20_polymer, side: unknown, confirmed: true}
 
-# مفيش أسامي بنرميها لحد دلوقتي (العملات المعدنية متأجلة لـ T10).
-ignore: []
+  # EgyCurrency (T10): graduation-project-0cnim/egycurrency-detectron، صور موبايل، CC0.
+  # الأسامي من صفحة الداتا. صاحب المشروع بيعلّمها confirmed: true في الوقفة 2 بعد ما يشوف عينة الصور.
+  - {name: "5 pounds", source: egycurrency, class: egp5_paper, side: unknown, confirmed: false}
+  - {name: "10 pound", source: egycurrency, class: egp10_paper, side: unknown, confirmed: false}
+  - {name: "10 pound new", source: egycurrency, class: egp10_polymer, side: unknown, confirmed: false, note: "غالبًا البلاستيك، بس ممكن ورق بتصميم جديد: بص على الصور"}
+  - {name: "20 pounds", source: egycurrency, class: egp20_paper, side: unknown, confirmed: false}
+  - {name: "20Egp", source: egycurrency, class: egp20_paper, side: unknown, confirmed: false, note: "اتأكد إنه ورق مش بلاستيك"}
+  - {name: "50 pounds", source: egycurrency, class: egp50_paper, side: unknown, confirmed: false}
+  - {name: "50Egp", source: egycurrency, class: egp50_paper, side: unknown, confirmed: false}
+  - {name: "100 pounds", source: egycurrency, class: egp100_paper, side: unknown, confirmed: false}
+  - {name: "200 pounds", source: egycurrency, class: egp200_paper, side: unknown, confirmed: false}
+
+# أسامي بنرميها عمدًا: أي صورة فيها واحد منهم بتتشال كلها (عشان الحاجة دي ماتتعلّمش إنها خلفية).
+# الفكة والجنيه (معدن أو ورق) مش في فئاتنا لحد دلوقتي، وبتيجي في الجزء التاني من T10.
+ignore:
+  - {name: "0.25 pound", source: egycurrency, confirmed: false, note: "فكة: بتتشال لحد الجزء التاني"}
+  - {name: "0.25 pound m", source: egycurrency, confirmed: false, note: "فكة: بتتشال لحد الجزء التاني"}
+  - {name: "0.50 pound", source: egycurrency, confirmed: false, note: "فكة: بتتشال لحد الجزء التاني"}
+  - {name: "0.50 pound m", source: egycurrency, confirmed: false, note: "فكة: بتتشال لحد الجزء التاني"}
+  - {name: "1 pound", source: egycurrency, confirmed: false, note: "جنيه: مش في فئاتنا لحد الجزء التاني"}
+  - {name: "1 pound m", source: egycurrency, confirmed: false, note: "جنيه: مش في فئاتنا لحد الجزء التاني"}

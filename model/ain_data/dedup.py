@@ -1,5 +1,7 @@
 """بصمة الصورة (dHash) وتجميع الصور الشبه بعض.
 
+T10: كمان بصمة لكل ورقة من جوه مربعها (note_thumb)، عشان نفس الورقة متركّبة على خلفيات مختلفة تبان زي بعض.
+
 البصمة: الصورة رمادي 9×8، وكل بِت = هل البكسل أفتح من اللي جنبه. 64 بِت.
 بنعمل البصمة لـ 8 أوضاع (4 لفّات × مقلوبة ولأ) عشان نسخ Roboflow المقلوبة والمتلفّة.
 صورتين شبه بعض لو الفرق بين بصمة الأولى وأي وضع من التانية <= الحد.
@@ -10,6 +12,8 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image
 
+THUMB = 32  # مقاس الصورة المصغّرة اللي البصمة بتتعمل منها
+NOTE_MIN_PIXELS = 12  # مربع أصغر من كده (في الصورة المصغّرة) مالوش بصمة: صغير أوي وبصمته مش بتفرّق
 _BLOCK = 64  # عدد الصور اللي بتتقارن مرة واحدة (عشان الذاكرة)
 _BIT_WEIGHTS = (1 << np.arange(64, dtype=np.uint64)).astype(np.uint64)
 _POP8 = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
@@ -29,6 +33,18 @@ def hash_variants(thumb: np.ndarray) -> np.ndarray:
         for k in range(4):
             out.append(_dhash(np.ascontiguousarray(np.rot90(base, k))))
     return np.array(out, dtype=np.uint64)
+
+
+def note_thumb(gray: Image.Image, xc: float, yc: float, w: float, h: float) -> np.ndarray | None:
+    """الصورة المصغّرة (THUMB×THUMB) لجوه مربع ورقة واحدة. gray: الصورة رمادي بعد اللفّ بالـ EXIF.
+    None لو المربع صغير أوي."""
+    width, height = gray.size
+    left, top = max(0, int((xc - w / 2) * width)), max(0, int((yc - h / 2) * height))
+    right, bottom = min(width, int((xc + w / 2) * width)), min(height, int((yc + h / 2) * height))
+    if right - left < NOTE_MIN_PIXELS or bottom - top < NOTE_MIN_PIXELS:
+        return None
+    crop = gray.crop((left, top, right, bottom)).resize((THUMB, THUMB), Image.BILINEAR)
+    return np.asarray(crop, dtype=np.uint8)
 
 
 def popcount(x: np.ndarray) -> np.ndarray:

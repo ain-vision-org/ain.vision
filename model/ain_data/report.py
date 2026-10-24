@@ -9,7 +9,7 @@ from .convert import PROBLEM_LABELS, Item, Problem
 from .split import DROP_LABELS, SPLITS, TEST, TRAIN, VAL, SplitResult
 
 SPLIT_AR = {TRAIN: "تدريب", VAL: "مراجعة", TEST: "اختبار"}
-SOURCE_AR = {"kaggle": "Kaggle", "roboflow": "Roboflow", "ours": "صورنا"}
+SOURCE_AR = {"kaggle": "Kaggle", "roboflow": "Roboflow", "egycurrency": "EgyCurrency", "ours": "صورنا"}
 SIDE_AR = {"front": "وش", "back": "ضهر", "unknown": "مش معروف"}
 EXAMPLES = 5
 
@@ -46,6 +46,7 @@ def build_report(
     cfg: DataConfig,
     problems: list[Problem],
     name_rows: list[dict],
+    repeats: dict[str, int] | None = None,
 ) -> str:
     kept = [it for it in items if it.key not in result.dropped]
     split_of = result.split
@@ -58,7 +59,7 @@ def build_report(
             by_source[(b.class_id, it.source)] += 1
             by_side[(b.class_id, b.side)] += 1
 
-    out = ["# تقرير الداتا (T05)", ""]
+    out = ["# تقرير الداتا (T05، T10)", ""]
     out.append("الأرقام في الجداول = عدد **المربعات** (الورقة الواحدة في الصورة = مربع).")
     out.append("")
     out.append("## لكل فئة")
@@ -100,11 +101,27 @@ def build_report(
         f"- مجموعات الصور (ورقة واحدة أو صور شبه بعض): {len(set(result.group.values()))}، "
         f"وأكبر مجموعة: {max(Counter(result.group.values()).values(), default=0)} صورة."
     )
-    out.append(f"- أزواج صور شبه بعض اتلقت: {len(result.pairs)}.")
+    out.append(
+        f"- أزواج صور شبه بعض اتلقت: {len(result.pairs)}، "
+        f"منهم {result.note_pairs} اتمسكوا ببصمة الورقة من جوه المربع بس (نفس الورقة على خلفية تانية)."
+    )
     test_notes = sorted({it.note_id for it in kept if split_of[it.key] == TEST}, key=int)
     test_days = sorted({it.date for it in kept if split_of[it.key] == TEST})
     out.append(f"- ورق الاختبار: {', '.join('N' + n for n in test_notes) or '—'}؛ أيام الاختبار: {', '.join(test_days) or '—'}.")
     out.append("")
+
+    repeated = {c: r for c, r in (repeats or {}).items() if r > 1}
+    if repeated:
+        out.append("## فئات صورها بتتكرر في التدريب (وزن أكبر)")
+        out.append("")
+        out.append(
+            f"فئة مربعاتها في التدريب أقل من {cfg.oversample_below} × الوسيط بتاع الفئات، صورها بتتكرر في التدريب بس "
+            f"(لحد {cfg.oversample_max_repeat} مرات). المراجعة مابتتكررش."
+        )
+        out.append("")
+        body = [[f"{table.info(c).ar} (`{c}`)", boxes[(c, TRAIN)], r] for c, r in sorted(repeated.items())]
+        out += _table(["الفئة", "مربعات التدريب", "بتتكرر كام مرة"], body)
+        out.append("")
 
     ours = [it for it in kept if it.source == "ours"]
     out.append("## لكل فئة × ظرف (صورنا بس)")

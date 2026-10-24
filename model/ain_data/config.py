@@ -13,9 +13,9 @@ MODEL_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_CLASSES = MODEL_DIR / "classes.yaml"
 DEFAULT_CONFIG = MODEL_DIR / "data_config.yaml"
 
-SOURCES = ("kaggle", "roboflow", "ours")
+SOURCES = ("kaggle", "roboflow", "egycurrency", "ours")
 SIDES = ("front", "back", "unknown")
-READY_SOURCES = ("kaggle", "roboflow")  # الداتا الجاهزة: تدريب ومراجعة بس، عمرها ما تروح الاختبار
+READY_SOURCES = ("kaggle", "roboflow", "egycurrency")  # الداتا الجاهزة: تدريب ومراجعة بس، عمرها ما تروح الاختبار
 
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _SEPARATORS = re.compile(r"[\s_\-]+")
@@ -136,11 +136,14 @@ class DataConfig:
     ours_test_fraction: float
     val_fraction: float
     hash_max_distance: int
+    note_hash_max_distance: int
     warn_group_fraction: float
     warn_group_min_images: int
     min_box_size: float
     target_train_boxes: int
     target_test_boxes: int
+    oversample_below: float
+    oversample_max_repeat: int
     image_extensions: tuple[str, ...]
     # الكلمة -> (نوع الظرف، المعنى بالعربي)
     condition_words: dict[str, tuple[str, str]]
@@ -166,11 +169,14 @@ def load_config(path: Path = DEFAULT_CONFIG) -> DataConfig:
             ours_test_fraction=float(data["split"]["ours_test_fraction"]),
             val_fraction=float(data["split"]["val_fraction"]),
             hash_max_distance=int(data["dedup"]["hash_max_distance"]),
+            note_hash_max_distance=int(data["dedup"]["note_hash_max_distance"]),
             warn_group_fraction=float(data["dedup"]["warn_group_fraction"]),
             warn_group_min_images=int(data["dedup"]["warn_group_min_images"]),
             min_box_size=float(data["boxes"]["min_size"]),
             target_train_boxes=int(data["targets"]["train_boxes"]),
             target_test_boxes=int(data["targets"]["test_boxes"]),
+            oversample_below=float(data["oversample"]["below"]),
+            oversample_max_repeat=int(data["oversample"]["max_repeat"]),
             image_extensions=tuple(e.lower() for e in data["image_extensions"]),
             condition_words=words,
             condition_kinds=kinds,

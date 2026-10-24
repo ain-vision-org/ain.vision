@@ -21,5 +21,7 @@ aliases:
   - {name: "10 polymer front", class: egp10_polymer, side: front, confirmed: true}
   - {name: "20 polymer back", class: egp20_polymer, side: back, confirmed: true}
   - {name: "foreign", class: not_egp, side: unknown, confirmed: true}
+  - {name: "20", source: egycurrency, class: egp20_paper, side: unknown, confirmed: true}
+  - {name: "50", source: egycurrency, class: egp50_paper, side: unknown, confirmed: true}
 ignore:
   - {name: "coin", confirmed: true}

@@ -1,7 +1,8 @@
 """التقسيم تدريب / مراجعة / اختبار من غير ما نفس الورقة (أو صور شبه بعض) تبقى في قسمين.
 
 1. مجموعات عامة (G): صورتين في مجموعة واحدة لو ليهم نفس الأصل في Roboflow، أو شبه بعض
-   بالبصمة، أو نفس رقم الورقة في صورنا. المجموعة كلها بتروح قسم واحد.
+   بالبصمة، أو فيهم ورقة شبه بعض بالبصمة من جوه المربع (T10: نفس الورقة على خلفية تانية)،
+   أو نفس رقم الورقة في صورنا. المجموعة كلها بتروح قسم واحد.
 2. الاختبار من صورنا بس: بنجمّع صورنا اللي ليها نفس الورقة أو نفس اليوم (D)، ونختار مجموعات كاملة للاختبار.
    كده ورق الاختبار تلقائيًا ورق تاني ومتصوّر في أيام تانية (قاعدة 13.3).
 3. أي صورة تانية في نفس مجموعة G مع صورة اختبار بتتشال خالص (حماية الاختبار).
@@ -40,6 +41,7 @@ class SplitResult:
     dropped: dict[str, str] = field(default_factory=dict)  # key -> السبب
     group: dict[str, int] = field(default_factory=dict)  # key -> رقم المجموعة G
     pairs: list[tuple[int, int]] = field(default_factory=list)  # أزواج الصور الشبه بعض (أرقام في items)
+    note_pairs: int = 0  # منهم كام زوج اتمسك ببصمة الورقة بس (مش الصورة كلها)
     warnings: list[str] = field(default_factory=list)
 
 
@@ -71,6 +73,30 @@ def global_groups(items: list[Item], pairs: list[tuple[int, int]]) -> UnionFind:
     return uf
 
 
+def note_pairs(items: list[Item], max_distance: int) -> list[tuple[int, int]]:
+    """أزواج الصور (i < j) اللي فيهم ورقة شبه بعض من جوه المربع، حتى لو الخلفية مختلفة."""
+    owner = [i for i, it in enumerate(items) for _ in it.note_thumbs]
+    if len(owner) < 2:
+        return []
+    variants = np.array([hash_variants(t) for it in items for t in it.note_thumbs], dtype=np.uint64)
+    pairs = {(owner[a], owner[b]) for a, b in near_duplicate_pairs(variants, max_distance)}
+    return sorted((min(i, j), max(i, j)) for i, j in pairs if i != j)
+
+
+def _class_group_warnings(items: list[Item], groups: list[list[int]], cfg: DataConfig) -> list[str]:
+    """لو مجموعة واحدة واخدة أكتر من نص صور فئة: غالبًا حد بصمة الورقة واسع، والمراجعة هتبقى ناقصة الفئة دي."""
+    warnings = []
+    total = Counter(c for it in items for c in it.class_ids)
+    for c in sorted(total):
+        biggest = max(sum(1 for i in g if c in items[i].class_ids) for g in groups)
+        if biggest >= cfg.warn_group_min_images and biggest > 0.5 * total[c]:
+            warnings.append(
+                f"الفئة {c}: {biggest} صورة من {total[c]} في مجموعة واحدة (ورق شبه بعض)، فممكن المراجعة تبقى فاضية منها. "
+                "لو ده كتير، صغّر note_hash_max_distance في data_config.yaml"
+            )
+    return warnings
+
+
 def make_split(items: list[Item], cfg: DataConfig) -> SplitResult:
     order = sorted(range(len(items)), key=lambda i: items[i].key)
     if order != list(range(len(items))):
@@ -79,7 +105,10 @@ def make_split(items: list[Item], cfg: DataConfig) -> SplitResult:
     result = SplitResult()
 
     variants = np.array([hash_variants(it.thumb) for it in items], dtype=np.uint64).reshape(-1, 8)
-    result.pairs = near_duplicate_pairs(variants, cfg.hash_max_distance)
+    image_pairs = near_duplicate_pairs(variants, cfg.hash_max_distance)
+    by_note = note_pairs(items, cfg.note_hash_max_distance)
+    result.pairs = sorted(set(image_pairs) | set(by_note))
+    result.note_pairs = len(set(by_note) - set(image_pairs))
     uf = global_groups(items, result.pairs)
     groups = uf.groups()
     for gid, members in enumerate(groups):
@@ -90,8 +119,9 @@ def make_split(items: list[Item], cfg: DataConfig) -> SplitResult:
     if biggest >= cfg.warn_group_min_images and biggest > cfg.warn_group_fraction * len(items):
         result.warnings.append(
             f"أكبر مجموعة صور شبه بعض فيها {biggest} صورة من {len(items)}: "
-            "ممكن حد التشابه (hash_max_distance) واسع زيادة"
+            "ممكن حد التشابه (hash_max_distance أو note_hash_max_distance) واسع زيادة"
         )
+    result.warnings += _class_group_warnings(items, groups, cfg)
 
     # 2. اختيار الاختبار من صورنا
     test: set[int] = set()

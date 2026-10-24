@@ -18,8 +18,9 @@ import yaml
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .config import SOURCES, ClassTable, ConfigError, DataConfig, Mapping, normalize_name
+from .dedup import THUMB, note_thumb
 
-THUMB = 32  # مقاس الصورة المصغّرة اللي البصمة بتتعمل منها
+GRAY_MAX = 320  # أكبر ضلع للنسخة الرمادي اللي بنقص منها الورق للبصمة
 
 NAMES_FILES = ("data.yaml", "data.yml")
 NAMES_TXT = ("classes.txt", "obj.names", "_darknet.labels", "_classes.txt")
@@ -80,6 +81,7 @@ class RawImage:
     height: int
     thumb: np.ndarray
     boxes: list[RawBox]
+    note_thumbs: list[np.ndarray | None] = field(default_factory=list)  # لكل مربع في boxes
 
     @property
     def key(self) -> str:
@@ -105,6 +107,7 @@ class Item:
     rel: str
     boxes: list[Box]
     thumb: np.ndarray
+    note_thumbs: list[np.ndarray] = field(default_factory=list)  # جوه كل مربع (من غير الصغيرة أوي)
     origin: str | None = None  # الأصل في Roboflow (نسخ نفس الصورة)
     note_id: str | None = None  # رقم الورقة (صورنا بس)
     date: str | None = None  # يوم التصوير YYYYMMDD (صورنا بس)
@@ -241,6 +244,7 @@ class _Opened:
     raw_size: tuple[int, int]
     rotated: bool  # فيه EXIF orientation غير 1
     thumb: np.ndarray
+    gray: Image.Image  # رمادي ملفوف بالـ EXIF، أكبر ضلع GRAY_MAX (للبصمة من جوه المربعات)
 
 
 def _open(path: Path) -> _Opened:
@@ -249,10 +253,11 @@ def _open(path: Path) -> _Opened:
         orientation = img.getexif().get(0x0112, 1)
         rotated = orientation not in (1, None)
         width, height = (raw_size[1], raw_size[0]) if orientation in (5, 6, 7, 8) else raw_size
-        img.draft("L", (THUMB * 2, THUMB * 2))  # أسرع للـ JPEG الكبيرة
+        img.draft("L", (GRAY_MAX, GRAY_MAX))  # أسرع للـ JPEG الكبيرة
         small = ImageOps.exif_transpose(img.convert("L")) if rotated else img.convert("L")
+        small.thumbnail((GRAY_MAX, GRAY_MAX), Image.BILINEAR)
         thumb = np.asarray(small.resize((THUMB, THUMB), Image.BILINEAR), dtype=np.uint8)
-    return _Opened(width, height, raw_size, rotated, thumb)
+    return _Opened(width, height, raw_size, rotated, thumb, small)
 
 
 def _nearest_xml(img: Path, candidates: list[Path]) -> Path | None:
@@ -316,7 +321,8 @@ def scan_source(source: str, root: Path, root_label: str, cfg: DataConfig) -> tu
         except ValueError as exc:
             problems.append(Problem(BAD_LABEL, f"{root_label}/{rel}", str(exc)))
             continue
-        out.append(RawImage(source, root_label, img, rel, opened.width, opened.height, opened.thumb, boxes))
+        notes = [note_thumb(opened.gray, b.xc, b.yc, b.w, b.h) for b in boxes]
+        out.append(RawImage(source, root_label, img, rel, opened.width, opened.height, opened.thumb, boxes, notes))
     return out, problems
 
 
@@ -355,8 +361,9 @@ def to_items(raws: list[RawImage], table: ClassTable, cfg: DataConfig) -> tuple[
         if any(m.ignored for m in mappings):
             problems.append(Problem(IGNORED_IMAGE, raw.key))
             continue
-        boxes = []
-        for b, m in zip(raw.boxes, mappings):
+        boxes, notes = [], []
+        note_thumbs = raw.note_thumbs or [None] * len(raw.boxes)
+        for b, m, note in zip(raw.boxes, mappings, note_thumbs):
             coords, clipped = _clip(b, cfg.min_box_size)
             if coords is None:
                 problems.append(Problem(BOX_DROPPED, raw.key, b.name))
@@ -364,6 +371,8 @@ def to_items(raws: list[RawImage], table: ClassTable, cfg: DataConfig) -> tuple[
             if clipped:
                 problems.append(Problem(BOX_CLIPPED, raw.key, b.name))
             boxes.append(Box(m.class_id, m.side, *coords))
+            if note is not None:
+                notes.append(note)
         stem = Path(raw.rel).stem
         orig = origin_stem(stem)
         item = Item(
@@ -374,6 +383,7 @@ def to_items(raws: list[RawImage], table: ClassTable, cfg: DataConfig) -> tuple[
             rel=raw.rel,
             boxes=boxes,
             thumb=raw.thumb,
+            note_thumbs=notes,
             origin=f"{raw.root_label}:{orig}" if orig else None,
         )
         if raw.source == "ours":

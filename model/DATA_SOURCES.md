@@ -6,6 +6,7 @@
 |---|---|---|---|---|
 | Roboflow: New Egyptian Currency | [gp-nqw9c/new-egyptian-currency-mw2gd](https://universe.roboflow.com/gp-nqw9c/new-egyptian-currency-mw2gd/dataset/2)، **version 2** (10,469 صورة)، صاحبه gp | **CC BY 4.0** (صاحب المشروع اتأكد منها على صفحة المشروع في T06) | تدريب ومراجعة بس | اتختار في T06: مشروع mamdouh-radwan مالوش version ينفع يتنزّل. أسامي الفئات أرقام (رقم الفئة مش قيمة الفلوس)، وربطها بفئاتنا في `classes.yaml` (`source: roboflow`) |
 | Kaggle: Egyptian Currency | [egyptiris/egyptian-currency](https://www.kaggle.com/datasets/egyptiris/egyptian-currency) | **مش محددة** (Kaggle بيقول unknown، اتقرت في T06): بنتعامل معاها «كل الحقوق محفوظة»، ومستخدمة **لمشروع تخرج بس** | تدريب ومراجعة بس | اتختار في T06. مفيهوش بلاستيك. صوره شكلها متركّبة على خلفيات (مش متصوّرة في الحقيقة)، فمش بتمثّل الظروف الحقيقية، وده سبب زيادة إن الاختبار يبقى من صورنا (T10) |
+| Roboflow: EgyCurrency | [graduation-project-0cnim/egycurrency-detectron](https://universe.roboflow.com/graduation-project-0cnim/egycurrency-detectron)، آخر version (النوت بوك بيطبع رقمها: اكتبه هنا) | **CC0** (صاحب المشروع اتأكد منها على صفحة المشروع في T10): مش لازم نذكر المصدر، بس بنذكره | تدريب ومراجعة بس | اتضاف في T10 (الجزء الأول): صور موبايل، و«10 pound new» (غالبًا البلاستيك). مصدر لوحده في الكود (`--egycurrency`، و`source: egycurrency` في `classes.yaml`) عشان أساميه ماتتلخبطش مع أرقام Roboflow. الفكة والجنيه (`0.25`، `0.50`، `1 pound` بالـ m وغيرها) في `ignore`، وأي صورة فيها واحد منهم بتتشال. غالبًا مفيهوش 20 بلاستيك |
 | صورنا إحنا | Roboflow (مشروعنا، T10) | ملك المشروع | تدريب ومراجعة **واختبار** (الاختبار من صورنا بس، قاعدة 13.3) | بتيجي في T10 |
 
 ## CC BY 4.0 (Roboflow): لازم نعمل إيه
@@ -13,6 +14,10 @@
 - ده بيتكتب في: الملف ده، وتقرير المشروع، وشريحة في العرض.
 - نص الذكر:
   > «New Egyptian Currency» (version 2) من gp على Roboflow Universe (https://universe.roboflow.com/gp-nqw9c/new-egyptian-currency-mw2gd)، رخصة CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). اتعدّلت: توحيد أسامي الفئات وإعادة التقسيم.
+
+## CC0 (EgyCurrency)
+CC0 يعني صاحبها اتنازل عن حقوقه: مش لازم نذكره ولا في شروط. بنذكره برضه في التقرير عشان الأمانة:
+> «EgyCurrency» (egycurrency-detectron) من graduation-project-0cnim على Roboflow Universe، رخصة CC0.
 
 ## Kaggle: لو الرخصة طلعت...
 - CC0 أو CC BY أو أي رخصة مفتوحة: تمام، ونذكر المصدر بنفس الطريقة.

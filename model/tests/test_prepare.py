@@ -33,7 +33,19 @@ def test_full_run_writes_yolo_dataset_and_report(sources, tmp_path, capsys):
     poly = next(r for r in rows if "IMG_011" in r["original"])
     line = (out / "labels" / poly["split"] / poly["file"]).with_suffix(".txt").read_text()
     assert line.split()[0] == "5"
+    # الفئات القليلة اتكررت في التدريب بس، بنفس المربعات
+    repeated = [r for r in rows if r["repeat"] and int(r["repeat"]) > 1]
+    assert repeated and all(r["split"] == "train" for r in repeated)
+    for r in repeated:
+        copy = out / "images" / "train" / f"rep{r['repeat']}_{r['file']}"
+        assert copy.is_file()
+        assert (out / "labels" / "train" / copy.with_suffix(".txt").name).read_text() == (
+            out / "labels" / "train" / r["file"]
+        ).with_suffix(".txt").read_text()
+    copies = sum(int(r["repeat"]) - 1 for r in rows if r["repeat"])
+    assert len(list((out / "images" / "train").iterdir())) == sum(r["split"] == "train" for r in rows) + copies
     report = (out / "report.md").read_text(encoding="utf-8")
+    assert "## فئات صورها بتتكرر في التدريب" in report
     for ar in ("خمسة جنيه", "مية جنيه", "عشرة جنيه بلاستيك", "مش فلوس مصرية"):
         assert f"| {ar} (`" in report
     assert "⚠ مفيش صور اختبار" in report
