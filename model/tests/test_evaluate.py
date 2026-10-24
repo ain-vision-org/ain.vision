@@ -58,6 +58,14 @@ def test_match_image_one_note_two_boxes_counts_once():
     assert len(rows) == 2
 
 
+def test_accuracy_100_with_confident_background_mistakes():
+    """زي T06: كل الورق الحقيقي صح، بس فيه مربع واثق على حاجة مش فلوس."""
+    rows = [row("a", "a", 0.95), row("b", "b", 0.9), row("background", "a", 0.5)]
+    result = ev.evaluate(rows, SETTINGS, (0.3, True, 0.3))
+    assert result["accuracy"] == 1.0
+    assert result["confident_wrong"] == result["confident_wrong_background"] == 1
+
+
 def test_counts_at_threshold():
     rows = [row("a", "a", 0.95), row("a", "b", 0.8), row("b", "b", 0.4), row("b", "none", 0.0), row("background", "a", 0.9)]
     assert ev.confident_wrong(rows, 0.85) == 1  # الـ background بس
@@ -106,7 +114,8 @@ def test_evaluate_and_confusion():
     assert result["images"] == 2
     assert result["per_class"]["a"] == {"count": 2, "accuracy": 0.5, "confident_right": 0.5, "unsure": 0.5}
     assert result["temporary_high"] == 0.9  # الأعلى من المؤقت والمقترح
-    assert (result["temporary_confident_wrong"], result["temporary_unsure"]) == (0, 2)  # 0.90 نفسها مش «مش متأكد»
+    assert (result["temporary_confident_wrong"], result["temporary_unsure"]) == (0, 2)
+    assert result["confident_wrong_background"] == 0  # 0.90 نفسها مش «مش متأكد»
     true_labels, pred_labels, matrix = result["confusion"]
     assert true_labels == ["a", "b", "background"]
     assert pred_labels == ["a", "b", "none"]
@@ -129,6 +138,7 @@ def test_cli_writes_report(tmp_path):
     assert "مفيش حد بيحقق النسبة دي" not in text
     assert "## تفاصيل: النضيفة" in text and "## تفاصيل: كل صور المراجعة" in text
     assert "الحد العالي المؤقت لـ T07: 0.90" in text and "مؤقت لحد T10" in text
+    assert "الدقة و«غلط وهو واثق» مش نفس الحاجة" in text
     assert "| egp50_paper |" in text
 
 

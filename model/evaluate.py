@@ -197,6 +197,7 @@ def evaluate(rows, settings: dict, thresholds: tuple | None = None) -> dict:
         "high_found": found,
         "low": low,
         "confident_wrong": confident_wrong(rows, high),
+        "confident_wrong_background": confident_wrong([r for r in rows if not is_note(r)], high),
         "unsure": unsure(rows, high),
         "temporary_high": temporary,
         "temporary_confident_wrong": confident_wrong(rows, temporary),
@@ -306,12 +307,17 @@ def write_report(clean: dict | None, everything: dict, settings: dict, out: Path
             ["المقياس"] + [name for name, _ in sets],
             [
                 row(f"رقم غلط وهو واثق (عند {r['high']:.2f})", "confident_wrong"),
+                row("… منهم مربع على حاجة مش فلوس (background)", "confident_wrong_background"),
                 row(f"«مش متأكد» من غير نت (عند {r['high']:.2f})", "unsure"),
                 row(f"رقم غلط وهو واثق (عند المؤقت {r['temporary_high']:.2f})", "temporary_confident_wrong"),
                 row(f"«مش متأكد» من غير نت (عند المؤقت {r['temporary_high']:.2f})", "temporary_unsure"),
                 ["الدقة (أول توقّع، من غير حد)"] + [pct(s["accuracy"]) for _, s in sets],
             ],
         ),
+        "",
+        "**الدقة و«غلط وهو واثق» مش نفس الحاجة:** الدقة بتتحسب على الورق الحقيقي بس (أول توقّع لكل ورقة). "
+        "«غلط وهو واثق» بيحسب كمان المربعات اللي الموديل رسمها على حاجة مش فلوس (صف `background` في جدول الغلطات)، "
+        "عشان التطبيق كان هيقول عليها رقم. فممكن الدقة تبقى 100% وفيه غلطات واثقة.",
         "",
     ]
     for name, s in sets:
