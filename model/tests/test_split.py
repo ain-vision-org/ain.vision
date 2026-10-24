@@ -153,6 +153,20 @@ def test_cross_source_copy_keeps_the_stronger_source_only():
     assert flipped.dropped == {"banha/a": DROP_CROSS_COPY}
 
 
+def test_cross_source_copy_by_roboflow_origin_even_when_the_hash_differs():
+    """نفس الصورة الأصلية (X_jpg.rf.*) في مصدرين بـ augmentation مختلف: نسخة القوي بس بتفضل."""
+    items = sorted(
+        [
+            replace(make_item("gp/IMG_7_jpg.rf.a", "gp", 1), origin="gp:img_7"),
+            replace(make_item("fork/IMG_7_jpg.rf.b", "fork", 5), origin="fork:img_7"),  # بصمة مختلفة خالص
+            replace(make_item("fork/IMG_8_jpg.rf.c", "fork", 6), origin="fork:img_8"),
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, CFG, {"gp": 0, "fork": 1})
+    assert result.dropped == {"fork/IMG_7_jpg.rf.b": DROP_CROSS_COPY}
+
+
 def test_all_ours_on_one_day_gives_no_test_and_a_warning():
     items = [make_item(f"ours/n{i}", "ours", i, note=str(i), date="20261101") for i in range(1, 5)]
     result = make_split(items, CFG)

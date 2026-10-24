@@ -16,6 +16,8 @@ classes.yaml أو لسه مش متأكد بيتعدّى كمان، من غير �
   2 = فيه اسم فئة مش في classes.yaml في مصدر قوي أو صورنا (أو إعداد غلط، أو مفيش ولا مصدر فيه مربعات)
   3 = فيه اسم لسه مش متأكد (confirmed: false) في مصدر قوي أو صورنا: راجعه وخليه true
   4 = التقسيم فيه ورقة أو صور شبه بعض في قسمين (مش المفروض يحصل أبدًا)
+  5 = مفيش ولا مصدر فيه صور بمربعات
+--sources-csv: جدول المصادر (دخل ولا لأ وليه وكام صورة) بيتكتب هنا في كل الحالات، حتى لو وقف.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ from ain_data.balance import class_repeats, image_repeats
 from ain_data.config import (
     DEFAULT_CLASSES, DEFAULT_CONFIG, MODEL_DIR, OURS, ConfigError, check_source_name, load_classes, load_config,
 )
-from ain_data.convert import name_inventory, scan_source, to_items
+from ain_data.convert import NO_LABEL, name_inventory, scan_source, to_items
 from ain_data.guess import guess, yaml_line
 from ain_data.report import build_report, names_table, sources_table
 from ain_data.split import DROP_CROSS_COPY, SPLITS, make_split, verify_split
@@ -42,6 +44,7 @@ EXIT_OK = 0
 EXIT_UNKNOWN_NAME = 2
 EXIT_UNCONFIRMED = 3
 EXIT_BAD_SPLIT = 4
+EXIT_NO_DATA = 5
 
 DEFAULT_OUT = MODEL_DIR / "data" / "ain"
 STRONG, EXTRA = "strong", "extra"
@@ -65,6 +68,7 @@ def parse_args(argv):
     p.add_argument("--out", type=Path, default=DEFAULT_OUT)
     p.add_argument("--classes", type=Path, default=DEFAULT_CLASSES)
     p.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    p.add_argument("--sources-csv", type=Path, help="جدول المصادر بيتكتب هنا في كل الحالات (حتى لو وقف)")
     p.add_argument("--list-names", action="store_true", help="اطبع الأسامي الحقيقية في كل مصدر وعددها واتربطت بإيه، ووقف")
     args = p.parse_args(argv)
     if not (args.source or args.extra or args.ours):
@@ -144,10 +148,10 @@ def _scan_all(args, cfg) -> tuple[list, list, list[dict]]:
         sources.append(info)
         try:
             r, p = scan_source(name, root, label, cfg)
-        except ConfigError as exc:
-            info["reason"] = str(exc)
+        except (ConfigError, ValueError, OSError) as exc:  # مصدر واحد بايظ مايوقفش الباقي
+            info["reason"] = str(exc) if isinstance(exc, ConfigError) else f"{type(exc).__name__}: {exc}"[:200]
             continue
-        info["images"] = len(r)
+        info["images"] = len(r) + sum(1 for x in p if x.kind == NO_LABEL)  # كل الصور، حتى اللي من غير مربعات
         if not any(x.boxes for x in r):
             info["reason"] = "مفيش ولا صورة فيها مربعات (تصنيف بس، أو فورمات مش مدعوم: لازم YOLO txt أو VOC xml)"
             continue
@@ -192,33 +196,44 @@ def run(argv=None) -> int:
                 s["used"], s["reason"] = False, "فيه أسامي مش في classes.yaml (ابعت الربط لـ Claude Code)"
             elif any(not r["mapping"].confirmed for r in mine):
                 s["used"], s["reason"] = False, "فيه أسامي لسه مش متأكدة (confirmed: false)"
+    def finish(code: int) -> int:
+        if args.sources_csv:
+            args.sources_csv.parent.mkdir(parents=True, exist_ok=True)
+            with open(args.sources_csv, "w", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=list(sources[0]))
+                writer.writeheader()
+                writer.writerows(sources)
+        return code
+
     print("## المصادر\n")
     print("\n".join(sources_table(sources)))
     print()
     if args.list_names:
-        print(f"{len(raws)} صورة. ده عرض بس، مفيش حاجة اتكتبت.")
-        return EXIT_OK
+        print(f"{len(raws)} صورة. ده عرض بس، مفيش حاجة اتكتبت في الداتا.")
+        return finish(EXIT_OK)
 
     used = {s["source"] for s in sources if s["used"]}
     raws = [r for r in raws if r.source in used]
     rows = [r for r in rows if r["source"] in used]
+    labels = {s["label"] for s in sources if s["used"]}
+    problems = [p for p in problems if p.path.split("/", 1)[0] in labels]  # مشاكل المصادر اللي اتعدّت مش في التقرير
     if not raws:
-        print("✗ مفيش ولا مصدر فيه صور بمربعات.", file=sys.stderr)
-        return EXIT_UNKNOWN_NAME
+        print("✗ مفيش ولا مصدر فيه صور بمربعات (شوف جدول المصادر فوق).", file=sys.stderr)
+        return finish(EXIT_NO_DATA)
     unknown = [r for r in rows if r["mapping"] is None]
     unconfirmed = [r for r in rows if r["mapping"] is not None and not r["mapping"].confirmed]
     if unknown:
         print("✗ أسامي مش في classes.yaml (زوّدها في aliases أو ignore):", file=sys.stderr)
         for r in unknown:
             print(f"  - {r['source']}: '{r['name']}' ({r['count']} مربع)", file=sys.stderr)
-        return EXIT_UNKNOWN_NAME
+        return finish(EXIT_UNKNOWN_NAME)
     if unconfirmed:
         print("✗ أسامي لسه مش متأكدة (confirmed: false). راجعها على عينة صور، وبعدين خليها true في classes.yaml:", file=sys.stderr)
         for r in unconfirmed:
             m = r["mapping"]
             target = "ignore" if m.ignored else m.class_id
             print(f"  - {r['source']}: '{r['name']}' ({r['count']} مربع) -> {target}" + (f" — {m.note}" if m.note else ""), file=sys.stderr)
-        return EXIT_UNCONFIRMED
+        return finish(EXIT_UNCONFIRMED)
 
     items, more = to_items(raws, table, cfg)
     problems += more
@@ -230,7 +245,7 @@ def run(argv=None) -> int:
         print("✗ التقسيم فيه مشاكل:", file=sys.stderr)
         for b in bad:
             print(f"  - {b}", file=sys.stderr)
-        return EXIT_BAD_SPLIT
+        return finish(EXIT_BAD_SPLIT)
 
     for s in sources:
         mine = [it for it in items if it.source == s["source"] and it.root_label == s["label"]]
@@ -240,13 +255,10 @@ def run(argv=None) -> int:
     report = build_report(items, result, table, cfg, problems, rows, repeats, sources)
     args.out.mkdir(parents=True, exist_ok=True)
     write_output(args.out, items, result, table, report, image_repeats(items, result.split, repeats))
-    with open(args.out / "sources.csv", "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(sources[0]))
-        writer.writeheader()
-        writer.writerows(sources)
+    args.sources_csv = args.sources_csv or args.out / "sources.csv"
     print(report)
     print(f"\n✓ الداتا جاهزة في {args.out}")
-    return EXIT_OK
+    return finish(EXIT_OK)
 
 
 if __name__ == "__main__":

@@ -146,21 +146,29 @@ def parse_ours_name(stem: str, cfg: DataConfig):
     return str(int(m.group("note"))), m.group("date"), conditions, unknown
 
 
+def _read_names(path: Path) -> list[str] | None:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix in (".yaml", ".yml"):
+        data = yaml.safe_load(text) or {}
+        names = data.get("names") if isinstance(data, dict) else None
+        if isinstance(names, dict):
+            return [str(names[k]) for k in sorted(names, key=int)]
+        return [str(n) for n in names] if isinstance(names, list) else None
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
 def _find_names(root: Path) -> list[str] | None:
-    for pattern in NAMES_FILES:
-        found = sorted(root.rglob(pattern), key=lambda p: (len(p.parts), str(p)))
-        if found:
-            data = yaml.safe_load(found[0].read_text(encoding="utf-8")) or {}
-            names = data.get("names")
-            if isinstance(names, dict):
-                return [str(names[k]) for k in sorted(names, key=int)]
-            if isinstance(names, list):
-                return [str(n) for n in names]
-    for pattern in NAMES_TXT:
-        found = sorted(root.rglob(pattern), key=lambda p: (len(p.parts), str(p)))
-        if found:
-            lines = found[0].read_text(encoding="utf-8").splitlines()
-            return [line.strip() for line in lines if line.strip()]
+    """ملف أسامي YOLO. لو فيه أكتر من ملف بأسامي مختلفة (كذا داتا جوه بعض)، الأرقام ممكن تتربط غلط: ConfigError."""
+    for patterns in (NAMES_FILES, NAMES_TXT):
+        found = sorted((p for pattern in patterns for p in root.rglob(pattern)), key=lambda p: (len(p.parts), str(p)))
+        try:
+            lists = [names for names in (_read_names(p) for p in found) if names]
+        except (yaml.YAMLError, ValueError, OSError) as exc:  # ValueError: يشمل UnicodeDecodeError ومفاتيح مش أرقام
+            raise ConfigError(f"{root}: ملف الأسامي بايظ ({type(exc).__name__})") from exc
+        if lists:
+            if any(names != lists[0] for names in lists):
+                raise ConfigError(f"{root}: فيه أكتر من ملف أسامي بأسامي مختلفة، فمش عارفين الأرقام معناها إيه")
+            return lists[0]
     return None
 
 

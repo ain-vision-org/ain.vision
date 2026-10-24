@@ -102,10 +102,19 @@ def _class_group_warnings(items: list[Item], groups: list[list[int]], cfg: DataC
 
 
 def cross_source_copies(items: list[Item], image_pairs: list[tuple[int, int]], rank: dict[str, int]) -> set[int]:
-    """الصور اللي ليها نسخة في مصدر أقوى (rank أصغر = أقوى، وصورنا دايمًا الأقوى). بيرجّع أرقامها في items."""
+    """الصور اللي ليها نسخة في مصدر أقوى (rank أصغر = أقوى، وصورنا دايمًا الأقوى). بيرجّع أرقامها في items.
+    نسخة = شبهها بالبصمة (الصورة كلها)، أو نفس الأصل في Roboflow بنفس الاسم الأصلي."""
     uf = UnionFind(len(items))
     for i, j in image_pairs:
         uf.union(i, j)
+    first: dict[str, int] = {}  # نفس الصورة الأصلية في Roboflow (X_jpg.rf.*) حتى لو الـ augmentation بعّد البصمة
+    for i, it in enumerate(items):
+        if it.origin:
+            bare = it.origin.split(":", 1)[1]
+            if bare in first:
+                uf.union(first[bare], i)
+            else:
+                first[bare] = i
 
     def strength(source: str) -> tuple:
         return (-1 if source == OURS else rank.get(source, len(rank)), source)

@@ -172,3 +172,57 @@ def test_source_names_must_be_simple_and_different(tmp_path):
         prepare_data.run(["--source", f"Banha!={tmp_path}"])
     with pytest.raises(SystemExit):
         prepare_data.run(["--source", f"a={tmp_path}", "--extra", f"a={tmp_path}"])
+
+
+def test_broken_or_mixed_names_file_skips_only_that_source(sources, tmp_path):
+    """مصدر ملف أساميه بايظ، أو فيه كذا ملف أسامي مختلفين: بيتعدّى بسببه، والباقي بيكمّل."""
+    _source(tmp_path / "bad", ["50Egp"], [(800, 0)])
+    (tmp_path / "bad" / "data.yaml").write_text("names: [a, b")
+    _source(tmp_path / "mixed", ["50Egp"], [(801, 0)])
+    (tmp_path / "mixed" / "inner").mkdir()
+    (tmp_path / "mixed" / "inner" / "data.yaml").write_text("names: ['100Egp']\n")
+    csv_path = tmp_path / "sources.csv"
+    args = ["--source", f"kaggle={sources / 'kaggle'}", "--extra", f"bad={tmp_path / 'bad'}",
+            "--extra", f"mixed={tmp_path / 'mixed'}", "--out", str(tmp_path / "out"),
+            "--classes", str(FIXTURE_CLASSES), "--sources-csv", str(csv_path)]
+    assert prepare_data.run(args) == prepare_data.EXIT_OK
+    status = {r["source"]: r for r in csv.DictReader(open(csv_path, encoding="utf-8"))}
+    assert status["kaggle"]["used"] == "True"
+    assert status["bad"]["used"] == "False" and "بايظ" in status["bad"]["reason"]
+    assert status["mixed"]["used"] == "False" and "أكتر من ملف أسامي" in status["mixed"]["reason"]
+
+
+def test_extra_source_with_unconfirmed_name_is_skipped_and_table_is_written_at_pause(sources, tmp_path, unconfirmed_classes):
+    """الإضافي اللي فيه اسم مش متأكد بيتعدّى. والقوي بيوقف (الوقفة 2)، وجدول المصادر بيتكتب برضه."""
+    csv_path = tmp_path / "sources.csv"
+    args = ["--source", f"roboflow={sources / 'roboflow'}", "--extra", f"kaggle={sources / 'kaggle'}",
+            "--out", str(tmp_path / "out"), "--classes", str(unconfirmed_classes), "--sources-csv", str(csv_path)]
+    assert prepare_data.run(args) == prepare_data.EXIT_UNCONFIRMED
+    status = {r["source"]: r for r in csv.DictReader(open(csv_path, encoding="utf-8"))}
+    assert status["kaggle"]["used"] == "False" and "مش متأكدة" in status["kaggle"]["reason"]
+    assert not (tmp_path / "out").exists()
+
+
+def test_no_source_with_boxes_has_its_own_exit_code(tmp_path):
+    (tmp_path / "classify" / "50").mkdir(parents=True)
+    write_image(tmp_path / "classify" / "50" / "a.jpg", 700)
+    code = prepare_data.run(["--source", f"x={tmp_path / 'classify'}", "--out", str(tmp_path / "out")])
+    assert code == prepare_data.EXIT_NO_DATA
+
+
+def test_counts_per_source_with_two_ours_folders(sources, tmp_path):
+    ours2 = tmp_path / "ours2"
+    _source(ours2, ["foreign"], [(900, 0)])
+    (ours2 / "images" / "p900.jpg").rename(ours2 / "images" / "N050_20261201_day_01.jpg")
+    (ours2 / "labels" / "p900.txt").rename(ours2 / "labels" / "N050_20261201_day_01.txt")
+    out = tmp_path / "out"
+    args = ["--source", f"kaggle={sources / 'kaggle'}", "--ours", str(sources / "ours"), "--ours", str(ours2),
+            "--out", str(out), "--classes", str(FIXTURE_CLASSES)]
+    assert prepare_data.run(args) == prepare_data.EXIT_OK
+    rows = list(csv.DictReader(open(out / "manifest.csv", encoding="utf-8")))
+    status = {r["label"]: r for r in csv.DictReader(open(out / "sources.csv", encoding="utf-8"))}
+    assert set(status) == {"kaggle", "ours1", "ours2"}
+    for label, s in status.items():
+        kept = sum(1 for r in rows if r["original"].startswith(label + "/") and not r["dropped"])
+        assert int(s["kept"]) == kept, label
+    assert status["ours2"]["kept"] == "1"
