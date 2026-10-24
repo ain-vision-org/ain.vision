@@ -159,12 +159,12 @@ def test_two_levels_skip_bad_sources_and_keep_the_strong_copy(sources, tmp_path,
 
 
 def test_unknown_name_in_a_strong_source_stops(tmp_path, capsys):
-    _source(tmp_path / "banha", ["0", "1"], [(1, 0), (2, 1)])
-    code = prepare_data.run(["--source", f"banha={tmp_path / 'banha'}", "--out", str(tmp_path / "out")])
+    _source(tmp_path / "newsrc", ["0", "1"], [(1, 0), (2, 1)])
+    code = prepare_data.run(["--source", f"newsrc={tmp_path / 'newsrc'}", "--out", str(tmp_path / "out")])
     assert code == prepare_data.EXIT_UNKNOWN_NAME
     captured = capsys.readouterr()
-    assert "banha: '0'" in captured.err
-    assert '- {name: "0", source: banha, class: ???' in captured.out  # الأرقام مابتتخمّنش
+    assert "newsrc: '0'" in captured.err
+    assert '- {name: "0", source: newsrc, class: ???' in captured.out  # الأرقام مابتتخمّنش
 
 
 def test_source_names_must_be_simple_and_different(tmp_path):

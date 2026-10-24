@@ -101,7 +101,7 @@ def test_real_table_has_every_egycurrency_name():
     expected = {
         "0.25 pound": None, "0.25 pound m": None, "0.50 pound": None, "0.50 pound m": None,
         "1 pound": None, "1 pound m": None,
-        "5 pounds": "egp5_paper", "10 pound": "egp10_paper", "10 pound new": "egp10_polymer",
+        "5 pounds": "egp5_paper", "10 pound": "egp10_polymer", "10 pound new": "egp10_paper",  # «new» معكوس (الوقفة 2)
         "20 pounds": "egp20_paper", "20Egp": "egp20_paper", "50 pounds": "egp50_paper", "50Egp": "egp50_paper",
         "100 pounds": "egp100_paper", "200 pounds": "egp200_paper",
     }
@@ -110,3 +110,15 @@ def test_real_table_has_every_egycurrency_name():
         assert mapping is not None and mapping.class_id == class_id, name
     # اسم Roboflow القديم "5" (= ميتين) مابيتطبقش على المصدر الجديد
     assert table.resolve("egycurrency", "5") is None
+    # صاحب المشروع راجع كل أسامي egycurrency بعينه في الوقفة 2 (T10)
+    assert all(table.resolve("egycurrency", name).confirmed for name in expected)
+
+
+def test_banha_and_m2riam_follow_gp_order():
+    """T10: banha (0–11) وm2riam (0–13) نفس ترتيب gp، صاحب المشروع راجعهم بعينه في الوقفة 2."""
+    table = load_classes(DEFAULT_CLASSES)
+    for source, last in (("banha", 11), ("m2riam_new", 13), ("m2riam_dataset", 13)):
+        for n in range(last + 1):
+            mine, gp = table.resolve(source, str(n)), table.resolve("roboflow", str(n))
+            assert mine.confirmed and (mine.class_id, mine.side) == (gp.class_id, gp.side), (source, n)
+    assert table.resolve("banha", "12") is None  # banha مفيهوش بلاستيك
