@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import csv
 
+import numpy as np
+
 import pytest
 
 import evaluate as ev
 
-SETTINGS = {"iou_match": 0.5, "max_confident_wrong": 0.0, "min_band_accuracy": 0.5, "threshold_step": 0.1}
+SETTINGS = {"iou_match": 0.5, "max_confident_wrong": 0.0, "min_band_accuracy": 0.5, "threshold_step": 0.1, "temporary_high": 0.9}
 
 
-def row(true, pred, conf, image="a.jpg"):
-    return {"image": image, "true_class": true, "pred_class": pred, "confidence": conf}
+def row(true, pred, conf, image="a.jpg", clean="1"):
+    return {"image": image, "true_class": true, "pred_class": pred, "confidence": conf, "clean": clean}
 
 
 def test_iou():
@@ -103,6 +105,8 @@ def test_evaluate_and_confusion():
     assert result["accuracy"] == 0.5
     assert result["images"] == 2
     assert result["per_class"]["a"] == {"count": 2, "accuracy": 0.5, "confident_right": 0.5, "unsure": 0.5}
+    assert result["temporary_high"] == 0.9  # الأعلى من المؤقت والمقترح
+    assert (result["temporary_confident_wrong"], result["temporary_unsure"]) == (0, 2)  # 0.90 نفسها مش «مش متأكد»
     true_labels, pred_labels, matrix = result["confusion"]
     assert true_labels == ["a", "b", "background"]
     assert pred_labels == ["a", "b", "none"]
@@ -113,16 +117,77 @@ def test_cli_writes_report(tmp_path):
     pred = tmp_path / "predictions.csv"
     with open(pred, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["image", "true_class", "pred_class", "confidence"])
-        w.writerows([["a.jpg", "egp50_paper", "egp50_paper", 0.97], ["b.jpg", "egp50_paper", "egp20_paper", 0.99]])
+        w.writerow(["image", "true_class", "pred_class", "confidence", "clean"])
+        w.writerows([["a.jpg", "egp50_paper", "egp50_paper", 0.97, 1], ["b.jpg", "egp50_paper", "egp20_paper", 0.99, 0]])
     out = tmp_path / "reports" / "metrics.md"
     assert ev.main(["--predictions", str(pred), "--out", str(out)]) == 0
     text = out.read_text(encoding="utf-8")
     assert "أرقام مبدئية" in text and "المراجعة (val)" in text
     assert "أحلى بكتير من الحقيقة" in text and "متركّبة على خلفيات" in text
     assert "اقتراح، مش قاعدة من التحليل" in text
-    assert "مفيش حد بيحقق النسبة دي" in text  # الغلطة ثقتها 0.99
+    # الغلطة الواثقة (0.99) في صورة مش نضيفة، فالحد العالي من النضيفة لقى حد
+    assert "مفيش حد بيحقق النسبة دي" not in text
+    assert "## تفاصيل: النضيفة" in text and "## تفاصيل: كل صور المراجعة" in text
+    assert "الحد العالي المؤقت لـ T07: 0.90" in text and "مؤقت لحد T10" in text
     assert "| egp50_paper |" in text
+
+
+def test_evaluate_both_thresholds_come_from_clean_images():
+    rows = [row("a", "a", 0.95), row("a", "a", 0.85), row("a", "b", 0.75, "leaky.jpg", clean="0")]
+    clean, everything = ev.evaluate_both(rows, SETTINGS)
+    assert clean["notes"] == 2 and everything["notes"] == 3
+    assert clean["high"] == everything["high"] == 0.1  # الغلطة في الصورة اللي مش نضيفة مابتأثرش على الحد
+    assert everything["confident_wrong"] == 1 and clean["confident_wrong"] == 0
+
+
+def test_evaluate_both_without_clean_images_uses_everything(tmp_path):
+    rows = [row("a", "a", 0.95, clean="0"), row("a", "b", 0.75, clean="0")]
+    clean, everything = ev.evaluate_both(rows, SETTINGS)
+    assert clean is None and everything["high"] == 0.8
+    text = ev.write_report(clean, everything, SETTINGS, tmp_path / "m.md")
+    assert "مفيش ولا ورقة نضيفة" in text and "## تفاصيل: النضيفة" not in text
+
+
+def test_old_predictions_without_clean_column_count_as_clean():
+    rows = [{"image": "a.jpg", "true_class": "a", "pred_class": "a", "confidence": 0.9}]
+    clean, everything = ev.evaluate_both(rows, SETTINGS)
+    assert clean["notes"] == 1
+
+
+def test_same_note_on_another_background_is_not_clean(tmp_path):
+    """نفس الورقة على خلفية مختلفة (ومقلوبة) = مش نضيفة؛ ورقة تانية = نضيفة."""
+    from .conftest import pattern_image
+    from PIL import Image
+
+    note, other = pattern_image(1), pattern_image(2)
+
+    def save(name, paper, seed):
+        background = np.random.default_rng(seed).integers(0, 256, (128, 128), dtype=np.uint8)
+        background[32:96, 32:96] = paper
+        path = tmp_path / name
+        Image.fromarray(background).convert("RGB").save(path, quality=95)
+        return path
+
+    box = [("x", (0.25, 0.25, 0.75, 0.75))]
+    train = {"t.jpg": ev.crop_hashes(save("t.jpg", note, 10), box)}
+    val = {
+        "same.jpg": ev.crop_hashes(save("same.jpg", note[:, ::-1], 20), box),  # نفس الورقة مقلوبة، خلفية تانية
+        "other.jpg": ev.crop_hashes(save("other.jpg", other, 10), box),  # ورقة تانية، نفس الخلفية
+    }
+    assert ev.clean_images(val, train, 8) == {"other.jpg"}
+    assert ev.clean_images(val, {}, 8) == {"same.jpg", "other.jpg"}
+
+
+def test_split_hashes_reads_images_and_labels(tmp_path):
+    from PIL import Image
+
+    (tmp_path / "images" / "val").mkdir(parents=True)
+    (tmp_path / "labels" / "val").mkdir(parents=True)
+    Image.new("RGB", (64, 32), (90, 90, 90)).save(tmp_path / "images" / "val" / "a.jpg")
+    (tmp_path / "labels" / "val" / "a.txt").write_text("0 0.5 0.5 0.5 0.5\n0 0.2 0.2 0.1 0.1\n")
+    hashes = ev.split_hashes(tmp_path, "val", ["egp5_paper"])
+    assert list(hashes) == [str(tmp_path / "images" / "val" / "a.jpg")]
+    assert len(hashes[str(tmp_path / "images" / "val" / "a.jpg")]) == 2
 
 
 def test_cli_fails_without_notes(tmp_path):
@@ -137,3 +202,5 @@ def test_real_config_has_evaluate_settings():
     assert 0 < s["min_band_accuracy"] <= 1
     assert 0 < s["iou_match"] < 1
     assert 0 < s["threshold_step"] < 0.5
+    assert 0.5 < s["temporary_high"] < 1
+    assert 0 <= s["clean_hash_max_distance"] < 64

@@ -37,7 +37,7 @@ python prepare_data.py --kaggle K --roboflow R --ours O
 | الملف | فيه إيه |
 |---|---|
 | `train_colab.ipynb` | بيشتغل على Colab: تنزيل الداتا بمفاتيح Colab Secrets ← `prepare_data.py` ← تدريب YOLO11n ← `money.tflite` ← تقييم ← حفظ على Drive. خطوات التشغيل بالعربي في أوله |
-| `evaluate.py` | بيقرا `predictions.csv` (الصح، والموديل قال إيه، والثقة لكل ورقة)، ويقترح الحدّين، ويكتب `reports/metrics.md` |
+| `evaluate.py` | بيقرا `predictions.csv` (الصح، والموديل قال إيه، والثقة، والصورة «نضيفة» ولا لأ)، ويحسب الأرقام مرتين (النضيفة وكل صور المراجعة)، ويقترح الحدّين من النضيفة والحد العالي المؤقت لـ T07، ويكتب `reports/metrics.md` |
 | `STUDY_GUIDE.md` | دليل مذاكرة للتيم: الأدوات والملفات والمقاييس والقرارات وأسئلة المعيد |
 
 ```bash
