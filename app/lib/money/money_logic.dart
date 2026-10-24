@@ -46,7 +46,8 @@ class MoneySpeech {
 /// منطق الفلوس (docs/analysis/06-money-logic.md)، من غير كاميرا ولا موديل ولا صوت.
 ///
 /// كل لقطة: [update] بالورق اللي الموديل لقاه، وبيرجع الجمل اللي تتقال (أو ولا حاجة).
-/// - الثقة >= high: يقول الفئة **مرة واحدة** طول ما هي قدام الكاميرا (بالفئة).
+/// - الثقة >= high: يقول الفئة **مرة واحدة** طول ما هي قدام الكاميرا (بالقيمة: العشرة الورق
+///   والعشرة البلاستيك واحد، عشان لو الموديل اتلخبط بينهم على نفس الورقة مايقولهاش تاني).
 ///   لو اختفت أكتر من goneAfter وظهرت تاني: تتقال تاني.
 /// - بين noise وhigh: «مش متأكد» بس لو فضل كده unsureHold، ومش قبل unsureRepeat من آخر مرة،
 ///   ومش وفيه ورقة لسه متقال عليها رقم.
@@ -56,10 +57,10 @@ class MoneyLogic {
 
   final MoneySettings settings;
 
-  /// الفئات اللي اتقالت ولسه قدام الكاميرا.
+  /// القيم (بالجنيه) اللي اتقالت ولسه قدام الكاميرا.
   final Set<int> _announced = {};
 
-  /// آخر مرة كل فئة ظهرت فيها (فوق حد الدوشة).
+  /// آخر مرة كل قيمة ظهرت فيها (فوق حد الدوشة).
   final Map<int, Duration> _lastSeen = {};
 
   /// من إمتى وهو مش متأكد من غير انقطاع.
@@ -70,26 +71,27 @@ class MoneyLogic {
 
   /// [now]: الوقت من أي نقطة ثابتة (زي ساعة إيقاف)، عشان الاختبارات تتحكم فيه.
   List<MoneySpeech> update(List<Detection> detections, Duration now) {
-    // 1. أعلى ثقة لكل فئة، من غير الفئات المتجاهلة واللي تحت حد الدوشة.
+    // 1. أعلى ثقة لكل قيمة، من غير الفئات المتجاهلة واللي تحت حد الدوشة.
     final best = <int, double>{};
     for (final d in detections) {
       if (d.classIndex < 0 || d.classIndex >= settings.classes.length) continue;
-      if (settings.classes[d.classIndex].value == null) continue;
+      final value = settings.classes[d.classIndex].value;
+      if (value == null) continue;
       if (d.confidence < settings.noise) continue;
-      if (d.confidence > (best[d.classIndex] ?? -1)) best[d.classIndex] = d.confidence;
+      if (d.confidence > (best[value] ?? -1)) best[value] = d.confidence;
     }
 
     // 2. الورق اللي اتقال واختفى أكتر من goneAfter: ننساه (قبل ما نحدّث آخر ظهور).
     _announced.removeWhere((c) => now - _lastSeen[c]! > settings.goneAfter);
-    for (final c in best.keys) {
-      _lastSeen[c] = now;
+    for (final value in best.keys) {
+      _lastSeen[value] = now;
     }
 
     // 3. الورق الواثقين منه ولسه ماتقالش.
     final speech = <MoneySpeech>[];
-    best.forEach((c, confidence) {
-      if (confidence >= settings.high && _announced.add(c)) {
-        speech.add(MoneySpeech.value(settings.classes[c].value!));
+    best.forEach((value, confidence) {
+      if (confidence >= settings.high && _announced.add(value)) {
+        speech.add(MoneySpeech.value(value));
       }
     });
     if (speech.isNotEmpty) {

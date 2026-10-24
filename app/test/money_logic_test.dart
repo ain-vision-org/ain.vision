@@ -85,6 +85,12 @@ void main() {
       }
     });
 
+    test('الموديل اتلخبط بين العشرة الورق والبلاستيك على نفس الورقة: بتتقال مرة واحدة', () {
+      expect(frame(0, [const Detection(egp10, 0.95)]), [say10]);
+      expect(frame(200, [const Detection(egp10Plastic, 0.95)]), isEmpty);
+      expect(frames(400, 3000, [const Detection(egp10, 0.95)]), isEmpty);
+    });
+
     test('not_egp بيتجاهل (مااتدرّبش في T07)', () {
       expect(frames(0, 8000, [const Detection(notEgp, 0.99)]), isEmpty);
       expect(frames(8200, 16000, [const Detection(notEgp, 0.50)]), isEmpty);

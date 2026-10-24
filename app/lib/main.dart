@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app.dart';
 import 'camera/camera_adapter.dart';
@@ -13,6 +14,8 @@ import 'speech/speaker.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // بالطول بس: لقطات الكاميرا بتتلف للموديل على الاتجاه ده (frame_converter.dart).
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final settings = await MoneySettings.load();
   final gate = CameraGate(
     permission: const PermissionHandlerAdapter(),
