@@ -1,8 +1,74 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ain/camera/camera_adapter.dart';
+import 'package:ain/camera/camera_frame.dart';
 import 'package:ain/camera/permission_adapter.dart';
+import 'package:ain/money/money_detector.dart';
+import 'package:ain/money/money_logic.dart';
+import 'package:ain/money/money_settings.dart';
+import 'package:ain/speech/speaker.dart';
 import 'package:flutter/widgets.dart';
+
+/// الإعدادات الحقيقية من assets/config/money.json.
+MoneySettings realSettings() =>
+    MoneySettings.fromJson(jsonDecode(File('assets/config/money.json').readAsStringSync()) as Map<String, dynamic>);
+
+/// لقطة فاضية (الموديل الوهمي مابيبصش عليها).
+CameraFrame blankFrame() => CameraFrame(
+  width: 2,
+  height: 2,
+  y: Uint8List(4),
+  u: Uint8List(1),
+  v: Uint8List(1),
+  yRowStride: 2,
+  uvRowStride: 1,
+  uvPixelStride: 1,
+  rotation: 0,
+);
+
+/// موديل وهمي: بيرجع [next] لكل لقطة.
+class FakeDetector implements MoneyDetector {
+  FakeDetector({this.loads = true});
+
+  bool loads;
+  List<Detection> next = const [];
+  Completer<void>? detectGate;
+  int detectCalls = 0;
+  int closeCalls = 0;
+
+  @override
+  Future<bool> load() async => loads;
+
+  @override
+  Future<List<Detection>> detect(CameraFrame frame) async {
+    detectCalls++;
+    await detectGate?.future;
+    return next;
+  }
+
+  @override
+  void close() => closeCalls++;
+}
+
+class FakeSpeaker implements Speaker {
+  FakeSpeaker({this.available = true});
+
+  bool available;
+  final said = <String>[];
+  int stopCalls = 0;
+
+  @override
+  Future<bool> init() async => available;
+
+  @override
+  Future<void> say(String text) async => said.add(text);
+
+  @override
+  Future<void> stop() async => stopCalls++;
+}
 
 class FakePermission implements PermissionAdapter {
   FakePermission(this.current, {CameraPermission? onRequest}) : onRequest = onRequest ?? current;
@@ -46,6 +112,9 @@ class FakeCamera implements CameraAdapter {
   int openCalls = 0;
   int closeCalls = 0;
   bool isOpen = false;
+
+  @override
+  void Function(CameraFrame frame)? onFrame;
 
   @override
   Future<CameraOpenResult> open() async {

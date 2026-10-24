@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../camera/camera_gate.dart';
 import '../l10n/app_localizations.dart';
+import '../money/money_watcher.dart';
 
-/// الشاشة الوحيدة: الكاميرا مفتوحة، أو شرح إذن الكاميرا.
+/// الشاشة الوحيدة: الكاميرا مفتوحة (والموديل بيدوّر على فلوس)، أو شرح إذن الكاميرا.
 class CameraScreen extends StatefulWidget {
-  const CameraScreen({super.key, required this.gate});
+  const CameraScreen({super.key, required this.gate, required this.money});
 
   final CameraGate gate;
+  final MoneyWatcher money;
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -15,11 +17,14 @@ class CameraScreen extends StatefulWidget {
 
 class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver {
   CameraGate get gate => widget.gate;
+  MoneyWatcher get money => widget.money;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    gate.camera.onFrame = money.onFrame;
+    money.start();
     gate.start();
   }
 
@@ -34,8 +39,10 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     switch (state) {
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
+        money.pause();
         gate.pause();
       case AppLifecycleState.resumed:
+        money.resume();
         gate.resume();
       case AppLifecycleState.inactive:
       case AppLifecycleState.detached:
@@ -49,7 +56,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       backgroundColor: Colors.black,
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: gate,
+          listenable: Listenable.merge([gate, money]),
           builder: (context, _) => _body(AppStrings.of(context)),
         ),
       ),
@@ -59,12 +66,36 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   Widget _body(AppStrings s) {
     switch (gate.state) {
       case CameraGateState.ready:
-        return Semantics(
-          key: const Key('camera-preview'),
-          label: s.cameraOn,
-          image: true,
-          excludeSemantics: true,
-          child: SizedBox.expand(child: gate.camera.buildPreview()),
+        final note = _moneyNote(s);
+        return Stack(
+          children: [
+            Semantics(
+              key: const Key('camera-preview'),
+              label: s.cameraOn,
+              image: true,
+              excludeSemantics: true,
+              child: SizedBox.expand(child: gate.camera.buildPreview()),
+            ),
+            if (note != null)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  key: const Key('money-note'),
+                  width: double.infinity,
+                  color: Colors.black87,
+                  padding: const EdgeInsets.all(16),
+                  // liveRegion: قارئ الشاشة بيقرا الجملة لوحده لما تتغير.
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      note,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.yellow, fontSize: 28, height: 1.4),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         );
       case CameraGateState.checking:
         return _Message(text: s.cameraStarting, busy: true);
@@ -93,6 +124,14 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       case CameraGateState.failed:
         return _Message(text: s.cameraFailed, button: s.tryAgainButton, onPressed: gate.retry);
     }
+  }
+
+  /// الكلام اللي بيظهر على الشاشة فوق الكاميرا: لو الموديل مااشتغلش، أو لو مفيش صوت عربي
+  /// (رسالة «الصوت مش متاح» مرة واحدة، وبعدين آخر جملة اتقالت بدالها). لو الصوت شغال: ولا حاجة.
+  String? _moneyNote(AppStrings s) {
+    if (money.modelFailed) return s.moneyModelFailed;
+    if (money.voiceAvailable == false) return money.lastPhrase ?? s.arabicVoiceMissing;
+    return null;
   }
 }
 

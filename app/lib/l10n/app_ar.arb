@@ -38,5 +38,35 @@
   "@cameraFailed": {"description": "حصلت مشكلة وإحنا بنفتح الكاميرا"},
 
   "tryAgainButton": "جرّب تاني",
-  "@tryAgainButton": {"description": "زرار إعادة المحاولة"}
+  "@tryAgainButton": {"description": "زرار إعادة المحاولة"},
+
+  "money5": "دي خمسة جنيه",
+  "@money5": {"description": "ورقة خمسة جنيه (T07)"},
+
+  "money10": "دي عشرة جنيه",
+  "@money10": {"description": "ورقة عشرة جنيه، ورق أو بلاستيك"},
+
+  "money20": "دي عشرين جنيه",
+  "@money20": {"description": "ورقة عشرين جنيه، ورق أو بلاستيك"},
+
+  "money50": "دي خمسين جنيه",
+  "@money50": {"description": "ورقة خمسين جنيه"},
+
+  "money100": "دي مية جنيه",
+  "@money100": {"description": "ورقة مية جنيه"},
+
+  "money200": "دي ميتين جنيه",
+  "@money200": {"description": "ورقة ميتين جنيه"},
+
+  "moneyUnsureCloser": "مش متأكد، قرّب الورقة",
+  "@moneyUnsureCloser": {"description": "الثقة بين الحد الواطي والحد العالي"},
+
+  "moneyUnsureTip": "مش متأكد. نوّر شوية أو اقلب الورقة",
+  "@moneyUnsureTip": {"description": "الثقة بين حد الدوشة والحد الواطي"},
+
+  "moneyModelFailed": "موديل الفلوس مااشتغلش. اقفل التطبيق وافتحه تاني.",
+  "@moneyModelFailed": {"description": "لو ملف الموديل مااتفتحش"},
+
+  "arabicVoiceMissing": "الصوت العربي مش متاح على الموبايل ده، فالكلام هيظهر مكتوب على الشاشة. نزّل الصوت العربي من إعدادات الموبايل.",
+  "@arabicVoiceMissing": {"description": "بتظهر مرة واحدة لو مفيش صوت عربي متنزّل على الموبايل"}
 }

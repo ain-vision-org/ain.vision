@@ -51,4 +51,36 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get tryAgainButton => 'جرّب تاني';
+
+  @override
+  String get money5 => 'دي خمسة جنيه';
+
+  @override
+  String get money10 => 'دي عشرة جنيه';
+
+  @override
+  String get money20 => 'دي عشرين جنيه';
+
+  @override
+  String get money50 => 'دي خمسين جنيه';
+
+  @override
+  String get money100 => 'دي مية جنيه';
+
+  @override
+  String get money200 => 'دي ميتين جنيه';
+
+  @override
+  String get moneyUnsureCloser => 'مش متأكد، قرّب الورقة';
+
+  @override
+  String get moneyUnsureTip => 'مش متأكد. نوّر شوية أو اقلب الورقة';
+
+  @override
+  String get moneyModelFailed =>
+      'موديل الفلوس مااشتغلش. اقفل التطبيق وافتحه تاني.';
+
+  @override
+  String get arabicVoiceMissing =>
+      'الصوت العربي مش متاح على الموبايل ده، فالكلام هيظهر مكتوب على الشاشة. نزّل الصوت العربي من إعدادات الموبايل.';
 }
