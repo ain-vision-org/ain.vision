@@ -32,5 +32,21 @@ python prepare_data.py --kaggle K --roboflow R --ours O
 
 **أسامي صورنا:** `N<رقم الورقة>_<YYYYMMDD>_<كلمات الظروف>_<رقم>.jpg`، مثلًا `N012_20261101_day_folded_hand_near_plain_ph-samsung_01.jpg`. الكلمات في `data_config.yaml`.
 
+## التدريب والتقييم (T06)
+
+| الملف | فيه إيه |
+|---|---|
+| `train_colab.ipynb` | بيشتغل على Colab: تنزيل الداتا بمفاتيح Colab Secrets ← `prepare_data.py` ← تدريب YOLO11n ← `money.tflite` ← تقييم ← حفظ على Drive. خطوات التشغيل بالعربي في أوله |
+| `evaluate.py` | بيقرا `predictions.csv` (الصح، والموديل قال إيه، والثقة، والصورة «نضيفة» ولا لأ)، ويحسب الأرقام مرتين (النضيفة وكل صور المراجعة)، ويقترح الحدّين من النضيفة والحد العالي المؤقت لـ T07، ويكتب `reports/metrics.md` |
+| `STUDY_GUIDE.md` | دليل مذاكرة للتيم: الأدوات والملفات والمقاييس والقرارات وأسئلة المعيد |
+
+```bash
+cd model
+python evaluate.py --predictions predictions.csv   # بيكتب reports/metrics.md
+```
+
+إعدادات التقييم (النسبة المسموحة لـ «غلط وهو واثق»، وقاعدة الحد الواطي) في قسم `evaluate:` في `data_config.yaml`.
+النوت بوك على git من غير نتايج؛ النسخة بالنتايج والرسومات بتتحفظ على Drive (`train_colab_results.ipynb`).
+
 ## الاختبارات
 `cd model && pip install -r requirements-dev.txt && pytest` — بداتا وهمية: ملفات المربعات في `tests/fixtures/sources/`، والصور بتتولّد وقت الاختبار (مفيش صور على git).

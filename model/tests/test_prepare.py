@@ -41,10 +41,10 @@ def test_full_run_writes_yolo_dataset_and_report(sources, tmp_path, capsys):
     assert "✓ الداتا جاهزة" in capsys.readouterr().out
 
 
-def test_unconfirmed_names_stop_before_writing(sources, tmp_path, capsys):
-    """الجدول الحقيقي لسه مش متأكد: لازم يقف قبل التدريب ويقول الأسامي."""
+def test_unconfirmed_names_stop_before_writing(sources, tmp_path, capsys, unconfirmed_classes):
+    """أسامي لسه مش متأكدة: لازم يقف قبل التدريب ويقول الأسامي."""
     out = tmp_path / "out"
-    code = run(sources, out, classes=DEFAULT_CLASSES, which=("kaggle", "roboflow"))
+    code = run(sources, out, classes=unconfirmed_classes, which=("kaggle", "roboflow"))
     assert code == prepare_data.EXIT_UNCONFIRMED
     err = capsys.readouterr().err
     assert "لسه مش متأكدة" in err
@@ -53,29 +53,31 @@ def test_unconfirmed_names_stop_before_writing(sources, tmp_path, capsys):
     assert not out.exists()
 
 
-def test_10_new_is_flagged_with_its_note(tmp_path, capsys):
-    root = tmp_path / "rf"
-    write_image(root / "images" / "a.jpg", 1)
-    (root / "labels").mkdir()
-    (root / "labels" / "a.txt").write_text("0 0.5 0.5 0.5 0.5\n")
-    (root / "data.yaml").write_text("names: ['10 New']\n")
-    code = prepare_data.run(["--roboflow", str(root), "--out", str(tmp_path / "out")])
+def test_unconfirmed_name_is_printed_with_its_note(sources, tmp_path, capsys, unconfirmed_classes):
+    code = run(sources, tmp_path / "out", classes=unconfirmed_classes, which=("roboflow",))
     assert code == prepare_data.EXIT_UNCONFIRMED
     err = capsys.readouterr().err
-    assert "'10 New'" in err and "egp10_polymer" in err and "ورق بتصميم جديد" in err
+    assert "'50 front'" in err and "egp50_paper" in err and "بص على عينة صور" in err
 
 
-def test_after_review_it_continues(sources, tmp_path):
-    reviewed = tmp_path / "classes.yaml"
-    reviewed.write_text(DEFAULT_CLASSES.read_text(encoding="utf-8").replace("confirmed: false", "confirmed: true"), encoding="utf-8")
+def test_real_table_roboflow_numbers_are_class_ids_not_values(tmp_path):
+    """تصدير Roboflow بأرقام: "5" لازم تبقى ميتين و"10" خمسين، مش خمسة وعشرة."""
+    root = tmp_path / "rf"
+    for i, cls in enumerate([5, 10, 12]):  # رقم السطر في data.yaml
+        write_image(root / "train" / "images" / f"a{i}.jpg", i + 1)
+        (root / "train" / "labels").mkdir(parents=True, exist_ok=True)
+        (root / "train" / "labels" / f"a{i}.txt").write_text(f"{cls} 0.5 0.5 0.5 0.5\n")
+    (root / "data.yaml").write_text("names: [" + ", ".join(f"'{n}'" for n in range(14)) + "]\n")
     out = tmp_path / "out"
-    assert run(sources, out, classes=reviewed, which=("kaggle", "roboflow")) == prepare_data.EXIT_OK
-    assert (out / "report.md").is_file()
+    assert prepare_data.run(["--roboflow", str(root), "--out", str(out)]) == prepare_data.EXIT_OK
+    manifest = (out / "manifest.csv").read_text(encoding="utf-8")
+    assert "egp200_paper:back" in manifest and "egp50_paper:back" in manifest and "egp10_polymer:unknown" in manifest
+    assert "egp5_paper" not in manifest and "egp10_paper" not in manifest
 
 
-def test_list_names_prints_mapping_and_writes_nothing(sources, tmp_path, capsys):
+def test_list_names_prints_mapping_and_writes_nothing(sources, tmp_path, capsys, unconfirmed_classes):
     out = tmp_path / "out"
-    assert run(sources, out, "--list-names", classes=DEFAULT_CLASSES) == prepare_data.EXIT_OK
+    assert run(sources, out, "--list-names", classes=unconfirmed_classes) == prepare_data.EXIT_OK
     printed = capsys.readouterr().out
     assert "| Roboflow | `10 front` | 3 | egp10_paper | وش | ⚠ لسه مش متأكد |" in printed
     assert "| صورنا | `10 polymer front` | 5 | — | — | ✗ مش في الجدول |" in printed

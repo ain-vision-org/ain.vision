@@ -125,14 +125,14 @@ def test_to_items_maps_clips_and_drops(sources):
     assert ours.boxes[0].class_id == "egp20_polymer" and ours.boxes[0].side == "back"
 
 
-def test_inventory_marks_unknown_and_unconfirmed(sources):
+def test_inventory_marks_unknown_and_unconfirmed(sources, unconfirmed_classes):
     raws = scan(sources, "roboflow")[0]
-    rows = name_inventory(raws, load_classes())  # الجدول الحقيقي: كله مش متأكد
+    rows = name_inventory(raws, load_classes(unconfirmed_classes))
     by_name = {r["name"]: r for r in rows}
     assert by_name["10 front"]["count"] == 3
     assert by_name["10 front"]["mapping"].class_id == "egp10_paper"
     assert not by_name["10 front"]["mapping"].confirmed
-    rows = name_inventory(scan(sources, "ours")[0], load_classes())
+    rows = name_inventory(scan(sources, "ours")[0], load_classes(unconfirmed_classes))
     assert {r["name"] for r in rows if r["mapping"] is None} == {"10 polymer front", "20 polymer back"}
 
 

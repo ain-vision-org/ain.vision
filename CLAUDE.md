@@ -66,7 +66,8 @@
 - الـ APK: بيتبني على GitHub Actions (.github/workflows/checks.yml) ويتحط في Release «latest-debug» بعد كل push لـ main
 - اختبارات الداتا: cd model && pip install -r requirements-dev.txt && pytest
 - تجهيز الداتا (T05): cd model && python prepare_data.py --kaggle K --roboflow R --ours O [--list-names]؛ أسامي الفئات في model/classes.yaml بس
-- تقييم الموديل: cd model && python evaluate.py (بيكتب model/reports/)
+- تدريب الموديل (T06): model/train_colab.ipynb على Colab (مش هنا)؛ دليل المذاكرة model/STUDY_GUIDE.md
+- تقييم الموديل: cd model && python evaluate.py --predictions P (بيكتب model/reports/metrics.md؛ الإعدادات في evaluate: في data_config.yaml)
 - الجمل الصوتية: cd voice && python generate.py --check
 - حالة الـ CI: gh run list --limit 5 ، gh run view <id> --log-failed
 
