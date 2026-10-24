@@ -50,7 +50,12 @@ void main() {
     // مكتبة camera_android_camerax بتطلبهم في الـ manifest بتاعها، ولازم نشيلهم صراحةً.
     expect(
       removed,
-      containsAll(['android.permission.RECORD_AUDIO', 'android.permission.WRITE_EXTERNAL_STORAGE']),
+      containsAll([
+        'android.permission.RECORD_AUDIO',
+        'android.permission.WRITE_EXTERNAL_STORAGE',
+        // T07: بيتزوّد لوحده من مكتبة الموديل أو الصوت.
+        'android.permission.READ_PHONE_STATE',
+      ]),
     );
   });
 }

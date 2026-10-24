@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
     <!-- دمج الـ manifest بيزوّد READ لوحده مع WRITE بتاع المكتبة (T03: اتمسك في فحص الـ APK). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <!-- مكتبة من مكتبات T07 (الموديل أو الصوت) بتزوّده لوحده في دمج الـ manifest؛ مش محتاجينه (اتمسك في فحص الـ APK). -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove"/>
     <application
         android:label="عين"
         android:name="${applicationName}"
