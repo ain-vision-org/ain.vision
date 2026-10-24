@@ -3,6 +3,8 @@ import 'package:ain/camera/camera_adapter.dart';
 import 'package:ain/camera/camera_gate.dart';
 import 'package:ain/camera/permission_adapter.dart';
 import 'package:ain/l10n/app_localizations_ar.dart';
+import 'package:ain/money/money_logic.dart';
+import 'package:ain/money/money_watcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,18 +15,31 @@ void main() {
   final s = AppStringsAr();
   late FakePermission permission;
   late FakeCamera camera;
+  late FakeDetector detector;
+  late FakeSpeaker speaker;
 
   Future<CameraGate> pumpApp(
     WidgetTester tester,
     CameraPermission p, {
     CameraPermission? onRequest,
     CameraOpenResult open = CameraOpenResult.opened,
+    bool modelLoads = true,
+    bool voice = true,
   }) async {
     permission = FakePermission(p, onRequest: onRequest);
     camera = FakeCamera(open);
     final gate = CameraGate(permission: permission, camera: camera);
     addTearDown(gate.dispose);
-    await tester.pumpWidget(AinApp(gate: gate));
+    detector = FakeDetector(loads: modelLoads);
+    speaker = FakeSpeaker(available: voice);
+    final money = MoneyWatcher(
+      detector: detector,
+      logic: MoneyLogic(realSettings()),
+      speaker: speaker,
+      strings: s,
+    );
+    addTearDown(money.dispose);
+    await tester.pumpWidget(AinApp(gate: gate, money: money));
     await tester.pumpAndSettle();
     return gate;
   }
@@ -148,5 +163,38 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(camera.isOpen, isTrue);
+  });
+
+  group('الفلوس على الشاشة', () {
+    testWidgets('الكاميرا بتبعت لقطاتها للموديل، والصوت شغال: مفيش كلام مكتوب', (tester) async {
+      await pumpApp(tester, CameraPermission.granted);
+      detector.next = const [Detection(3, 0.95)];
+      camera.onFrame!(blankFrame());
+      await tester.pumpAndSettle();
+      expect(speaker.said, [s.money50]);
+      expect(find.byKey(const Key('money-note')), findsNothing);
+    });
+
+    testWidgets('مفيش صوت عربي: رسالة واضحة مرة واحدة، وبعدين الجملة مكتوبة بـ Semantics', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester, CameraPermission.granted, voice: false);
+      expect(find.text(s.arabicVoiceMissing), findsOneWidget);
+      expect(tester.getSemantics(find.text(s.arabicVoiceMissing)).getSemanticsData().flagsCollection.isLiveRegion, isTrue);
+
+      detector.next = const [Detection(1, 0.95)];
+      camera.onFrame!(blankFrame());
+      await tester.pumpAndSettle();
+      expect(find.text(s.arabicVoiceMissing), findsNothing);
+      expect(find.bySemanticsLabel(s.money10), findsOneWidget);
+      expectAllLabelled(tester);
+      handle.dispose();
+    });
+
+    testWidgets('الموديل مااشتغلش: رسالة على الشاشة', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester, CameraPermission.granted, modelLoads: false);
+      expect(find.bySemanticsLabel(s.moneyModelFailed), findsOneWidget);
+      handle.dispose();
+    });
   });
 }

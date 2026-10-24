@@ -4,12 +4,25 @@ import 'app.dart';
 import 'camera/camera_adapter.dart';
 import 'camera/camera_gate.dart';
 import 'camera/permission_adapter.dart';
+import 'l10n/app_localizations.dart';
+import 'money/money_detector.dart';
+import 'money/money_logic.dart';
+import 'money/money_settings.dart';
+import 'money/money_watcher.dart';
+import 'speech/speaker.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final settings = await MoneySettings.load();
   final gate = CameraGate(
     permission: const PermissionHandlerAdapter(),
     camera: PluginCameraAdapter(),
   );
-  runApp(AinApp(gate: gate));
+  final money = MoneyWatcher(
+    detector: TfliteMoneyDetector(settings),
+    logic: MoneyLogic(settings),
+    speaker: PhoneSpeaker(),
+    strings: lookupAppStrings(AinApp.locale),
+  );
+  runApp(AinApp(gate: gate, money: money));
 }

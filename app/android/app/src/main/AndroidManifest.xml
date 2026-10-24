@@ -49,5 +49,9 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- صوت الموبايل (T07، flutter_tts): من غيرها أندرويد 11+ مابيلاقيش محرّك الصوت. مش إذن. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
     </queries>
 </manifest>

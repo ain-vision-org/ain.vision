@@ -171,6 +171,66 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'جرّب تاني'**
   String get tryAgainButton;
+
+  /// ورقة خمسة جنيه (T07)
+  ///
+  /// In ar, this message translates to:
+  /// **'دي خمسة جنيه'**
+  String get money5;
+
+  /// ورقة عشرة جنيه، ورق أو بلاستيك
+  ///
+  /// In ar, this message translates to:
+  /// **'دي عشرة جنيه'**
+  String get money10;
+
+  /// ورقة عشرين جنيه، ورق أو بلاستيك
+  ///
+  /// In ar, this message translates to:
+  /// **'دي عشرين جنيه'**
+  String get money20;
+
+  /// ورقة خمسين جنيه
+  ///
+  /// In ar, this message translates to:
+  /// **'دي خمسين جنيه'**
+  String get money50;
+
+  /// ورقة مية جنيه
+  ///
+  /// In ar, this message translates to:
+  /// **'دي مية جنيه'**
+  String get money100;
+
+  /// ورقة ميتين جنيه
+  ///
+  /// In ar, this message translates to:
+  /// **'دي ميتين جنيه'**
+  String get money200;
+
+  /// الثقة بين الحد الواطي والحد العالي
+  ///
+  /// In ar, this message translates to:
+  /// **'مش متأكد، قرّب الورقة'**
+  String get moneyUnsureCloser;
+
+  /// الثقة بين حد الدوشة والحد الواطي
+  ///
+  /// In ar, this message translates to:
+  /// **'مش متأكد. نوّر شوية أو اقلب الورقة'**
+  String get moneyUnsureTip;
+
+  /// لو ملف الموديل مااتفتحش
+  ///
+  /// In ar, this message translates to:
+  /// **'موديل الفلوس مااشتغلش. اقفل التطبيق وافتحه تاني.'**
+  String get moneyModelFailed;
+
+  /// بتظهر مرة واحدة لو مفيش صوت عربي متنزّل على الموبايل
+  ///
+  /// In ar, this message translates to:
+  /// **'الصوت العربي مش متاح على الموبايل ده، فالكلام هيظهر مكتوب على الشاشة. نزّل الصوت العربي من إعدادات الموبايل.'**
+  String get arabicVoiceMissing;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

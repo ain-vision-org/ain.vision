@@ -1,0 +1,35 @@
+{
+  "_comment": "إعدادات منطق الفلوس (T07). ده الملف الوحيد اللي فيه الحدود والتوقيتات. الشرح في docs/analysis/06-money-logic.md",
+
+  "thresholds": {
+    "_comment": "high مؤقت لحد T10 (لازم يساوي evaluate.temporary_high في model/data_config.yaml). تحت noise التطبيق يسكت.",
+    "high": 0.90,
+    "low": 0.65,
+    "noise": 0.40
+  },
+
+  "timing": {
+    "_comment": "بالثواني",
+    "gone_after": 1.5,
+    "unsure_hold": 1.0,
+    "unsure_repeat": 5.0
+  },
+
+  "model": {
+    "_comment": "money.tflite من T06. classes بنفس ترتيب model/classes.yaml بالظبط. value: null = الفئة بتتجاهل.",
+    "asset": "assets/model/money.tflite",
+    "input_size": 640,
+    "nms_iou": 0.7,
+    "classes": [
+      {"id": "egp5_paper", "value": 5},
+      {"id": "egp10_paper", "value": 10},
+      {"id": "egp20_paper", "value": 20},
+      {"id": "egp50_paper", "value": 50},
+      {"id": "egp100_paper", "value": 100},
+      {"id": "egp200_paper", "value": 200},
+      {"id": "egp10_polymer", "value": 10},
+      {"id": "egp20_polymer", "value": 20},
+      {"id": "not_egp", "value": null}
+    ]
+  }
+}
