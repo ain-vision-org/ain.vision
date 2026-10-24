@@ -68,7 +68,7 @@ def test_results_go_to_drive_not_lost_on_disconnect():
 
 def test_steps_in_order():
     code = "\n".join(code_cells())
-    steps = ["get_secret(name)", "drive.mount", "git", "--list-names", "prepare_data.py {SOURCES}\"", ".train(", 'format="litert"',
+    steps = ["get_secret(name)", "drive.mount", "git", "--list-names", "prepare_data.py {SOURCE_ARGS}\"", ".train(", 'format="litert"',
              "ev.match_image", "ev.evaluate", "get_ipynb"]
     positions = [code.index(s) for s in steps]
     assert positions == sorted(positions)
@@ -97,7 +97,26 @@ def test_t10_training_settings():
     train_cell = next(c for c in code_cells() if "model.train(" in c)
     for arg in ("patience=PATIENCE", "time=MAX_HOURS", "**AUGMENT", "project=SAVE"):
         assert arg in train_cell, arg
-    assert "--egycurrency {EGYCURRENCY_DIR}" in "\n".join(code_cells())
+
+
+
+def test_sources_are_two_lists_and_a_bad_source_is_skipped():
+    """T10: مصادر قوية وإضافية في خلية الإعدادات، وأي مصدر فيه مشكلة بيتعدّى بسببه من غير ما يوقف الباقي."""
+    settings = settings_cell()
+    namespace = {}
+    exec(settings.split("# Training")[0], namespace)
+    strong = [name for name, _, _ in namespace["STRONG_SOURCES"]]
+    assert strong == ["egycurrency", "roboflow", "banha"]  # الترتيب = مين نسخته بتفضل
+    extra = dict((name, link) for name, link, _ in namespace["EXTRA_SOURCES"])
+    assert extra["kaggle"] == "egyptiris/egyptian-currency" and len(extra) == 9
+    assert namespace["USE_EXTRA"] is True
+    names = strong + list(extra)
+    assert len(set(names)) == len(names) and all(re.match(r"^[a-z][a-z0-9_]*$", n) for n in names)
+    code = "\n".join(code_cells())
+    assert "except Exception as error:  # one bad source must not stop the others" in code
+    assert '"no version to download on Roboflow"' in code and "not boxes" in code
+    assert '--source {r[\'source\']}={r[\'folder\']}" if r["level"] == "strong" else f"--extra' in code
+    assert 'open(f"{SAVE}/sources.md", "w")' in code  # جدول المصادر بالرخصة
 
 
 def test_resume_from_last_pt_in_the_same_drive_folder():

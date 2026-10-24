@@ -5,7 +5,7 @@ from PIL import Image
 
 from ain_data.config import load_classes, load_config
 from ain_data.convert import Box, Item, scan_source, to_items
-from ain_data.split import DROP_LEAK, DROP_TEST_COPY, DROP_UNNAMED, TEST, TRAIN, VAL, make_split, verify_split
+from ain_data.split import DROP_CROSS_COPY, DROP_LEAK, DROP_TEST_COPY, DROP_UNNAMED, TEST, TRAIN, VAL, make_split, verify_split
 
 from .conftest import FIXTURE_CLASSES, pattern_image
 
@@ -33,12 +33,13 @@ def test_fixture_split_has_no_shared_note_or_similar_images(sources):
     assert verify_split(items, result) == []
     # نسخ Roboflow لنفس الأصل (كانت في train وvalid وtest عندهم) في قسم واحد
     assert len(by_name(items, result, "IMG_001_")) == 1
-    # نفس الصورة في Kaggle وRoboflow
-    assert by_name(items, result, "kaggle/k04") == by_name(items, result, "IMG_005_")
+    # نفس الصورة في Kaggle وRoboflow: نسخة واحدة بس بتفضل (من غير ترتيب: بالاسم، فـ kaggle)
+    assert by_name(items, result, "IMG_005_") == {DROP_CROSS_COPY}
+    assert by_name(items, result, "kaggle/k04") <= {TRAIN, VAL}
     # نفس الورقة N005 مرتين (واحدة متصغّرة)، والنسخة المقلوبة منها في Roboflow
     n005 = by_name(items, result, "N005_")
     assert len(n005) == 1
-    assert by_name(items, result, "IMG_013_") <= n005 | {DROP_LEAK}
+    assert by_name(items, result, "IMG_013_") == {DROP_CROSS_COPY}  # صورنا دايمًا الأقوى
     # الورقة N003 متصوّرة يومين، والورقة N004 في اليوم التاني: مع بعض
     assert by_name(items, result, "N003_") == by_name(items, result, "N004_")
 
@@ -111,7 +112,7 @@ def make_item(key, source, pattern, variant="same", cls="a", note=None, date=Non
     )
 
 
-def test_ready_copy_of_a_test_photo_is_dropped():
+def test_ready_copy_of_our_photo_is_dropped_ours_stays():
     items = sorted(
         [
             make_item("ours/n1", "ours", 1, note="1", date="20261101"),
@@ -124,12 +125,32 @@ def test_ready_copy_of_a_test_photo_is_dropped():
     )
     result = make_split(items, replace(CFG, ours_test_fraction=0.5))
     assert verify_split(items, result) == []
-    twin = {"ours/n1": "roboflow/r1", "ours/n2": "roboflow/r2"}
-    tested = [k for k in twin if result.split.get(k) == TEST]
-    assert len(tested) == 1
-    assert result.dropped == {twin[tested[0]]: DROP_LEAK}
-    other = next(k for k in twin if k not in tested)
-    assert result.split[other] == result.split[twin[other]] != TEST
+    assert result.dropped == {"roboflow/r1": DROP_CROSS_COPY, "roboflow/r2": DROP_CROSS_COPY}
+    assert len([k for k in ("ours/n1", "ours/n2") if result.split[k] == TEST]) == 1
+    assert result.split["roboflow/r3"] in (TRAIN, VAL)
+
+
+def test_cross_source_copy_keeps_the_stronger_source_only():
+    """T10: نفس الصورة في مصدر قوي وإضافي: نسخة القوي بتفضل. ونسخ نفس المصدر (augmentation) مابتتشالش."""
+    items = sorted(
+        [
+            make_item("banha/a", "banha", 1),
+            make_item("extra/a", "extra", 1, "bright"),
+            make_item("extra/a2", "extra", 1, "mirror"),
+            make_item("roboflow/b", "roboflow", 2),
+            make_item("roboflow/b2", "roboflow", 2, "rot90"),
+            make_item("extra/c", "extra", 3),
+        ],
+        key=lambda it: it.key,
+    )
+    rank = {"roboflow": 0, "banha": 1, "extra": 2}
+    result = make_split(items, CFG, rank)
+    assert verify_split(items, result) == []
+    assert result.dropped == {"extra/a": DROP_CROSS_COPY, "extra/a2": DROP_CROSS_COPY}
+    assert result.split["roboflow/b"] == result.split["roboflow/b2"]  # نفس المصدر: الاتنين فضلوا
+    # لو الإضافي هو الأقوى: نسخة banha هي اللي بتتشال
+    flipped = make_split(items, CFG, {"extra": 0, "banha": 1, "roboflow": 2})
+    assert flipped.dropped == {"banha/a": DROP_CROSS_COPY}
 
 
 def test_all_ours_on_one_day_gives_no_test_and_a_warning():

@@ -65,7 +65,7 @@
 - فحص الـ APK (أذونات + بصمة، على الـ CI بعد البناء): python3 scripts/check_apk.py ain-debug.apk
 - الـ APK: بيتبني على GitHub Actions (.github/workflows/checks.yml) ويتحط في Release «latest-debug» بعد كل push لـ main
 - اختبارات الداتا: cd model && pip install -r requirements-dev.txt && pytest
-- تجهيز الداتا (T05، T10): cd model && python prepare_data.py --kaggle K --roboflow R --egycurrency E --ours O [--list-names]؛ أسامي الفئات في model/classes.yaml بس
+- تجهيز الداتا (T05، T10): cd model && python prepare_data.py --source NAME=DIR ... [--extra NAME=DIR ...] [--ours O] [--list-names]؛ أسامي الفئات في model/classes.yaml بس، وقايمة المصادر في خلية الإعدادات في النوت بوك
 - تدريب الموديل (T06، T10): model/train_colab.ipynb على Colab أو Kaggle (مش هنا)؛ دليل المذاكرة model/STUDY_GUIDE.md
 - تقييم الموديل: cd model && python evaluate.py --predictions P [--baseline P_T06] (بيكتب model/reports/metrics.md؛ الإعدادات في evaluate: في data_config.yaml)
 - الجمل الصوتية: cd voice && python generate.py --check

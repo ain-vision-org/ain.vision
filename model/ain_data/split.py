@@ -3,6 +3,8 @@
 1. مجموعات عامة (G): صورتين في مجموعة واحدة لو ليهم نفس الأصل في Roboflow، أو شبه بعض
    بالبصمة، أو فيهم ورقة شبه بعض بالبصمة من جوه المربع (T10: نفس الورقة على خلفية تانية)،
    أو نفس رقم الورقة في صورنا. المجموعة كلها بتروح قسم واحد.
+   T10: الصورة اللي موجودة (أو شبهها خالص) في أكتر من مصدر بتفضل منها نسخة المصدر الأقوى بس (DROP_CROSS_COPY):
+   صورنا، وبعدين المصادر القوية بالترتيب، وبعدين الإضافية.
 2. الاختبار من صورنا بس: بنجمّع صورنا اللي ليها نفس الورقة أو نفس اليوم (D)، ونختار مجموعات كاملة للاختبار.
    كده ورق الاختبار تلقائيًا ورق تاني ومتصوّر في أيام تانية (قاعدة 13.3).
 3. أي صورة تانية في نفس مجموعة G مع صورة اختبار بتتشال خالص (حماية الاختبار).
@@ -18,7 +20,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .config import READY_SOURCES, DataConfig
+from .config import OURS, DataConfig
 from .convert import Item
 from .dedup import UnionFind, hash_variants, near_duplicate_pairs
 
@@ -28,7 +30,9 @@ SPLITS = (TRAIN, VAL, TEST)
 DROP_LEAK = "leak"
 DROP_UNNAMED = "unnamed"
 DROP_TEST_COPY = "test_copy"
+DROP_CROSS_COPY = "cross_copy"
 DROP_LABELS = {
+    DROP_CROSS_COPY: "نفس الصورة (أو شبهها خالص) في مصدر أقوى (اتشالت؛ نسخة المصدر الأقوى فضلت)",
     DROP_LEAK: "شبه صورة اختبار أو من نفس الورقة (اتشالت عشان الاختبار يفضل نضيف)",
     DROP_UNNAMED: "من صورنا ومن غير رقم ورقة وتاريخ في الاسم، وفيه اختبار (اتشالت: ممكن تبقى نفس ورقة في الاختبار)",
     DROP_TEST_COPY: "نسخة تانية (نفس الأصل في Roboflow أو شبهها خالص) من صورة في الاختبار (اتشالت؛ الاختبار فيه نسخة واحدة)",
@@ -97,7 +101,26 @@ def _class_group_warnings(items: list[Item], groups: list[list[int]], cfg: DataC
     return warnings
 
 
-def make_split(items: list[Item], cfg: DataConfig) -> SplitResult:
+def cross_source_copies(items: list[Item], image_pairs: list[tuple[int, int]], rank: dict[str, int]) -> set[int]:
+    """الصور اللي ليها نسخة في مصدر أقوى (rank أصغر = أقوى، وصورنا دايمًا الأقوى). بيرجّع أرقامها في items."""
+    uf = UnionFind(len(items))
+    for i, j in image_pairs:
+        uf.union(i, j)
+
+    def strength(source: str) -> tuple:
+        return (-1 if source == OURS else rank.get(source, len(rank)), source)
+
+    drop = set()
+    for members in uf.groups():
+        sources = {items[i].source for i in members}
+        if len(sources) > 1:
+            best = min(sources, key=strength)
+            drop.update(i for i in members if items[i].source != best)
+    return drop
+
+
+def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None = None) -> SplitResult:
+    """rank (T10): ترتيب قوة المصادر (0 = الأقوى). من غيره: صورنا الأول وبعدين بالاسم."""
     order = sorted(range(len(items)), key=lambda i: items[i].key)
     if order != list(range(len(items))):
         raise ValueError("items لازم تكون مترتبة بالـ key")
@@ -106,6 +129,8 @@ def make_split(items: list[Item], cfg: DataConfig) -> SplitResult:
 
     variants = np.array([hash_variants(it.thumb) for it in items], dtype=np.uint64).reshape(-1, 8)
     image_pairs = near_duplicate_pairs(variants, cfg.hash_max_distance)
+    for i in sorted(cross_source_copies(items, image_pairs, rank or {})):
+        result.dropped[items[i].key] = DROP_CROSS_COPY
     by_note = note_pairs(items, cfg.note_hash_max_distance)
     result.pairs = sorted(set(image_pairs) | set(by_note))
     result.note_pairs = len(set(by_note) - set(image_pairs))
@@ -262,7 +287,7 @@ def verify_split(items: list[Item], result: SplitResult) -> list[str]:
             problems.append(f"صورتين شبه بعض في قسمين: {items[i].key} ({a}) و{items[j].key} ({b})")
 
     for it in items:
-        if where.get(it.key) == TEST and (it.source in READY_SOURCES or not _test_eligible(it)):
+        if where.get(it.key) == TEST and (it.source != OURS or not _test_eligible(it)):
             problems.append(f"صورة في الاختبار مش من صورنا (أو من غير رقم ورقة وتاريخ): {it.key}")
 
     has_test = any(where.get(it.key) == TEST for it in items)

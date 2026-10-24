@@ -74,7 +74,7 @@ aliases:
         ('- {name: "x", class: a, side: unknown}', "confirmed"),
         ('- {name: "x", class: a, side: unknown, confirmed: "yes"}', "confirmed"),
         ('- {name: "x", class: a, confirmed: true}\n  - {name: "X", class: a, confirmed: true}', "متكرر"),
-        ('- {name: "x", class: a, confirmed: true, source: web}', "مصدر"),
+        ('- {name: "x", class: a, confirmed: true, source: "Web site"}', "اسم مصدر غلط"),
     ],
 )
 def test_bad_classes_table(tmp_path, aliases, error):

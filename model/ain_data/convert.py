@@ -17,7 +17,7 @@ import numpy as np
 import yaml
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from .config import SOURCES, ClassTable, ConfigError, DataConfig, Mapping, normalize_name
+from .config import ClassTable, ConfigError, DataConfig, Mapping, normalize_name
 from .dedup import THUMB, note_thumb
 
 GRAY_MAX = 320  # أكبر ضلع للنسخة الرمادي اللي بنقص منها الورق للبصمة
@@ -326,12 +326,12 @@ def scan_source(source: str, root: Path, root_label: str, cfg: DataConfig) -> tu
     return out, problems
 
 
-def name_inventory(raws: list[RawImage], table: ClassTable) -> list[dict]:
-    """كل اسم أصلي في كل مصدر: عدده، واتربط بإيه."""
+def name_inventory(raws: list[RawImage], table: ClassTable, sources: list[str] | None = None) -> list[dict]:
+    """كل اسم أصلي في كل مصدر: عدده، واتربط بإيه. sources: ترتيب المصادر في الجدول (القوي الأول)."""
     counts = Counter((r.source, b.name) for r in raws for b in r.boxes)
     rows = []
-    order = {s: i for i, s in enumerate(SOURCES)}
-    for (source, name), count in sorted(counts.items(), key=lambda kv: (order[kv[0][0]], normalize_name(kv[0][1]))):
+    order = {s: i for i, s in enumerate(sources or sorted({r.source for r in raws}))}
+    for (source, name), count in sorted(counts.items(), key=lambda kv: (order.get(kv[0][0], len(order)), normalize_name(kv[0][1]))):
         mapping = table.resolve(source, name)
         rows.append({"source": source, "name": name, "count": count, "mapping": mapping})
     return rows

@@ -4,12 +4,17 @@ from __future__ import annotations
 
 from collections import Counter
 
-from .config import SIDES, SOURCES, ClassTable, DataConfig
+from .config import OURS, SIDES, ClassTable, DataConfig
 from .convert import PROBLEM_LABELS, Item, Problem
+from .guess import guess
 from .split import DROP_LABELS, SPLITS, TEST, TRAIN, VAL, SplitResult
 
 SPLIT_AR = {TRAIN: "تدريب", VAL: "مراجعة", TEST: "اختبار"}
-SOURCE_AR = {"kaggle": "Kaggle", "roboflow": "Roboflow", "egycurrency": "EgyCurrency", "ours": "صورنا"}
+LEVEL_AR = {"strong": "قوي", "extra": "إضافي", OURS: "صورنا"}
+
+
+def source_ar(source: str) -> str:
+    return "صورنا" if source == OURS else source
 SIDE_AR = {"front": "وش", "back": "ضهر", "unknown": "مش معروف"}
 EXAMPLES = 5
 
@@ -20,10 +25,10 @@ def _table(header: list[str], rows: list[list]) -> list[str]:
     return lines
 
 
-def mapping_status(mapping) -> tuple[str, str, str]:
-    """(بيتربط بـ، الوش، الحالة)"""
+def mapping_status(mapping, guessed: str | None = None) -> tuple[str, str, str]:
+    """(بيتربط بـ، الوش، الحالة). guessed: تخمين لاسم مش في الجدول (T10)."""
     if mapping is None:
-        return "—", "—", "✗ مش في الجدول"
+        return (f"تخمين: {guessed}؟" if guessed else "—"), "—", "✗ مش في الجدول"
     target = "(بيتشال: ignore)" if mapping.ignored else mapping.class_id
     status = "✓ متأكد" if mapping.confirmed else "⚠ لسه مش متأكد"
     if mapping.note:
@@ -34,9 +39,21 @@ def mapping_status(mapping) -> tuple[str, str, str]:
 def names_table(rows: list[dict]) -> list[str]:
     body = []
     for r in rows:
-        target, side, status = mapping_status(r["mapping"])
-        body.append([SOURCE_AR.get(r["source"], r["source"]), f"`{r['name']}`", r["count"], target, side, status])
+        target, side, status = mapping_status(r["mapping"], guess(r["name"]) if r["mapping"] is None else None)
+        body.append([source_ar(r["source"]), f"`{r['name']}`", r["count"], target, side, status])
     return _table(["المصدر", "الاسم الأصلي", "عدد المربعات", "بيتربط بـ", "الوش", "الحالة"], body)
+
+
+def sources_table(sources: list[dict]) -> list[str]:
+    """T10: كل مصدر دخل ولا لأ، وليه، وكام صورة."""
+    body = []
+    for s in sources:
+        kept = "—" if s.get("kept") is None else s["kept"]
+        body.append([
+            source_ar(s["source"]) + (f" ({s['label']})" if s["label"] != s["source"] else ""), LEVEL_AR[s["level"]],
+            "✓ دخل" if s["used"] else "✗ لأ", s["reason"] or "—", s["images"], kept, "—" if s.get("cross") is None else s["cross"],
+        ])
+    return _table(["المصدر", "المستوى", "دخل؟", "السبب", "صور اتقرت", "صور دخلت", "اتشالت (نسخة في مصدر أقوى)"], body)
 
 
 def build_report(
@@ -47,6 +64,7 @@ def build_report(
     problems: list[Problem],
     name_rows: list[dict],
     repeats: dict[str, int] | None = None,
+    sources: list[dict] | None = None,
 ) -> str:
     kept = [it for it in items if it.key not in result.dropped]
     split_of = result.split
@@ -59,7 +77,12 @@ def build_report(
             by_source[(b.class_id, it.source)] += 1
             by_side[(b.class_id, b.side)] += 1
 
+    used_sources = sorted({it.source for it in items}, key=lambda s: (s == OURS, s))
+    if sources:
+        used_sources = list(dict.fromkeys(s["source"] for s in sources if s["used"]))
     out = ["# تقرير الداتا (T05، T10)", ""]
+    if sources:
+        out += ["## المصادر", "", *sources_table(sources), ""]
     out.append("الأرقام في الجداول = عدد **المربعات** (الورقة الواحدة في الصورة = مربع).")
     out.append("")
     out.append("## لكل فئة")
@@ -76,11 +99,11 @@ def build_report(
             notes.append(f"⚠ اختبار أقل من {cfg.target_test_boxes}")
         rows.append(
             [f"{c.ar} (`{c.id}`)", tr, va, te]
-            + [by_source[(c.id, s)] for s in SOURCES]
+            + [by_source[(c.id, s)] for s in used_sources]
             + [by_side[(c.id, s)] for s in SIDES]
             + ["، ".join(notes) or "✓"]
         )
-    header = ["الفئة", "تدريب", "مراجعة", "اختبار"] + [SOURCE_AR[s] for s in SOURCES]
+    header = ["الفئة", "تدريب", "مراجعة", "اختبار"] + [source_ar(s) for s in used_sources]
     header += [SIDE_AR[s] for s in SIDES] + ["ملاحظة"]
     out += _table(header, rows)
     out.append("")
@@ -92,10 +115,10 @@ def build_report(
         in_split = [it for it in kept if split_of[it.key] == s]
         img_rows.append(
             [SPLIT_AR[s], len(in_split)]
-            + [sum(1 for it in in_split if it.source == src) for src in SOURCES]
+            + [sum(1 for it in in_split if it.source == src) for src in used_sources]
             + [sum(1 for it in in_split if not it.boxes)]
         )
-    out += _table(["القسم", "صور", *(SOURCE_AR[s] for s in SOURCES), "من غير مربعات"], img_rows)
+    out += _table(["القسم", "صور", *(source_ar(s) for s in used_sources), "من غير مربعات"], img_rows)
     out.append("")
     out.append(
         f"- مجموعات الصور (ورقة واحدة أو صور شبه بعض): {len(set(result.group.values()))}، "

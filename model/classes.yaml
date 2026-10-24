@@ -8,7 +8,7 @@
 #   name: الاسم زي ما هو في المصدر. بيتوحّد قبل المقارنة: حروف صغيرة، والمسافة و_ و- زي بعض،
 #         والأرقام العربية زي الإنجليزي. يعني "10_Front" = "10 front".
 #   side: front (وش) / back (ضهر) / unknown (مش معروف).
-#   source: (اختياري) kaggle / roboflow / egycurrency / ours. لو موجود الاسم ده يخص المصدر ده بس، وبيكسب على الاسم العام.
+#   source: (اختياري) اسم المصدر زي ما هو في قايمة المصادر في النوت بوك (roboflow، banha، kaggle، …) أو ours. لو موجود الاسم ده يخص المصدر ده بس، وبيكسب على الاسم العام.
 #   confirmed: false = لسه مش متأكدين. prepare_data.py بيقف لو لقى اسم مش متأكد في الداتا.
 #              بعد ما تراجع الاسم الحقيقي (python prepare_data.py --list-names) خليها true.
 #              صاحب المشروع بس اللي بيخليها true، بعد ما يشوف عينة الصور.
@@ -74,6 +74,10 @@ aliases:
   - {name: "50Egp", source: egycurrency, class: egp50_paper, side: unknown, confirmed: false}
   - {name: "100 pounds", source: egycurrency, class: egp100_paper, side: unknown, confirmed: false}
   - {name: "200 pounds", source: egycurrency, class: egp200_paper, side: unknown, confirmed: false}
+
+  # banha (T10): banha-university-dxs4z/egyptian-currency-psnkr، CC BY 4.0. الأسامي أرقام من 0 لـ 11 (رقم الفئة مش القيمة،
+  # وغالبًا مش نفس معنى أرقام gp)، فمش متربطة لسه: بتظهر في الوقفة 2 بعينة صور، وصاحب المشروع بيبعت الربط.
+  # مصادر Kaggle الإضافية: أساميها بتظهر في الوقفة 2 بتخمين، ومصدر إضافي من غير ربط بيتعدّى.
 
 # أسامي بنرميها عمدًا: أي صورة فيها واحد منهم بتتشال كلها (عشان الحاجة دي ماتتعلّمش إنها خلفية).
 # الفكة والجنيه (معدن أو ورق) مش في فئاتنا لحد دلوقتي، وبتيجي في الجزء التاني من T10.

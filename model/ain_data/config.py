@@ -13,9 +13,18 @@ MODEL_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_CLASSES = MODEL_DIR / "classes.yaml"
 DEFAULT_CONFIG = MODEL_DIR / "data_config.yaml"
 
-SOURCES = ("kaggle", "roboflow", "egycurrency", "ours")
+# T10: المصادر مش ثابتة. كل مصدر داتا جاهزة ليه اسم (زي roboflow أو banha) بيتكتب في النوت بوك،
+# وأي مصدر غير ours داتا جاهزة: تدريب ومراجعة بس، عمرها ما تروح الاختبار.
+OURS = "ours"
 SIDES = ("front", "back", "unknown")
-READY_SOURCES = ("kaggle", "roboflow", "egycurrency")  # الداتا الجاهزة: تدريب ومراجعة بس، عمرها ما تروح الاختبار
+_SOURCE_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def check_source_name(name: str) -> str:
+    """اسم المصدر: حروف إنجليزي صغيرة وأرقام و_ بس، وبيبدأ بحرف."""
+    if not _SOURCE_NAME.match(name):
+        raise ConfigError(f"اسم المصدر '{name}' لازم حروف إنجليزي صغيرة وأرقام و_ بس، ويبدأ بحرف")
+    return name
 
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _SEPARATORS = re.compile(r"[\s_\-]+")
@@ -108,8 +117,8 @@ def load_classes(path: Path = DEFAULT_CLASSES) -> ClassTable:
         if not isinstance(confirmed, bool):
             raise ConfigError(f"{where}: confirmed لازم true أو false")
         source = entry.get("source")
-        if source is not None and source not in SOURCES:
-            raise ConfigError(f"{where}: مصدر مش معروف '{source}'")
+        if source is not None and not _SOURCE_NAME.match(str(source)):
+            raise ConfigError(f"{where}: اسم مصدر غلط '{source}'")
         mapping = Mapping(class_id, side, confirmed, str(entry.get("note") or ""))
         target, key = (table._global, name) if source is None else (table._by_source, (source, name))
         if key in target:
