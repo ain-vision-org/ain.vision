@@ -43,6 +43,19 @@ def write_image(path: Path, pattern: int, variant: str = "same") -> None:
 
 
 @pytest.fixture
+def unconfirmed_classes(tmp_path) -> Path:
+    """نسخة من جدول الاختبارات: كل أساميه لسه مش متأكدة، و"50 front" عليه ملاحظة، وأسامي البلاستيك مش فيه."""
+    path = tmp_path / "unconfirmed_classes.yaml"
+    lines = FIXTURE_CLASSES.read_text(encoding="utf-8").split("\n")
+    text = "\n".join(line for line in lines if "polymer front" not in line and "polymer back" not in line)
+    text = text.replace("confirmed: true", "confirmed: false")
+    text = text.replace('{name: "50 front", class: egp50_paper, side: front, confirmed: false}',
+                        '{name: "50 front", class: egp50_paper, side: front, confirmed: false, note: "بص على عينة صور"}')
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+@pytest.fixture
 def sources(tmp_path) -> Path:
     """نسخة من fixtures/sources/ ومعاها الصور."""
     root = tmp_path / "sources"

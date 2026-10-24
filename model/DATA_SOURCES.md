@@ -4,15 +4,15 @@
 
 | المصدر | فين | الرخصة | بنستخدمه في | الحالة |
 |---|---|---|---|---|
-| Roboflow: New Egyptian Currency | المرشحين: [mamdouh radwan](https://universe.roboflow.com/mamdouh-radwan) (حوالي 6 آلاف صورة، غالبًا اللي في التحليل) و[gp](https://universe.roboflow.com/gp-nqw9c) (حوالي 10.5 ألف) | **CC BY 4.0** (تتأكد من صفحة المشروع) | تدريب ومراجعة بس | ⚠ صاحب المشروع بيختار بعد خلية المقارنة في `train_colab.ipynb` (خلية 6)، وبعدها يتكتب هنا اللينك بالظبط ورقم النسخة وصاحبه |
-| Kaggle: Egyptian Currency | Kaggle (الاسم بيتختار من نتايج البحث في النوت بوك، خلية 5) | **مش معروفة لسه** | تدريب ومراجعة بس | ⚠ النوت بوك بيطبع الرخصة ولينك الصفحة (خلية 8، «Kaggle licence»). تتكتب هنا قبل ما نعتمد الموديل |
+| Roboflow: New Egyptian Currency | [gp-nqw9c/new-egyptian-currency-mw2gd](https://universe.roboflow.com/gp-nqw9c/new-egyptian-currency-mw2gd/dataset/2)، **version 2** (10,469 صورة)، صاحبه gp | ⚠ لازم تتأكد من صفحة المشروع (رقم CC BY 4.0 في التحليل كان لمشروع mamdouh-radwan) | تدريب ومراجعة بس | اتختار في T06: مشروع mamdouh-radwan مالوش version ينفع يتنزّل. أسامي الفئات أرقام (رقم الفئة مش قيمة الفلوس)، وربطها بفئاتنا في `classes.yaml` (`source: roboflow`) |
+| Kaggle: Egyptian Currency | [egyptiris/egyptian-currency](https://www.kaggle.com/datasets/egyptiris/egyptian-currency) | **مش معروفة لسه**: النوت بوك بيطبعها (خلية 9، «Kaggle licence») | تدريب ومراجعة بس | اتختار في T06. مفيهوش بلاستيك. صوره شكلها متركّبة على خلفيات (مش متصوّرة في الحقيقة)، فمش بتمثّل الظروف الحقيقية، وده سبب زيادة إن الاختبار يبقى من صورنا (T10) |
 | صورنا إحنا | Roboflow (مشروعنا، T10) | ملك المشروع | تدريب ومراجعة **واختبار** (الاختبار من صورنا بس، قاعدة 13.3) | بتيجي في T10 |
 
 ## CC BY 4.0 (Roboflow): لازم نعمل إيه
 - نذكر المصدر: اسم الداتا، واسم صاحبها، واللينك، والرخصة، ونقول إننا غيّرنا فيها (وحّدنا الأسامي، وشلنا صور، وقسمناها من جديد).
 - ده بيتكتب في: الملف ده، وتقرير المشروع، وشريحة في العرض.
 - نص الذكر (يتكمّل في T06):
-  > «New Egyptian Currency» من <صاحب الداتا> على Roboflow Universe (<اللينك>)، رخصة CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). اتعدّلت: توحيد أسامي الفئات وإعادة التقسيم.
+  > «New Egyptian Currency» (version 2) من gp على Roboflow Universe (https://universe.roboflow.com/gp-nqw9c/new-egyptian-currency-mw2gd)، رخصة <تتأكد من صفحة المشروع، غالبًا CC BY 4.0> (https://creativecommons.org/licenses/by/4.0/). اتعدّلت: توحيد أسامي الفئات وإعادة التقسيم.
 
 ## Kaggle: لو الرخصة طلعت...
 - CC0 أو CC BY أو أي رخصة مفتوحة: تمام، ونذكر المصدر بنفس الطريقة.

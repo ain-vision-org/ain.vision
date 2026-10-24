@@ -21,21 +21,30 @@ def test_real_classes_table_loads_and_has_every_class():
         "egp200_paper", "egp10_polymer", "egp20_polymer", "not_egp",
     ]
     mapped = {m.class_id for m in table.all_mappings() if not m.ignored}
-    assert mapped == set(table.ids)  # كل فئة ليها اسم واحد على الأقل
+    assert mapped == set(table.ids) - {"not_egp"}  # «مش فلوس مصرية» بييجي من صورنا في T10
     for value in (5, 10, 20, 50, 100, 200):  # كل فئة ورق ليها وش وضهر
         cid = f"egp{value}_paper"
         sides = {m.side for m in table.all_mappings() if m.class_id == cid}
         assert {"front", "back"} <= sides, cid
 
 
-def test_real_classes_table_nothing_confirmed_yet():
-    """الأسامي الحقيقية لسه ماتراجعتش (T06)، فكلها لازم تبقى مش متأكدة."""
+def test_real_classes_table_reviewed_names():
+    """الأسامي اللي صاحب المشروع راجعها في T06: كلها متأكدة، وكلها ليها مصدر."""
     table = load_classes()
-    assert all(not m.confirmed for m in table.all_mappings())
-    for name in ("10 new", "20 new"):
-        m = table.resolve("roboflow", name)
-        assert m is not None and not m.confirmed
-        assert "ورق بتصميم جديد" in m.note
+    assert all(m.confirmed for m in table.all_mappings())
+    assert table._global == {}  # مفيش اسم عام يكسب على اسم مصدر
+    # في Roboflow الأرقام رقم فئة مش قيمة الفلوس
+    assert table.resolve("roboflow", "5").class_id == "egp200_paper"
+    assert table.resolve("roboflow", "10").class_id == "egp50_paper"
+    assert table.resolve("roboflow", "0").class_id == "egp10_paper"
+    assert (table.resolve("roboflow", "12").class_id, table.resolve("roboflow", "13").class_id) == (
+        "egp10_polymer", "egp20_polymer")
+    assert table.resolve("roboflow", "8").side == "front" and table.resolve("roboflow", "1").side == "back"
+    for value in (5, 10, 20, 50, 100, 200):
+        for source in ("kaggle", "roboflow"):
+            assert table.resolve(source, f"{value}Egp").class_id == f"egp{value}_paper"
+    assert table.resolve("kaggle", "5") is None  # الأرقام لوحدها Roboflow بس
+    assert table.resolve("kaggle", "12") is None  # Kaggle مفيهوش بلاستيك
 
 
 def test_resolve_source_specific_wins(tmp_path):
