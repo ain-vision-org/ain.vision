@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""تقييم موديل الفلوس (T06): بيقرا predictions.csv ويكتب reports/metrics.md.
+"""تقييم موديل الفلوس (T06، T10): بيقرا predictions.csv ويكتب reports/metrics.md.
 
-predictions.csv (النوت بوك بيكتبه): سطر لكل ورقة، فيه image,true_class,pred_class,confidence,clean.
+predictions.csv (النوت بوك بيكتبه): سطر لكل ورقة، فيه image,true_class,pred_class,confidence,clean,note_size.
   - ورقة الموديل ماشافهاش: pred_class = none و confidence = 0  (بتتحسب «مش متأكد»)
   - مربع الموديل رسمه على حاجة مش فلوس: true_class = background  (بيتحسب غلط لو فوق الحد العالي)
   - clean = 1: صورة مراجعة «نضيفة»، مفيش ولا ورقة فيها شبه ورقة في التدريب. الحدّين بيتحسبوا منها.
+  - note_size (T10، اختياري): حجم الورقة في الصورة = جذر (عرض × طول) المربع من 0 لـ 1. صغير = بعيد.
 
 الاستخدام (من فولدر model/):
   python evaluate.py --predictions runs/predictions.csv
+  python evaluate.py --predictions runs/predictions.csv --baseline runs/predictions_t06.csv   # T10: مقارنة بموديل T06 على نفس الصور
 """
 
 from __future__ import annotations
@@ -59,7 +61,7 @@ def match_image(truth, preds, iou_min: float) -> list[tuple[str, str, float]]:
     """بيربط كل ورقة حقيقية بأعلى توقّع ثقة راكب عليها.
 
     truth: [(class, box)]، preds: [(class, confidence, box)].
-    بيرجّع [(true_class, pred_class, confidence)].
+    بيرجّع [(true_class, pred_class, confidence, note_size)]. note_size = 0 للـ background.
     """
     rows = []
     free = list(range(len(truth)))  # الورق اللي لسه ماتربطش
@@ -67,11 +69,16 @@ def match_image(truth, preds, iou_min: float) -> list[tuple[str, str, float]]:
         best = max(free, key=lambda i: iou(truth[i][1], box), default=None)
         if best is not None and iou(truth[best][1], box) >= iou_min:
             free.remove(best)
-            rows.append((truth[best][0], cls, conf))
+            rows.append((truth[best][0], cls, conf, note_size(truth[best][1])))
         else:
-            rows.append((BACKGROUND, cls, conf))
-    rows += [(truth[i][0], NONE, 0.0) for i in free]
+            rows.append((BACKGROUND, cls, conf, 0.0))
+    rows += [(truth[i][0], NONE, 0.0, note_size(truth[i][1])) for i in free]
     return rows
+
+
+def note_size(box) -> float:
+    """حجم الورقة في الصورة: جذر (عرض × طول) المربع. 0.1 = بعيدة، 0.5 = قريبة."""
+    return round(max(0.0, (box[2] - box[0]) * (box[3] - box[1])) ** 0.5, 4)
 
 
 # ---------- صور المراجعة النضيفة ----------
@@ -170,6 +177,27 @@ def per_class(rows, high: float) -> dict[str, dict]:
     return stats
 
 
+SIZE_LABELS = ("صغيرة (بعيدة)", "متوسطة", "كبيرة (قريبة)")
+
+
+def by_size(rows, high: float, edges: list[float]) -> list[dict]:
+    """T10: الورق حسب حجمه في الصورة (عشان «لازم أقرّب الورقة أوي»). فاضي لو مفيش note_size."""
+    notes = [r for r in rows if is_note(r) and r.get("note_size") not in (None, "")]
+    if not notes:
+        return []
+    bounds = [0.0, *edges, float("inf")]
+    out = []
+    for label, lo, hi in zip(SIZE_LABELS, bounds, bounds[1:]):
+        part = [r for r in notes if lo <= float(r["note_size"]) < hi]
+        out.append({
+            "label": f"{label}: {lo:.2f}–{hi:.2f}" if hi != float("inf") else f"{label}: {lo:.2f} وأكبر",
+            "count": len(part),
+            "accuracy": sum(r["pred_class"] == r["true_class"] for r in part) / len(part) if part else None,
+            "unsure": unsure(part, high) / len(part) if part else None,
+        })
+    return out
+
+
 def confusion(rows) -> tuple[list[str], list[str], list[list[int]]]:
     """جدول الغلطات: الصفوف الفئة الصح، والأعمدة الموديل قال إيه (من غير حد)."""
     true_labels = sorted({r["true_class"] for r in rows} - {BACKGROUND}) + [BACKGROUND]
@@ -206,6 +234,7 @@ def evaluate(rows, settings: dict, thresholds: tuple | None = None) -> dict:
         "per_class": per_class(rows, high),
         "confusion": confusion(rows),
         "sweep": [(t, confident_wrong(rows, t), unsure(rows, t)) for t in grid(step)],
+        "by_size": by_size(rows, temporary, settings["size_edges"]),
     }
 
 
@@ -216,6 +245,14 @@ def evaluate_both(rows, settings: dict) -> tuple[dict | None, dict]:
     chosen = clean or evaluate(rows, settings)
     everything = evaluate(rows, settings, (chosen["high"], chosen["high_found"], chosen["low"]))
     return clean, everything
+
+
+def evaluate_baseline(rows, chosen: dict, settings: dict) -> tuple[dict | None, dict]:
+    """موديل T06 على نفس الصور وبنفس الحدّين بتوع الموديل الجديد (chosen)."""
+    thresholds = (chosen["high"], chosen["high_found"], chosen["low"])
+    clean_rows = [r for r in rows if str(r.get("clean", "1")) == "1"]
+    clean = evaluate(clean_rows, settings, thresholds) if any(map(is_note, clean_rows)) else None
+    return clean, evaluate(rows, settings, thresholds)
 
 
 # ---------- التقرير ----------
@@ -257,10 +294,65 @@ def details(title: str, r: dict) -> list[str]:
         "",
         *table(["الصح \\ قال"] + pred_labels, [[t] + row for t, row in zip(true_labels, matrix)]),
         "",
+        *size_table(r),
     ]
 
 
-def write_report(clean: dict | None, everything: dict, settings: dict, out: Path) -> str:
+def size_table(r: dict) -> list[str]:
+    if not r.get("by_size"):
+        return []
+    return [
+        f"### حسب حجم الورقة في الصورة (عند المؤقت {r['temporary_high']:.2f})",
+        "",
+        "الحجم = جذر (عرض × طول) مربع الورقة من الصورة. الصغيرة = الورقة بعيدة عن الكاميرا.",
+        "",
+        *table(
+            ["الحجم", "عدد الورق", "الدقة", "مش متأكد"],
+            [[s["label"], s["count"], pct(s["accuracy"]) if s["count"] else "—", pct(s["unsure"]) if s["count"] else "—"]
+             for s in r["by_size"]],
+        ),
+        "",
+    ]
+
+
+def comparison(new: dict, old: dict) -> list[str]:
+    """T10: الموديل الجديد جنب موديل T06 على نفس صور المراجعة وبنفس الحد المؤقت."""
+    t = new["temporary_high"]
+    n = new["notes"]
+    lines = [
+        "## المقارنة بموديل T06 (نفس صور المراجعة، نفس الحد)",
+        "",
+        f"الموديلين اتشغّلوا على **نفس** صور المراجعة الجديدة، وبنفس الحد اللي في التطبيق ({t:.2f}). "
+        "موديل T06 شاف شوية من الصور دي وهو بيتدرّب (التقسيم القديم كان فيه تسريب)، فالمقارنة **في صالحه**: "
+        "لو الجديد أحسن، فالفرق حقيقي.",
+        "",
+        *table(
+            ["المقياس", "T06", "الجديد (T10)"],
+            [
+                ["الدقة (أول توقّع، من غير حد)", pct(old["accuracy"]), pct(new["accuracy"])],
+                [f"رقم غلط وهو واثق (عند {t:.2f})", count(old["temporary_confident_wrong"], n), count(new["temporary_confident_wrong"], n)],
+                [f"«مش متأكد» من غير نت (عند {t:.2f})", count(old["temporary_unsure"], n), count(new["temporary_unsure"], n)],
+            ]
+            + [
+                [f"الدقة: {c}", pct(old["per_class"][c]["accuracy"]) if c in old["per_class"] else "—", pct(s["accuracy"])]
+                for c, s in new["per_class"].items()
+            ]
+            + [
+                [f"«مش متأكد»: ورقة {a['label']}", pct(b["unsure"]) if b["count"] else "—", pct(a["unsure"]) if a["count"] else "—"]
+                for a, b in zip(new["by_size"], old["by_size"])
+            ],
+        ),
+        "",
+        "أرقام T06 اللي اتكتبت وقتها (على المراجعة القديمة اللي كان فيها تسريب): الدقة 100%، و«مش متأكد» 3.7% عند 0.90. "
+        "الأرقام اللي فوق أصدق لأنها على مراجعة مفيهاش نفس الورقة اللي في التدريب.",
+        "",
+    ]
+    return lines
+
+
+def write_report(clean: dict | None, everything: dict, settings: dict, out: Path,
+                 baseline: tuple[dict | None, dict] | None = None) -> str:
+    """baseline (T10): (النضيفة، الكل) لموديل T06 على نفس الصور وبنفس الحدّين، للمقارنة."""
     r = clean or everything  # الحدّين اتحسبوا من دي
     sets = [("النضيفة", clean), ("كل صور المراجعة", everything)] if clean else [("كل صور المراجعة", everything)]
 
@@ -268,14 +360,18 @@ def write_report(clean: dict | None, everything: dict, settings: dict, out: Path
         return [label] + [count(s[key], s[total]) for _, s in sets]
 
     lines = [
-        "# نتايج موديل الفلوس (T06)",
+        "# نتايج موديل الفلوس (T10، الجزء الأول)",
         "",
-        "> **أرقام مبدئية.** محسوبة على صور **المراجعة (val)** بس من داتا Kaggle وRoboflow، لأن مفيش صور اختبار",
-        "> من تصويرنا لحد T10. والحدّين اتختاروا من نفس الصور دي، فالأرقام الحقيقية غالبًا أوحش شوية.",
+        "> **أرقام مبدئية.** محسوبة على صور **المراجعة (val)** بس من الداتا الجاهزة (Kaggle وRoboflow وEgyCurrency)،",
+        "> لأن صور الاختبار من تصويرنا بتيجي في الجزء التاني من T10. والحدّين اتختاروا من نفس الصور دي، فالأرقام الحقيقية غالبًا أوحش شوية.",
         "",
-        "> ⚠ **وغالبًا الأرقام دي أحلى بكتير من الحقيقة:** صور Kaggle، وصور Roboflow اللي أساميها `5Egp`…`200Egp`، شكلها نفس",
-        "> صور الورق متركّبة على خلفيات مختلفة. التقسيم بتاعنا بيجمع الصور المتطابقة أو الشبه بعض **كصورة كاملة**، مش نفس الورقة",
-        "> على خلفية تانية، فالمراجعة غالبًا شبه التدريب. ماتعتمدش الأرقام دي ولا الحدّين لحد ما نختبر على صورنا (T10).",
+        "> **أصدق من T06:** التقسيم بقى بالبصمة من **جوه مربع الورقة**، فنفس الورقة متركّبة على خلفيتين بتروح قسم واحد، والمراجعة",
+        "> مابقتش شبه التدريب. بس البصمة بتمسك اللي شبه بعض أوي بس، ولسه دي مش صور اختبار بتاعتنا.",
+        "",
+        "**حدود معروفة:**",
+        "- **العشرين البلاستيك لسه ضعيف:** الداتا الجديدة غالبًا مفيهاش 20 بلاستيك، فصوره من Roboflow بس (وبتتكرر في التدريب عشان تاخد وزن أكبر). بيتحسن بصورنا في الجزء التاني.",
+        "- الفكة والجنيه متشالين لحد الجزء التاني، وأي صورة فيها عملة اتشالت.",
+        "- داتا Kaggle رخصتها مش محددة: مستخدمة لمشروع التخرج بس (`DATA_SOURCES.md`).",
         "",
         "**صور المراجعة النضيفة:** صور المراجعة اللي مفيش ولا ورقة فيها شبه أي ورقة في التدريب. البصمة بتتعمل من **جوه مربع الورقة**",
         "بس، فنفس الورقة على خلفية تانية بتتمسك. الحدّين بيتحسبوا منها لأنها أقرب للحقيقة.",
@@ -297,8 +393,8 @@ def write_report(clean: dict | None, everything: dict, settings: dict, out: Path
         f"- **الحد الواطي: {r['low']:.2f}** = **اقتراح، مش قاعدة من التحليل:** بننزل من الحد العالي شريحة شريحة (عرضها "
         f"{settings['threshold_step']})، ونقف عند أول شريحة الموديل فيها صح أقل من {pct(settings['min_band_accuracy'])}. "
         "تحت الحد الواطي الموديل غالبًا غلطان، فمش هنسأل Gemini.",
-        f"- **الحد العالي المؤقت لـ T07: {r['temporary_high']:.2f}** = الأعلى من {settings['temporary_high']:.2f} والحد المقترح. "
-        "**مؤقت لحد T10، وصاحب المشروع بيوافق عليه في T07.** متحفّظ عشان الأرقام دي غالبًا أحلى من الحقيقة: "
+        f"- **الحد العالي المؤقت (اللي في التطبيق): {r['temporary_high']:.2f}** = الأعلى من {settings['temporary_high']:.2f} والحد المقترح. "
+        "**مؤقت لحد صور الاختبار بتاعتنا (الجزء التاني من T10).** متحفّظ عشان الأرقام دي غالبًا أحلى من الحقيقة: "
         "«مش متأكد» أكتر أأمن للكفيف من رقم غلط.",
         "",
         "## الملخص",
@@ -320,6 +416,8 @@ def write_report(clean: dict | None, everything: dict, settings: dict, out: Path
         "عشان التطبيق كان هيقول عليها رقم. فممكن الدقة تبقى 100% وفيه غلطات واثقة.",
         "",
     ]
+    if baseline:  # نفس مجموعة الصور للاتنين: النضيفة لو موجودة
+        lines += comparison(clean, baseline[0]) if clean and baseline[0] else comparison(everything, baseline[1])
     for name, s in sets:
         lines += details(f"تفاصيل: {name}", s)
     text = "\n".join(lines)
@@ -331,6 +429,7 @@ def write_report(clean: dict | None, everything: dict, settings: dict, out: Path
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--predictions", type=Path, required=True)
+    p.add_argument("--baseline", type=Path, help="T10: predictions.csv لموديل T06 على نفس الصور (للمقارنة)")
     p.add_argument("--out", type=Path, default=MODEL_DIR / "reports" / "metrics.md")
     p.add_argument("--config", type=Path, default=MODEL_DIR / "data_config.yaml")
     args = p.parse_args(argv)
@@ -340,7 +439,8 @@ def main(argv=None) -> int:
         print("✗ مفيش ولا ورقة في predictions.csv")
         return 1
     clean, everything = evaluate_both(rows, settings)
-    print(write_report(clean, everything, settings, args.out))
+    baseline = evaluate_baseline(read_predictions(args.baseline), clean or everything, settings) if args.baseline else None
+    print(write_report(clean, everything, settings, args.out, baseline))
     print(f"✓ اتكتب {args.out}")
     return 0
 

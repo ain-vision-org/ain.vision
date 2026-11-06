@@ -17,9 +17,10 @@ import numpy as np
 import yaml
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from .config import SOURCES, ClassTable, ConfigError, DataConfig, Mapping, normalize_name
+from .config import ClassTable, ConfigError, DataConfig, Mapping, normalize_name
+from .dedup import THUMB, note_thumb
 
-THUMB = 32  # مقاس الصورة المصغّرة اللي البصمة بتتعمل منها
+GRAY_MAX = 320  # أكبر ضلع للنسخة الرمادي اللي بنقص منها الورق للبصمة
 
 NAMES_FILES = ("data.yaml", "data.yml")
 NAMES_TXT = ("classes.txt", "obj.names", "_darknet.labels", "_classes.txt")
@@ -80,6 +81,7 @@ class RawImage:
     height: int
     thumb: np.ndarray
     boxes: list[RawBox]
+    note_thumbs: list[np.ndarray | None] = field(default_factory=list)  # لكل مربع في boxes
 
     @property
     def key(self) -> str:
@@ -105,6 +107,7 @@ class Item:
     rel: str
     boxes: list[Box]
     thumb: np.ndarray
+    note_thumbs: list[np.ndarray] = field(default_factory=list)  # جوه كل مربع (من غير الصغيرة أوي)
     origin: str | None = None  # الأصل في Roboflow (نسخ نفس الصورة)
     note_id: str | None = None  # رقم الورقة (صورنا بس)
     date: str | None = None  # يوم التصوير YYYYMMDD (صورنا بس)
@@ -143,21 +146,29 @@ def parse_ours_name(stem: str, cfg: DataConfig):
     return str(int(m.group("note"))), m.group("date"), conditions, unknown
 
 
+def _read_names(path: Path) -> list[str] | None:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix in (".yaml", ".yml"):
+        data = yaml.safe_load(text) or {}
+        names = data.get("names") if isinstance(data, dict) else None
+        if isinstance(names, dict):
+            return [str(names[k]) for k in sorted(names, key=int)]
+        return [str(n) for n in names] if isinstance(names, list) else None
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
 def _find_names(root: Path) -> list[str] | None:
-    for pattern in NAMES_FILES:
-        found = sorted(root.rglob(pattern), key=lambda p: (len(p.parts), str(p)))
-        if found:
-            data = yaml.safe_load(found[0].read_text(encoding="utf-8")) or {}
-            names = data.get("names")
-            if isinstance(names, dict):
-                return [str(names[k]) for k in sorted(names, key=int)]
-            if isinstance(names, list):
-                return [str(n) for n in names]
-    for pattern in NAMES_TXT:
-        found = sorted(root.rglob(pattern), key=lambda p: (len(p.parts), str(p)))
-        if found:
-            lines = found[0].read_text(encoding="utf-8").splitlines()
-            return [line.strip() for line in lines if line.strip()]
+    """ملف أسامي YOLO. لو فيه أكتر من ملف بأسامي مختلفة (كذا داتا جوه بعض)، الأرقام ممكن تتربط غلط: ConfigError."""
+    for patterns in (NAMES_FILES, NAMES_TXT):
+        found = sorted((p for pattern in patterns for p in root.rglob(pattern)), key=lambda p: (len(p.parts), str(p)))
+        try:
+            lists = [names for names in (_read_names(p) for p in found) if names]
+        except (yaml.YAMLError, ValueError, OSError) as exc:  # ValueError: يشمل UnicodeDecodeError ومفاتيح مش أرقام
+            raise ConfigError(f"{root}: ملف الأسامي بايظ ({type(exc).__name__})") from exc
+        if lists:
+            if any(names != lists[0] for names in lists):
+                raise ConfigError(f"{root}: فيه أكتر من ملف أسامي بأسامي مختلفة، فمش عارفين الأرقام معناها إيه")
+            return lists[0]
     return None
 
 
@@ -241,6 +252,7 @@ class _Opened:
     raw_size: tuple[int, int]
     rotated: bool  # فيه EXIF orientation غير 1
     thumb: np.ndarray
+    gray: Image.Image  # رمادي ملفوف بالـ EXIF، أكبر ضلع GRAY_MAX (للبصمة من جوه المربعات)
 
 
 def _open(path: Path) -> _Opened:
@@ -249,10 +261,11 @@ def _open(path: Path) -> _Opened:
         orientation = img.getexif().get(0x0112, 1)
         rotated = orientation not in (1, None)
         width, height = (raw_size[1], raw_size[0]) if orientation in (5, 6, 7, 8) else raw_size
-        img.draft("L", (THUMB * 2, THUMB * 2))  # أسرع للـ JPEG الكبيرة
+        img.draft("L", (GRAY_MAX, GRAY_MAX))  # أسرع للـ JPEG الكبيرة
         small = ImageOps.exif_transpose(img.convert("L")) if rotated else img.convert("L")
+        small.thumbnail((GRAY_MAX, GRAY_MAX), Image.BILINEAR)
         thumb = np.asarray(small.resize((THUMB, THUMB), Image.BILINEAR), dtype=np.uint8)
-    return _Opened(width, height, raw_size, rotated, thumb)
+    return _Opened(width, height, raw_size, rotated, thumb, small)
 
 
 def _nearest_xml(img: Path, candidates: list[Path]) -> Path | None:
@@ -316,16 +329,17 @@ def scan_source(source: str, root: Path, root_label: str, cfg: DataConfig) -> tu
         except ValueError as exc:
             problems.append(Problem(BAD_LABEL, f"{root_label}/{rel}", str(exc)))
             continue
-        out.append(RawImage(source, root_label, img, rel, opened.width, opened.height, opened.thumb, boxes))
+        notes = [note_thumb(opened.gray, b.xc, b.yc, b.w, b.h) for b in boxes]
+        out.append(RawImage(source, root_label, img, rel, opened.width, opened.height, opened.thumb, boxes, notes))
     return out, problems
 
 
-def name_inventory(raws: list[RawImage], table: ClassTable) -> list[dict]:
-    """كل اسم أصلي في كل مصدر: عدده، واتربط بإيه."""
+def name_inventory(raws: list[RawImage], table: ClassTable, sources: list[str] | None = None) -> list[dict]:
+    """كل اسم أصلي في كل مصدر: عدده، واتربط بإيه. sources: ترتيب المصادر في الجدول (القوي الأول)."""
     counts = Counter((r.source, b.name) for r in raws for b in r.boxes)
     rows = []
-    order = {s: i for i, s in enumerate(SOURCES)}
-    for (source, name), count in sorted(counts.items(), key=lambda kv: (order[kv[0][0]], normalize_name(kv[0][1]))):
+    order = {s: i for i, s in enumerate(sources or sorted({r.source for r in raws}))}
+    for (source, name), count in sorted(counts.items(), key=lambda kv: (order.get(kv[0][0], len(order)), normalize_name(kv[0][1]))):
         mapping = table.resolve(source, name)
         rows.append({"source": source, "name": name, "count": count, "mapping": mapping})
     return rows
@@ -355,8 +369,9 @@ def to_items(raws: list[RawImage], table: ClassTable, cfg: DataConfig) -> tuple[
         if any(m.ignored for m in mappings):
             problems.append(Problem(IGNORED_IMAGE, raw.key))
             continue
-        boxes = []
-        for b, m in zip(raw.boxes, mappings):
+        boxes, notes = [], []
+        note_thumbs = raw.note_thumbs or [None] * len(raw.boxes)
+        for b, m, note in zip(raw.boxes, mappings, note_thumbs):
             coords, clipped = _clip(b, cfg.min_box_size)
             if coords is None:
                 problems.append(Problem(BOX_DROPPED, raw.key, b.name))
@@ -364,6 +379,8 @@ def to_items(raws: list[RawImage], table: ClassTable, cfg: DataConfig) -> tuple[
             if clipped:
                 problems.append(Problem(BOX_CLIPPED, raw.key, b.name))
             boxes.append(Box(m.class_id, m.side, *coords))
+            if note is not None:
+                notes.append(note)
         stem = Path(raw.rel).stem
         orig = origin_stem(stem)
         item = Item(
@@ -374,6 +391,7 @@ def to_items(raws: list[RawImage], table: ClassTable, cfg: DataConfig) -> tuple[
             rel=raw.rel,
             boxes=boxes,
             thumb=raw.thumb,
+            note_thumbs=notes,
             origin=f"{raw.root_label}:{orig}" if orig else None,
         )
         if raw.source == "ours":

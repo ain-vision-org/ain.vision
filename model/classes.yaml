@@ -2,13 +2,13 @@
 #
 # classes: فئاتنا بالترتيب. الترتيب ده هو رقم الفئة في YOLO، فماتغيّرش ترتيب فئة موجودة؛ زوّد في الآخر بس.
 #   الوش والضهر فئة واحدة في التدريب، والوش/الضهر بيتسجّل في التقرير بس.
-#   العملات المعدنية متأجلة لـ T10 (حاجة مفتوحة #1).
+#   العملات المعدنية متأجلة للجزء التاني من T10 (حاجة مفتوحة #1).
 #
 # aliases: كل اسم ممكن ييجي من مصدر، وبيتربط بأنهي فئة وأنهي وش.
 #   name: الاسم زي ما هو في المصدر. بيتوحّد قبل المقارنة: حروف صغيرة، والمسافة و_ و- زي بعض،
 #         والأرقام العربية زي الإنجليزي. يعني "10_Front" = "10 front".
 #   side: front (وش) / back (ضهر) / unknown (مش معروف).
-#   source: (اختياري) kaggle / roboflow / ours. لو موجود الاسم ده يخص المصدر ده بس، وبيكسب على الاسم العام.
+#   source: (اختياري) اسم المصدر زي ما هو في قايمة المصادر في النوت بوك (roboflow، banha، kaggle، …) أو ours. لو موجود الاسم ده يخص المصدر ده بس، وبيكسب على الاسم العام.
 #   confirmed: false = لسه مش متأكدين. prepare_data.py بيقف لو لقى اسم مش متأكد في الداتا.
 #              بعد ما تراجع الاسم الحقيقي (python prepare_data.py --list-names) خليها true.
 #              صاحب المشروع بس اللي بيخليها true، بعد ما يشوف عينة الصور.
@@ -63,5 +63,72 @@ aliases:
   - {name: "12", source: roboflow, class: egp10_polymer, side: unknown, confirmed: true}
   - {name: "13", source: roboflow, class: egp20_polymer, side: unknown, confirmed: true}
 
-# مفيش أسامي بنرميها لحد دلوقتي (العملات المعدنية متأجلة لـ T10).
-ignore: []
+  # EgyCurrency (T10): graduation-project-0cnim/egycurrency-detectron، صور موبايل، CC0.
+  # صاحب المشروع راجعها بعينه في الوقفة 2 (T10): «new» طلع معكوس، "10 pound" أغلبه بلاستيك و"10 pound new" أغلبه ورق.
+  # فيه شوية خلط ورق/بلاستيك جوه "10 pound" و"20 pounds"، بس نفس القيمة، فمقبول (DATA_SOURCES.md).
+  - {name: "5 pounds", source: egycurrency, class: egp5_paper, side: unknown, confirmed: true}
+  - {name: "10 pound", source: egycurrency, class: egp10_polymer, side: unknown, confirmed: true, note: "أغلبه بلاستيك، وفيه شوية ورق"}
+  - {name: "10 pound new", source: egycurrency, class: egp10_paper, side: unknown, confirmed: true, note: "عكس الاسم: أغلبه ورق"}
+  - {name: "20 pounds", source: egycurrency, class: egp20_paper, side: unknown, confirmed: true, note: "فيه شوية بلاستيك، نفس القيمة"}
+  - {name: "20Egp", source: egycurrency, class: egp20_paper, side: unknown, confirmed: true}
+  - {name: "50 pounds", source: egycurrency, class: egp50_paper, side: unknown, confirmed: true}
+  - {name: "50Egp", source: egycurrency, class: egp50_paper, side: unknown, confirmed: true}
+  - {name: "100 pounds", source: egycurrency, class: egp100_paper, side: unknown, confirmed: true}
+  - {name: "200 pounds", source: egycurrency, class: egp200_paper, side: unknown, confirmed: true}
+
+  # banha (T10): banha-university-dxs4z/egyptian-currency-psnkr، CC BY 4.0. الأرقام 0–11 رقم الفئة (نفس ترتيب gp)،
+  # صاحب المشروع راجعها بعينه في الوقفة 2.
+  - {name: "0", source: banha, class: egp10_paper, side: front, confirmed: true}
+  - {name: "11", source: banha, class: egp10_paper, side: back, confirmed: true}
+  - {name: "8", source: banha, class: egp5_paper, side: front, confirmed: true}
+  - {name: "1", source: banha, class: egp5_paper, side: back, confirmed: true}
+  - {name: "7", source: banha, class: egp20_paper, side: front, confirmed: true}
+  - {name: "3", source: banha, class: egp20_paper, side: back, confirmed: true}
+  - {name: "6", source: banha, class: egp50_paper, side: front, confirmed: true}
+  - {name: "10", source: banha, class: egp50_paper, side: back, confirmed: true}
+  - {name: "2", source: banha, class: egp100_paper, side: front, confirmed: true}
+  - {name: "9", source: banha, class: egp100_paper, side: back, confirmed: true}
+  - {name: "4", source: banha, class: egp200_paper, side: front, confirmed: true}
+  - {name: "5", source: banha, class: egp200_paper, side: back, confirmed: true}
+
+  # m2riam_new وm2riam_dataset (Kaggle، T10): نفس ترتيب gp من 0 لـ 13، صاحب المشروع راجعها بعينه في الوقفة 2.
+  - {name: "0", source: m2riam_new, class: egp10_paper, side: front, confirmed: true}
+  - {name: "11", source: m2riam_new, class: egp10_paper, side: back, confirmed: true}
+  - {name: "8", source: m2riam_new, class: egp5_paper, side: front, confirmed: true}
+  - {name: "1", source: m2riam_new, class: egp5_paper, side: back, confirmed: true}
+  - {name: "7", source: m2riam_new, class: egp20_paper, side: front, confirmed: true}
+  - {name: "3", source: m2riam_new, class: egp20_paper, side: back, confirmed: true}
+  - {name: "6", source: m2riam_new, class: egp50_paper, side: front, confirmed: true}
+  - {name: "10", source: m2riam_new, class: egp50_paper, side: back, confirmed: true}
+  - {name: "2", source: m2riam_new, class: egp100_paper, side: front, confirmed: true}
+  - {name: "9", source: m2riam_new, class: egp100_paper, side: back, confirmed: true}
+  - {name: "4", source: m2riam_new, class: egp200_paper, side: front, confirmed: true}
+  - {name: "5", source: m2riam_new, class: egp200_paper, side: back, confirmed: true}
+  - {name: "12", source: m2riam_new, class: egp10_polymer, side: unknown, confirmed: true}
+  - {name: "13", source: m2riam_new, class: egp20_polymer, side: unknown, confirmed: true}
+  - {name: "0", source: m2riam_dataset, class: egp10_paper, side: front, confirmed: true}
+  - {name: "11", source: m2riam_dataset, class: egp10_paper, side: back, confirmed: true}
+  - {name: "8", source: m2riam_dataset, class: egp5_paper, side: front, confirmed: true}
+  - {name: "1", source: m2riam_dataset, class: egp5_paper, side: back, confirmed: true}
+  - {name: "7", source: m2riam_dataset, class: egp20_paper, side: front, confirmed: true}
+  - {name: "3", source: m2riam_dataset, class: egp20_paper, side: back, confirmed: true}
+  - {name: "6", source: m2riam_dataset, class: egp50_paper, side: front, confirmed: true}
+  - {name: "10", source: m2riam_dataset, class: egp50_paper, side: back, confirmed: true}
+  - {name: "2", source: m2riam_dataset, class: egp100_paper, side: front, confirmed: true}
+  - {name: "9", source: m2riam_dataset, class: egp100_paper, side: back, confirmed: true}
+  - {name: "4", source: m2riam_dataset, class: egp200_paper, side: front, confirmed: true}
+  - {name: "5", source: m2riam_dataset, class: egp200_paper, side: back, confirmed: true}
+  - {name: "12", source: m2riam_dataset, class: egp10_polymer, side: unknown, confirmed: true}
+  - {name: "13", source: m2riam_dataset, class: egp20_polymer, side: unknown, confirmed: true}
+
+  # مصادر Kaggle الإضافية التانية: أساميها بتظهر في الوقفة 2 بتخمين، ومصدر إضافي من غير ربط بيتعدّى.
+
+# أسامي بنرميها عمدًا: أي صورة فيها واحد منهم بتتشال كلها (عشان الحاجة دي ماتتعلّمش إنها خلفية).
+# الفكة والجنيه (معدن أو ورق) مش في فئاتنا لحد دلوقتي، وبتيجي في الجزء التاني من T10.
+ignore:
+  - {name: "0.25 pound", source: egycurrency, confirmed: true, note: "فكة: بتتشال لحد الجزء التاني"}
+  - {name: "0.25 pound m", source: egycurrency, confirmed: true, note: "فكة: بتتشال لحد الجزء التاني"}
+  - {name: "0.50 pound", source: egycurrency, confirmed: true, note: "فكة: بتتشال لحد الجزء التاني"}
+  - {name: "0.50 pound m", source: egycurrency, confirmed: true, note: "فكة: بتتشال لحد الجزء التاني"}
+  - {name: "1 pound", source: egycurrency, confirmed: true, note: "جنيه: مش في فئاتنا لحد الجزء التاني"}
+  - {name: "1 pound m", source: egycurrency, confirmed: true, note: "جنيه: مش في فئاتنا لحد الجزء التاني"}

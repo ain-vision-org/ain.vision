@@ -10,7 +10,8 @@ import pytest
 
 import evaluate as ev
 
-SETTINGS = {"iou_match": 0.5, "max_confident_wrong": 0.0, "min_band_accuracy": 0.5, "threshold_step": 0.1, "temporary_high": 0.9}
+SETTINGS = {"iou_match": 0.5, "max_confident_wrong": 0.0, "min_band_accuracy": 0.5, "threshold_step": 0.1, "temporary_high": 0.9,
+            "size_edges": [0.2, 0.4]}
 
 
 def row(true, pred, conf, image="a.jpg", clean="1"):
@@ -41,10 +42,10 @@ def test_match_image_right_wrong_missed_and_background():
     rows = ev.match_image(truth, preds, 0.5)
     assert sorted(rows) == sorted(
         [
-            ("egp50_paper", "egp50_paper", 0.9),
-            ("egp20_paper", "egp200_paper", 0.7),
-            ("background", "egp100_paper", 0.6),
-            ("egp5_paper", "none", 0.0),  # ماشافهاش
+            ("egp50_paper", "egp50_paper", 0.9, 0.4),
+            ("egp20_paper", "egp200_paper", 0.7, 0.4),
+            ("background", "egp100_paper", 0.6, 0.0),
+            ("egp5_paper", "none", 0.0, pytest.approx(0.2449, abs=1e-4)),  # ماشافهاش
         ]
     )
 
@@ -53,8 +54,8 @@ def test_match_image_one_note_two_boxes_counts_once():
     truth = [("egp50_paper", (0, 0, 1, 1))]
     preds = [("egp50_paper", 0.9, (0, 0, 1, 1)), ("egp20_paper", 0.3, (0, 0, 1, 1))]
     rows = ev.match_image(truth, preds, 0.5)
-    assert ("egp50_paper", "egp50_paper", 0.9) in rows
-    assert ("background", "egp20_paper", 0.3) in rows
+    assert ("egp50_paper", "egp50_paper", 0.9, 1.0) in rows
+    assert ("background", "egp20_paper", 0.3, 0.0) in rows
     assert len(rows) == 2
 
 
@@ -132,14 +133,51 @@ def test_cli_writes_report(tmp_path):
     assert ev.main(["--predictions", str(pred), "--out", str(out)]) == 0
     text = out.read_text(encoding="utf-8")
     assert "أرقام مبدئية" in text and "المراجعة (val)" in text
-    assert "أحلى بكتير من الحقيقة" in text and "متركّبة على خلفيات" in text
+    assert "أصدق من T06" in text and "جوه مربع الورقة" in text
+    assert "العشرين البلاستيك لسه ضعيف" in text  # صاحب المشروع طلبها في التقرير
     assert "اقتراح، مش قاعدة من التحليل" in text
     # الغلطة الواثقة (0.99) في صورة مش نضيفة، فالحد العالي من النضيفة لقى حد
     assert "مفيش حد بيحقق النسبة دي" not in text
     assert "## تفاصيل: النضيفة" in text and "## تفاصيل: كل صور المراجعة" in text
-    assert "الحد العالي المؤقت لـ T07: 0.90" in text and "مؤقت لحد T10" in text
+    assert "الحد العالي المؤقت (اللي في التطبيق): 0.90" in text and "الجزء التاني من T10" in text
+    assert "المقارنة بموديل T06" not in text  # من غير --baseline
     assert "الدقة و«غلط وهو واثق» مش نفس الحاجة" in text
     assert "| egp50_paper |" in text
+
+
+def test_by_size_splits_far_and_near_notes():
+    rows = [
+        {**row("a", "a", 0.95), "note_size": 0.1},
+        {**row("a", "b", 0.5), "note_size": 0.15},
+        {**row("a", "a", 0.95), "note_size": 0.3},
+        {**row("a", "a", 0.95), "note_size": 0.6},
+        {**row("background", "a", 0.95), "note_size": 0.0},  # مش ورقة: مابتتحسبش
+    ]
+    small, medium, large = ev.by_size(rows, 0.9, [0.2, 0.4])
+    assert (small["count"], small["accuracy"], small["unsure"]) == (2, 0.5, 0.5)
+    assert (medium["count"], large["count"]) == (1, 1)
+    assert "بعيدة" in small["label"] and "قريبة" in large["label"]
+    assert ev.by_size([row("a", "a", 0.9)], 0.9, [0.2, 0.4]) == []  # CSV قديم من غير note_size
+
+
+def test_cli_compares_with_t06_on_the_same_images(tmp_path):
+    def write(path, rows):
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["image", "true_class", "pred_class", "confidence", "clean", "note_size"])
+            w.writerows(rows)
+
+    new, old = tmp_path / "new.csv", tmp_path / "old.csv"
+    write(new, [["a.jpg", "egp10_polymer", "egp10_polymer", 0.95, 1, 0.15], ["b.jpg", "egp50_paper", "egp50_paper", 0.97, 1, 0.5]])
+    write(old, [["a.jpg", "egp10_polymer", "none", 0.0, 1, 0.15], ["b.jpg", "egp50_paper", "egp50_paper", 0.92, 1, 0.5]])
+    out = tmp_path / "metrics.md"
+    assert ev.main(["--predictions", str(new), "--baseline", str(old), "--out", str(out)]) == 0
+    text = out.read_text(encoding="utf-8")
+    assert "## المقارنة بموديل T06" in text and "في صالحه" in text
+    assert "| الدقة (أول توقّع، من غير حد) | 50.0% | 100.0% |" in text
+    assert "| الدقة: egp10_polymer | 0.0% | 100.0% |" in text
+    assert "| «مش متأكد»: ورقة صغيرة (بعيدة): 0.00–0.20 | 100.0% | 0.0% |" in text
+    assert "### حسب حجم الورقة في الصورة" in text
 
 
 def test_evaluate_both_thresholds_come_from_clean_images():

@@ -81,7 +81,7 @@
   pattern: 32
   variant: same
 - path: ours/train/images/N003_20261105_day_near_plain_01.jpg
-  pattern: 33
+  pattern: 133
   variant: same
 - path: ours/train/images/N003_20261106_flash_far_wood_01.jpg
   pattern: 34
