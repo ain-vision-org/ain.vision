@@ -32,7 +32,7 @@ import numpy as np
 import yaml
 from PIL import Image, ImageOps
 
-from .config import DEFAULT_CONFIG, ConfigError
+from .config import DEFAULT_CONFIG, ConfigError, normalize_name
 from .dedup import THUMB, hash_variants, popcount
 
 try:  # صور الآيفون (HEIC). في Colab بيتسطّب في أول النوت بوك
@@ -438,21 +438,105 @@ def _stem_tokens(path: Path) -> list[str]:
     return stem.split("_")
 
 
+def _label_paths(img: Path) -> list[Path]:
+    """الأماكن اللي ممكن يبقى فيها ملف مربعات YOLO للصورة: .../labels/... بدل .../images/...، وجنبها."""
+    out = []
+    parts = list(img.parts)
+    for i in range(len(parts) - 2, -1, -1):
+        if parts[i].lower() == "images":
+            out.append(Path(*parts[:i], "labels", *parts[i + 1 :]).with_suffix(".txt"))
+            break
+    out.append(img.with_suffix(".txt"))
+    return out
+
+
+def _images(root: Path, image_extensions: tuple[str, ...]) -> list[Path]:
+    return sorted(p for p in Path(root).rglob("*") if p.is_file() and p.suffix.lower() in image_extensions)
+
+
 def remove_tokens(root: Path, token: str, image_extensions: tuple[str, ...]) -> int:
     """بيشيل من داتا Roboflow المتنزّلة الصور (ومربعاتها) اللي في اسمها token (الفكة المتأجّلة). بيرجّع العدد."""
     n = 0
-    for img in sorted(p for p in Path(root).rglob("*") if p.is_file() and p.suffix.lower() in image_extensions):
+    for img in _images(root, image_extensions):
         if token in _stem_tokens(img):
-            parts = list(img.parts)
-            for i in range(len(parts) - 2, -1, -1):
-                if parts[i].lower() == "images":
-                    label = Path(*parts[:i], "labels", *parts[i + 1 :]).with_suffix(".txt")
-                    label.unlink(missing_ok=True)
-                    break
-            img.with_suffix(".txt").unlink(missing_ok=True)
+            for label in _label_paths(img):
+                label.unlink(missing_ok=True)
             img.unlink()
             n += 1
     return n
+
+
+@dataclass
+class ForceResult:
+    changed: dict[str, int] = field(default_factory=dict)  # الفولدر -> كام مربع فئته اتغيرت
+    boxes: dict[str, int] = field(default_factory=dict)  # الفولدر -> كام مربع اتراجع (اتغير أو لأ)
+    many_boxes: list[str] = field(default_factory=list)  # أسامي صور فولدرات العملة اللي فيها أكتر من مربع
+    null: list[str] = field(default_factory=list)  # صور من فولدر عملة من غير مربعات (Null): زي ما هي، بس غالبًا غلط
+
+    not_ours: int = 0  # صور مش في RECORDS (اترفعت بالإيد أو اتمسحت من Drive): زي ما هي
+
+
+def single_folder_of(records: list[dict], class_ids: list[str], review_always: tuple[str, ...]) -> dict[str, str]:
+    """من RECORDS: اسم الصورة بحروف صغيرة -> فئة الفولدر، للصور اللي من فولدر عملة واحدة بس (مش mixed ولا
+    not_egp ولا اختبار). نفس الملف في أكتر من فولدر (نفس الاسم، لأن الاسم من المحتوى) مابيدخلش: مش عارفين أنهي صح."""
+    folders: dict[str, set] = {}
+    for r in records:
+        folders.setdefault(r["stem"].lower(), set()).add((r["folder"], r["test"]))
+    out = {}
+    for stem, seen in folders.items():
+        if len(seen) == 1:
+            ((folder, test),) = seen
+            if folder in class_ids and folder not in review_always and not test:
+                out[stem] = folder
+    return out
+
+
+def force_folder_class(root: Path, folder_of: dict[str, str], known: set[str],
+                       image_extensions: tuple[str, ...]) -> ForceResult:
+    """في نسخة Roboflow المتنزّلة: كل المربعات في صورة جاية من فولدر عملة واحدة بتاخد فئة الفولدر.
+    folder_of: اسم صورتنا بحروف صغيرة -> فئة الفولدر، للصور اللي من فولدر عملة واحدة بس (مش mixed ولا not_egp
+    ولا اختبار؛ النوت بوك بيبنيها من RECORDS). known: أسامي كل صورنا في RECORDS (بحروف صغيرة)، عشان نعدّ
+    الصور اللي مش مننا. أي صورة تانية بتفضل زي ما اتراجعت.
+    السبب: الـ Auto Label على Roboflow بيرسم المربع كويس بس بيخلط القيمة (ورق وبلاستيك)، والفولدر عارف القيمة.
+    لو فئة الفولدر مش في أسامي data.yaml بتتزوّد في الآخر (الأرقام القديمة مابتتغيرش)."""
+    root = Path(root)
+    yamls = sorted(root.rglob("data.yaml"), key=lambda p: len(p.parts))
+    if not yamls:
+        raise ConfigError(f"{root}: مفيش data.yaml بأسامي الفئات في نسخة Roboflow")
+    data = yaml.safe_load(yamls[0].read_text(encoding="utf-8")) or {}
+    raw_names = data.get("names") or []
+    names = [str(raw_names[k]) for k in sorted(raw_names)] if isinstance(raw_names, dict) else [str(n) for n in raw_names]
+    index = {normalize_name(n): i for i, n in enumerate(names)}
+    result = ForceResult()
+    for img in _images(root, image_extensions):
+        stem = "_".join(_stem_tokens(img))
+        folder = folder_of.get(stem)
+        if folder is None:
+            if stem not in known:
+                result.not_ours += 1
+            continue
+        label = next((p for p in _label_paths(img) if p.is_file()), None)
+        lines = [line.split() for line in label.read_text(encoding="utf-8").splitlines() if line.strip()] if label else []
+        if not lines:
+            result.null.append(stem)
+            continue
+        key = normalize_name(folder)
+        if key not in index:
+            index[key] = len(names)
+            names.append(folder)
+        target = str(index[key])
+        result.boxes[folder] = result.boxes.get(folder, 0) + len(lines)
+        result.changed[folder] = result.changed.get(folder, 0) + sum(1 for t in lines if t[0] != target)
+        if len(lines) > 1:
+            result.many_boxes.append(stem)
+        label.write_text("\n".join(" ".join([target] + t[1:]) for t in lines) + "\n", encoding="utf-8")
+    # Roboflow ممكن ينزّل كذا نسخة من نفس الصورة (augmentation): الاسم مرة واحدة بس
+    result.many_boxes = sorted(set(result.many_boxes))
+    result.null = sorted(set(result.null))
+    data["names"] = names
+    data["nc"] = len(names)
+    yamls[0].write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return result
 
 
 def reviewed_stems(root: Path, image_extensions: tuple[str, ...]) -> set[str]:
