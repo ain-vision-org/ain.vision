@@ -4,13 +4,22 @@ import pytest
 import yaml
 
 import prepare_data
-from ain_data.config import DEFAULT_CLASSES
+from ain_data.config import DEFAULT_CLASSES, DEFAULT_CONFIG
 
 from .conftest import FIXTURE_CLASSES, write_image
 
 
+def random_test_config(where) -> str:
+    """نسخة من data_config.yaml بالاختيار العشوائي للاختبار (T05/T10a)، عشان الصور الوهمية مش من فولدر اختبار."""
+    path = where / "random_test_config.yaml"
+    text = DEFAULT_CONFIG.read_text(encoding="utf-8")
+    assert "test_from_folder: true" in text
+    path.write_text(text.replace("test_from_folder: true", "test_from_folder: false"), encoding="utf-8")
+    return str(path)
+
+
 def run(sources, out, *extra, classes=FIXTURE_CLASSES, which=("kaggle", "roboflow", "ours")):
-    args = []
+    args = [] if "--config" in extra else ["--config", random_test_config(sources.parent)]
     for name in which:
         args += ["--ours", str(sources / name)] if name == "ours" else ["--source", f"{name}={sources / name}"]
     return prepare_data.run(args + ["--out", str(out), "--classes", str(classes), *extra])

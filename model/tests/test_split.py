@@ -5,11 +5,12 @@ from PIL import Image
 
 from ain_data.config import load_classes, load_config
 from ain_data.convert import Box, Item, scan_source, to_items
-from ain_data.split import DROP_CROSS_COPY, DROP_LEAK, DROP_TEST_COPY, DROP_UNNAMED, TEST, TRAIN, VAL, make_split, verify_split
+from ain_data.split import DROP_CROSS_COPY, DROP_LEAK, DROP_TEST_COPY, DROP_TEST_DAY, DROP_UNNAMED, TEST, TRAIN, VAL, make_split, verify_split
 
 from .conftest import FIXTURE_CLASSES, pattern_image
 
-CFG = load_config()
+# الاختبارات القديمة (T05/T10a) على الاختيار العشوائي للاختبار؛ وضع فولدر الاختبار (T10b) ليه اختبارات لوحده
+CFG = replace(load_config(), test_from_folder=False)
 
 
 def fixture_items(sources):
@@ -225,3 +226,94 @@ def test_unnamed_ours_kept_when_there_is_no_test():
     items = [make_item("ours/IMG_1", "ours", 1), make_item("roboflow/r", "roboflow", 2)]
     result = make_split(items, CFG)
     assert result.dropped == {} and result.split["ours/IMG_1"] in (TRAIN, VAL)
+
+
+# ---------- T10b: الاختبار من فولدر «test - اختبار» على Drive ----------
+
+FOLDER_CFG = replace(CFG, test_from_folder=True)
+
+
+def test_default_config_takes_the_test_from_the_drive_folder():
+    assert load_config().test_from_folder is True
+
+
+def test_folder_mode_test_is_exactly_the_test_folder_photos():
+    """الاختبار = صور فولدر الاختبار بس (مش عشوائي)، وصورنا التانية في نفس اليوم بتتشال، والباقي تدريب ومراجعة."""
+    items = sorted(
+        [
+            replace(make_item("ours/t1", "ours", 1, note="101", date="20261105"), forced_test=True),
+            replace(make_item("ours/t2", "ours", 2, cls="b", note="102", date="20261105"), forced_test=True),
+            make_item("ours/same_day", "ours", 3, note="103", date="20261105"),  # مش من الفولدر بس نفس اليوم
+            make_item("ours/n4", "ours", 4, note="104", date="20261031"),
+            make_item("ours/n5", "ours", 5, cls="b", note="105", date="20261101"),
+            make_item("roboflow/r", "roboflow", 6),
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, FOLDER_CFG)
+    assert verify_split(items, result) == []
+    assert sorted(k for k, v in result.split.items() if v == TEST) == ["ours/t1", "ours/t2"]
+    assert result.dropped == {"ours/same_day": DROP_TEST_DAY}
+    for key in ("ours/n4", "ours/n5", "roboflow/r"):
+        assert result.split[key] in (TRAIN, VAL)
+
+
+def test_folder_mode_without_test_photos_continues_with_a_warning():
+    """لحد ما فولدر الاختبار يتملي: التقسيم بيكمّل من غير اختبار ويقول كده (مش بيختار اختبار عشوائي)."""
+    items = [make_item(f"ours/n{i}", "ours", i, note=str(i), date=f"2026110{i}") for i in range(1, 5)]
+    result = make_split(items, FOLDER_CFG)
+    assert TEST not in result.split.values()
+    assert any("مفيش صور اختبار" in w for w in result.warnings)
+    assert verify_split(items, result) == []
+
+
+def test_folder_mode_same_note_as_a_test_photo_is_dropped_from_training():
+    """صورة تدريب شبه صورة اختبار (نفس الورقة) بتتشال عشان الاختبار يفضل نضيف، حتى في وضع الفولدر."""
+    items = sorted(
+        [
+            replace(make_item("ours/t1", "ours", 1, note="101", date="20261105"), forced_test=True),
+            make_item("ours/n1", "ours", 1, "bright", note="201", date="20261031"),
+            make_item("ours/n2", "ours", 2, note="202", date="20261031"),
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, FOLDER_CFG)
+    assert result.split["ours/t1"] == TEST
+    assert result.dropped == {"ours/n1": DROP_LEAK}
+    assert verify_split(items, result) == []
+
+
+def test_verify_catches_a_test_folder_photo_in_training():
+    items = sorted(
+        [
+            replace(make_item("ours/t1", "ours", 1, note="101", date="20261105"), forced_test=True),
+            make_item("ours/n2", "ours", 2, note="202", date="20261031"),
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, FOLDER_CFG)
+    result.split["ours/t1"], result.split["ours/n2"] = TRAIN, TEST
+    problems = verify_split(items, result)
+    assert any("مش من فولدر الاختبار" in p for p in problems)
+    assert any("من فولدر الاختبار في train" in p for p in problems)
+
+
+def test_folder_mode_guessed_dates_do_not_drop_training_photos():
+    """التاريخ اللي جه من تاريخ الملف على Drive (غالبًا يوم الرفع) مابيتحسبش في «يوم اختبار»:
+    فيديو قديم اترفع في نفس يوم صور الاختبار مايتشالش من التدريب، وصورة اختبار من غير تاريخ ماتشيلش يومها."""
+    items = sorted(
+        [
+            replace(make_item("ours/t1", "ours", 1, note="101", date="20261105"), forced_test=True),
+            replace(make_item("ours/t2", "ours", 2, cls="b", note="102", date="20261107"), forced_test=True,
+                    date_guessed=True),
+            replace(make_item("ours/v1", "ours", 3, note="103", date="20261105"), date_guessed=True),
+            make_item("ours/n4", "ours", 4, cls="b", note="104", date="20261107"),
+            make_item("ours/n5", "ours", 5, note="105", date="20261105"),  # تاريخ مضمون في يوم اختبار
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, FOLDER_CFG)
+    assert verify_split(items, result) == []
+    assert result.split["ours/v1"] in (TRAIN, VAL) and result.split["ours/n4"] in (TRAIN, VAL)
+    assert result.dropped == {"ours/n5": DROP_TEST_DAY}
+    assert any("1 صورة من صورنا اتشالت" in w for w in result.warnings)

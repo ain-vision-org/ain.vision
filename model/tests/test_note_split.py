@@ -5,6 +5,8 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image
 
+from dataclasses import replace
+
 from ain_data.config import load_classes, load_config
 from ain_data.convert import scan_source, to_items
 from ain_data.dedup import hash_variants, near_duplicate_pairs, note_thumb
@@ -12,7 +14,8 @@ from ain_data.split import make_split, verify_split
 
 from .conftest import FIXTURE_CLASSES
 
-CFG = load_config()
+# الاختبارات القديمة (T05/T10a) على الاختيار العشوائي للاختبار؛ وضع فولدر الاختبار (T10b) ليه اختبارات لوحده
+CFG = replace(load_config(), test_from_folder=False)
 SIZE = 160
 
 

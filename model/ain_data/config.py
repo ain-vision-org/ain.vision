@@ -158,6 +158,8 @@ class DataConfig:
     condition_words: dict[str, tuple[str, str]]
     # نوع الظرف -> الاسم بالعربي
     condition_kinds: dict[str, str]
+    # T10b: الاختبار من صور فولدر الاختبار بس (الكلمة test في اسم الصورة)، مش اختيار عشوائي
+    test_from_folder: bool = False
 
 
 def load_config(path: Path = DEFAULT_CONFIG) -> DataConfig:
@@ -189,6 +191,7 @@ def load_config(path: Path = DEFAULT_CONFIG) -> DataConfig:
             image_extensions=tuple(e.lower() for e in data["image_extensions"]),
             condition_words=words,
             condition_kinds=kinds,
+            test_from_folder=bool(data["split"].get("test_from_folder", False)),
         )
     except (KeyError, TypeError) as exc:
         raise ConfigError(f"{path}: إعداد ناقص {exc}") from exc

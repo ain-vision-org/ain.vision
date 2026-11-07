@@ -121,6 +121,17 @@ aliases:
   - {name: "12", source: m2riam_dataset, class: egp10_polymer, side: unknown, confirmed: true}
   - {name: "13", source: m2riam_dataset, class: egp20_polymer, side: unknown, confirmed: true}
 
+  # صورنا (T10b، prepare_colab.ipynb): الأسامي هي الـ id بتاعنا نفسه، في المربعات اللي موديلنا بيرسمها وعلى Roboflow (مشروع ain-money).
+  - {name: "egp5_paper", source: ours, class: egp5_paper, side: unknown, confirmed: true}
+  - {name: "egp10_paper", source: ours, class: egp10_paper, side: unknown, confirmed: true}
+  - {name: "egp20_paper", source: ours, class: egp20_paper, side: unknown, confirmed: true}
+  - {name: "egp50_paper", source: ours, class: egp50_paper, side: unknown, confirmed: true}
+  - {name: "egp100_paper", source: ours, class: egp100_paper, side: unknown, confirmed: true}
+  - {name: "egp200_paper", source: ours, class: egp200_paper, side: unknown, confirmed: true}
+  - {name: "egp10_polymer", source: ours, class: egp10_polymer, side: unknown, confirmed: true}
+  - {name: "egp20_polymer", source: ours, class: egp20_polymer, side: unknown, confirmed: true}
+  - {name: "not_egp", source: ours, class: not_egp, side: unknown, confirmed: true}
+
   # مصادر Kaggle الإضافية التانية: أساميها بتظهر في الوقفة 2 بتخمين، ومصدر إضافي من غير ربط بيتعدّى.
 
 # أسامي بنرميها عمدًا: أي صورة فيها واحد منهم بتتشال كلها (عشان الحاجة دي ماتتعلّمش إنها خلفية).
