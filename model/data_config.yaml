@@ -5,6 +5,9 @@ seed: 2026  # نفس الداتا + نفس الـ seed = نفس التقسيم
 split:
   ours_test_fraction: 0.3  # نسبة مجموعات صورنا اللي بتروح الاختبار (الاختبار من صورنا بس، قاعدة 13.3)
   val_fraction: 0.15       # نسبة المراجعة من الباقي (الداتا الجاهزة + باقي صورنا)
+  # T10b: الاختبار = صور فولدر «test - اختبار» على Drive بس (صاحب المشروع بيصوّرها من ورق تاني ويوم تاني).
+  # true: ours_test_fraction مابيتستخدمش، وصورنا التانية المتصوّرة في يوم اختبار بتتشال من التدريب.
+  test_from_folder: true
 
 dedup:
   hash_max_distance: 8       # من 64: صورتين الفرق بين بصماتهم كده أو أقل = شبه بعض
@@ -27,6 +30,24 @@ oversample:
   max_repeat: 4
 
 image_extensions: [.jpg, .jpeg, .png, .bmp, .webp]
+
+# T10b: صورنا وفيديوهاتنا من Drive (ain_data/ours.py و prepare_colab.ipynb)
+ours_drive:
+  image_extensions: [.jpg, .jpeg, .png, .webp, .heic, .heif]
+  video_extensions: [.mp4, .mov, .3gp, .mkv, .avi, .webm, .m4v]
+  max_side: 1280       # الصورة بتتصغّر لحد كده (أطول ضلع، بالبكسل): التدريب 640، ودي بتوفّر رفع وتخزين
+  jpeg_quality: 90
+  video:
+    every_s: 0.5       # صورة كل نص ثانية من الفيديو
+    min_sharpness: 30  # أقل من كده = مهزوزة (تباين الـ Laplacian على صورة 320 بكسل). اتظبط بالتجربة لو شال كتير
+    dup_distance: 6    # من 64: صورة شبه اللي قبلها بالفرق ده أو أقل بتتشال
+    max_frames: 40     # أقصى عدد صور من الفيديو الواحد (بيتاخدوا على مسافات متساوية)
+  prelabel:            # موديلنا بيرسم المربع، والفئة من اسم الفولدر
+    min_conf: 0.25     # مربع أقل من كده = مش ورقة
+    accept_conf: 0.60  # ورقة واحدة بالثقة دي أو أكتر وبنفس قيمة الفولدر = بتدخل من غير مراجعة
+  review_always: [mixed, not_egp]  # الفولدرات دي كلها بتتراجع على Roboflow
+  deferred: [coins]                # الفكة: بتترفع على Roboflow بس، ومابتدخلش التدريب لسه
+  test_min_per_class: 10           # أقل من كده صور اختبار في فئة = «الاختبار ناقص» (النوت بوك بيكمّل)
 
 # أسامي صورنا: N<رقم الورقة>_<YYYYMMDD>_<كلمات الظروف بأي ترتيب>_<رقم>.jpg
 # مثال: N012_20261101_day_folded_hand_near_plain_ph-samsung_01.jpg

@@ -1,0 +1,137 @@
+"""فحص شكل model/prepare_colab.ipynb (T10b) من غير ما يشتغل: الخطوات بالعربي، والمفاتيح من Secrets بس،
+والترتيب، والخصوصية (من غير EXIF، وKaggle خاص)، والفكة مابتدخلش التدريب، والاختبار الناقص مابيوقفش."""
+
+from __future__ import annotations
+
+import ast
+import json
+import re
+from pathlib import Path
+
+NOTEBOOK = Path(__file__).resolve().parent.parent / "prepare_colab.ipynb"
+CELLS = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
+KEY_NAMES = {"KAGGLE_API_TOKEN", "ROBOFLOW_API_KEY", "GH_TOKEN"}
+
+
+def source(cell) -> str:
+    s = cell["source"]
+    return s if isinstance(s, str) else "".join(s)
+
+
+def code_cells():
+    return [source(c) for c in CELLS if c["cell_type"] == "code"]
+
+
+CODE = "\n".join(code_cells())
+
+
+def cell_with(text: str) -> str:
+    return next(c for c in code_cells() if text in c)
+
+
+def test_first_cell_is_arabic_steps():
+    first = source(CELLS[0])
+    assert CELLS[0]["cell_type"] == "markdown" and "خطوات التشغيل" in first
+    for name in KEY_NAMES:
+        assert f"`{name}`" in first
+    for words in ("`ain-money`", "`ain-money-data`", "Private", "test - اختبار", "الاختبار ناقص", "KAGGLE_USER",
+                  "Create New Version", "Auto-Orient", "CONTINUE_WITHOUT_REVIEW", "GPS"):
+        assert words in first, words
+
+
+def test_every_code_cell_has_a_short_explanation_before_it():
+    for i, cell in enumerate(CELLS):
+        if cell["cell_type"] == "code":
+            before = CELLS[i - 1]
+            assert before["cell_type"] == "markdown", f"cell {i} has no explanation before it"
+            text = re.sub(r"^#+ .*$", "", source(before), flags=re.M).strip()
+            assert text.count(". ") + 1 <= 3, f"explanation before cell {i} is longer than 3 sentences"
+
+
+def test_no_outputs_saved_on_git():
+    for cell in CELLS:
+        if cell["cell_type"] == "code":
+            assert cell["outputs"] == [] and cell["execution_count"] is None
+
+
+def test_keys_only_from_colab_secrets():
+    assert "get_secret = userdata.get" in CODE and "get_secret(name)" in CODE
+    assert set(re.findall(r'"([A-Z_]+)"', CODE.split("KEY_NAMES = ")[1].split("\n")[0])) == KEY_NAMES
+    assert not re.search(r"(api_key|KEY|TOKEN)\s*=\s*\"[^\"]+\"", CODE)  # مفيش مفتاح مكتوب
+
+
+def test_code_cells_are_valid_python():
+    for text in code_cells():
+        python = "\n".join("pass" if line.lstrip().startswith("!") else line for line in text.split("\n"))
+        ast.parse(python)
+
+
+def test_settings():
+    namespace = {}
+    exec(code_cells()[0], namespace)
+    assert namespace["ROBOFLOW_PROJECT"] == "ain-money" and namespace["ROBOFLOW_WORKSPACE"]
+    assert namespace["KAGGLE_DATASET"] == "ain-money-data" and namespace["KAGGLE_USER"] == ""
+    assert namespace["PHOTOS_FOLDER"] == "تصوير الفلوس" and namespace["CONTINUE_WITHOUT_REVIEW"] is False
+    # نفس المصادر الجاهزة اللي في نوت بوك التدريب (T10a)
+    train = json.loads((NOTEBOOK.parent / "train_colab.ipynb").read_text(encoding="utf-8"))["cells"]
+    train_settings = next(source(c) for c in train if c["cell_type"] == "code")
+    train_ns = {}
+    exec(train_settings.split("# Training")[0], train_ns)
+    assert namespace["STRONG_SOURCES"] == train_ns["STRONG_SOURCES"]
+    assert namespace["EXTRA_SOURCES"] == train_ns["EXTRA_SOURCES"]
+
+
+def test_steps_in_order():
+    steps = ["get_secret(name)", "drive.mount", "git", "ours.scan_drive(", "ours.save_jpeg(", "ours.decide(",
+             "project.upload(", "Pause 3", "ours.write_yolo(", "--list-names", "Pause 2",
+             "ours.test_coverage(", '"datasets", "create"']
+    positions = [CODE.index(s) for s in steps]
+    assert positions == sorted(positions)
+
+
+def test_photos_saved_without_exif_only():
+    """كل صورة طالعة بتتحفظ بـ save_jpeg (من غير EXIF)، مفيش .save( تاني على صورنا."""
+    convert = cell_with("ours.save_jpeg(")
+    assert ".save(" not in convert.replace("ours.save_jpeg(", "")
+    assert "ours.normalize_image(" in convert and "ours.iter_video_frames(" in convert and "ours.select_frames(" in convert
+    assert "except Exception as error:  # one bad file must not stop the others" in convert
+
+
+def test_prelabel_one_box_per_note():
+    cell = cell_with("ours.decide(")
+    assert "agnostic_nms=True" in cell and 'task="detect"' in cell
+    assert 'app/assets/model/money.tflite' in cell
+
+
+def test_roboflow_upload_is_not_repeated_and_coins_never_train():
+    upload = cell_with("project.upload(")
+    assert "ours.read_registry(REGISTRY)" in upload and "ours.add_to_registry(REGISTRY" in upload
+    assert '"t10b-test"' in upload and '"t10b-review"' in upload and '"t10b-coins"' in upload
+    assert 'REGISTRY = f"{SAVE}/roboflow_uploaded.csv"' in CODE
+    pause = cell_with("Pause 3")
+    assert "ours.remove_tokens(Path(REVIEWED_DIR), ours.COINS_WORD" in pause
+    assert pause.index("remove_tokens") < pause.index("reviewed_stems")
+    assert "if waiting and not CONTINUE_WITHOUT_REVIEW:" in pause
+    # الصور الواضحة: من غير الفكة (deferred) ومن غير اللي اتراجعت (عشان ماتتعدّش مرتين)
+    auto = cell_with("ours.write_yolo(")
+    assert 'r["status"] == ours.AUTO and r["stem"].lower() not in reviewed' in auto
+
+
+def test_test_folder_missing_does_not_stop():
+    cell = cell_with("ours.test_coverage(")
+    assert "raise" not in cell
+    assert "The test is not complete yet" in cell
+    assert 'open(f"{SAVE}/ours_summary.md", "w")' in cell
+
+
+def test_kaggle_dataset_is_private():
+    cell = cell_with('"datasets", "create"')
+    assert "\"--public\"" not in CODE  # مش متباصي كـ argument (مكتوب في تعليق بس)
+    assert '"datasets", "version"' in cell and '"datasets", "status"' in cell
+    assert '"id": DATASET_ID' in cell and "Do not make it public" in cell
+
+
+def test_all_reports_go_to_drive():
+    for name in ("sources.md", "data_report.md", "ours_summary.md"):
+        assert f'{{SAVE}}/{name}' in CODE, name
+    assert 'SAVE = "/content/drive/MyDrive/ain/T10b"' in CODE

@@ -21,7 +21,10 @@ def test_real_classes_table_loads_and_has_every_class():
         "egp200_paper", "egp10_polymer", "egp20_polymer", "not_egp",
     ]
     mapped = {m.class_id for m in table.all_mappings() if not m.ignored}
-    assert mapped == set(table.ids) - {"not_egp"}  # «مش فلوس مصرية» بييجي من صورنا في T10
+    assert mapped == set(table.ids)
+    # T10b: «مش فلوس مصرية» بييجي من صورنا بس، وكل فئة ليها اسم في صورنا (الـ id نفسه)
+    assert {m.class_id for (source, _), m in table._by_source.items() if source != "ours" and not m.ignored} == set(table.ids) - {"not_egp"}
+    assert all(table.resolve("ours", cid).class_id == cid for cid in table.ids)
     for value in (5, 10, 20, 50, 100, 200):  # كل فئة ورق ليها وش وضهر
         cid = f"egp{value}_paper"
         sides = {m.side for m in table.all_mappings() if m.class_id == cid}

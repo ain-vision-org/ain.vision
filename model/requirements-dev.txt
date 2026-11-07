@@ -1,2 +1,5 @@
 -r requirements.txt
 pytest==9.1.1
+# T10b: اختبارات صور HEIC والفيديو (في Colab: pillow-heif بيتسطّب في النوت بوك، وOpenCV موجود)
+pillow-heif
+opencv-python-headless

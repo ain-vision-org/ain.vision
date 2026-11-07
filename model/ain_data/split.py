@@ -7,6 +7,8 @@
    صورنا، وبعدين المصادر القوية بالترتيب، وبعدين الإضافية.
 2. الاختبار من صورنا بس: بنجمّع صورنا اللي ليها نفس الورقة أو نفس اليوم (D)، ونختار مجموعات كاملة للاختبار.
    كده ورق الاختبار تلقائيًا ورق تاني ومتصوّر في أيام تانية (قاعدة 13.3).
+   T10b (test_from_folder): الاختبار = صور فولدر الاختبار على Drive بس (forced_test)، وصورنا التانية
+   المتصوّرة في نفس يوم صورة اختبار بتتشال (DROP_TEST_DAY) بدل ما التقسيم يقف.
 3. أي صورة تانية في نفس مجموعة G مع صورة اختبار بتتشال خالص (حماية الاختبار).
 4. الباقي بيتقسم تدريب ومراجعة بمجموعات G.
 5. verify_split بيتأكد من كل ده في الآخر.
@@ -31,11 +33,13 @@ DROP_LEAK = "leak"
 DROP_UNNAMED = "unnamed"
 DROP_TEST_COPY = "test_copy"
 DROP_CROSS_COPY = "cross_copy"
+DROP_TEST_DAY = "test_day"
 DROP_LABELS = {
     DROP_CROSS_COPY: "نفس الصورة (أو شبهها خالص) في مصدر أقوى (اتشالت؛ نسخة المصدر الأقوى فضلت)",
     DROP_LEAK: "شبه صورة اختبار أو من نفس الورقة (اتشالت عشان الاختبار يفضل نضيف)",
     DROP_UNNAMED: "من صورنا ومن غير رقم ورقة وتاريخ في الاسم، وفيه اختبار (اتشالت: ممكن تبقى نفس ورقة في الاختبار)",
     DROP_TEST_COPY: "نسخة تانية (نفس الأصل في Roboflow أو شبهها خالص) من صورة في الاختبار (اتشالت؛ الاختبار فيه نسخة واحدة)",
+    DROP_TEST_DAY: "من صورنا ومتصوّرة في نفس يوم صورة اختبار (اتشالت: صور الاختبار لازم من يوم تاني)",
 }
 
 
@@ -47,6 +51,7 @@ class SplitResult:
     pairs: list[tuple[int, int]] = field(default_factory=list)  # أزواج الصور الشبه بعض (أرقام في items)
     note_pairs: int = 0  # منهم كام زوج اتمسك ببصمة الورقة بس (مش الصورة كلها)
     warnings: list[str] = field(default_factory=list)
+    test_from_folder: bool = False  # T10b: الاختبار من فولدر الاختبار بس
 
 
 def _main_class(items: list[Item]) -> str:
@@ -134,7 +139,7 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
     if order != list(range(len(items))):
         raise ValueError("items لازم تكون مترتبة بالـ key")
     rng = random.Random(cfg.seed)
-    result = SplitResult()
+    result = SplitResult(test_from_folder=cfg.test_from_folder)
 
     variants = np.array([hash_variants(it.thumb) for it in items], dtype=np.uint64).reshape(-1, 8)
     image_pairs = near_duplicate_pairs(variants, cfg.hash_max_distance)
@@ -160,7 +165,11 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
     # 2. اختيار الاختبار من صورنا
     test: set[int] = set()
     eligible = [i for i, it in enumerate(items) if _test_eligible(it)]
-    if eligible and cfg.ours_test_fraction > 0:
+    if cfg.test_from_folder:
+        test = {i for i in eligible if items[i].forced_test and items[i].key not in result.dropped}
+        if not test:
+            result.warnings.append("مفيش صور اختبار (فولدر «test - اختبار» على Drive فاضي أو مش موجود)، فمفيش اختبار.")
+    elif eligible and cfg.ours_test_fraction > 0:
         d = UnionFind(len(items))
         first: dict[tuple[str, str], int] = {}
         for i in eligible:
@@ -248,6 +257,11 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
         for it in items:
             if it.source == "ours" and not _test_eligible(it) and it.key not in result.dropped:
                 result.dropped[it.key] = DROP_UNNAMED
+    if test and cfg.test_from_folder:
+        test_days = {items[i].date for i in test}
+        for i, it in enumerate(items):
+            if i not in test and it.source == "ours" and it.date in test_days and it.key not in result.dropped:
+                result.dropped[it.key] = DROP_TEST_DAY
 
     # 4. تدريب ومراجعة
     remaining = [
@@ -300,6 +314,12 @@ def verify_split(items: list[Item], result: SplitResult) -> list[str]:
             problems.append(f"صورة في الاختبار مش من صورنا (أو من غير رقم ورقة وتاريخ): {it.key}")
 
     has_test = any(where.get(it.key) == TEST for it in items)
+    if result.test_from_folder:
+        for it in items:
+            if where.get(it.key) == TEST and not it.forced_test:
+                problems.append(f"صورة في الاختبار مش من فولدر الاختبار: {it.key}")
+            if it.forced_test and where.get(it.key) in (TRAIN, VAL):
+                problems.append(f"صورة من فولدر الاختبار في {where[it.key]}: {it.key}")
     for it in items:
         if has_test and it.source == "ours" and where.get(it.key) and not _test_eligible(it):
             problems.append(f"صورة من صورنا من غير رقم ورقة وتاريخ وفيه اختبار: {it.key}")

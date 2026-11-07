@@ -25,7 +25,9 @@ def test_origin_stem():
 
 
 def test_parse_ours_name():
-    note, date, conditions, unknown = parse_ours_name("N012_20261101_day_folded_hand_ph-samsung_01", CFG)
+    note, date, conditions, unknown, test = parse_ours_name("N012_20261101_day_folded_hand_ph-samsung_01", CFG)
+    assert test is False
+    assert parse_ours_name("N0000000012_20261101_ph-oppo_test_003", CFG)[4] is True  # T10b: فولدر الاختبار
     assert (note, date) == ("12", "20261101")
     assert set(conditions) == {("light", "day"), ("state", "folded"), ("hold", "hand"), ("phone", "samsung")}
     assert unknown == []
