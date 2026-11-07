@@ -149,3 +149,13 @@ def test_reviewer_fixes_t10b():
     assert "timeout=3 * 3600" in cell_with('"datasets", "create"')
     summary = cell_with("ours.test_coverage(")
     assert '"test_day"' in summary and "EMPTY_VIDEOS" in summary
+
+
+def test_reviewed_photos_from_one_class_folder_take_the_folder_class():
+    """الـ Auto Label على Roboflow بيخلط القيمة: صور فولدر عملة واحدة بتاخد فئة الفولدر، بعد شيل الفكة وقبل العدّ."""
+    pause = cell_with("Pause 3")
+    assert pause.index("ours.remove_tokens(") < pause.index("ours.force_folder_class(") < pause.index("ours.reviewed_stems(")
+    assert "FOLDER_OF = ours.single_folder_of(RECORDS, IDS, OCFG.review_always)" in pause  # متختبرة في test_ours
+    assert "FORCED.null" in pause and "FORCED.null" in cell_with("ours.test_coverage(")  # صور فولدر عملة من غير مربع
+    assert "FORCED.many_boxes" in pause  # أسامي الصور اللي فيها أكتر من مربع بتتطبع
+    assert "FORCED.many_boxes" in cell_with("ours.test_coverage(")  # وبتتكتب في ours_summary.md

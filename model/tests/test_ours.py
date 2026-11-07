@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import weakref
 from dataclasses import replace
 from pathlib import Path
@@ -339,3 +340,104 @@ def test_test_counts_from_manifest(tmp_path):
         encoding="utf-8",
     )
     assert ours.test_counts_from_manifest(path) == {"egp5_paper": 2, "egp50_paper": 1}
+
+
+# ---------- النسخة المتراجعة: فئة الفولدر بتكسب على الـ Auto Label ----------
+
+
+def roboflow_export(root: Path, names, labels: dict[str, str]) -> Path:
+    """نسخة Roboflow وهمية: data.yaml بالأسامي، وصورة + ملف مربعات لكل اسم (بأسامي Roboflow _jpg.rf.<hash>)."""
+    (root / "data.yaml").parent.mkdir(parents=True, exist_ok=True)
+    (root / "data.yaml").write_text(yaml.safe_dump({"names": names, "nc": len(names), "train": "train/images"}),
+                                    encoding="utf-8")
+    for i, (stem, text) in enumerate(labels.items()):
+        img = root / "train" / "images" / f"{stem}_jpg.rf.{i:04x}.jpg"
+        img.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(textured(i, (64, 48))).save(img)
+        if text is not None:
+            label = root / "train" / "labels" / f"{img.stem}.txt"
+            label.parent.mkdir(parents=True, exist_ok=True)
+            label.write_text(text, encoding="utf-8")
+    return root
+
+
+def labels_of(root: Path, stem: str) -> list[str]:
+    (label,) = (root / "train" / "labels").glob(f"{stem}_jpg.rf.*.txt")
+    return label.read_text(encoding="utf-8").splitlines()
+
+
+def test_folder_class_wins_over_auto_label_values(tmp_path):
+    """صورة من فولدر عملة واحدة: كل مربعاتها بتاخد فئة الفولدر (المربع نفسه زي ما هو).
+    مجمع واختبار ومش مصري وNull والصور اللي مش مننا: زي ما اتراجعت."""
+    root = roboflow_export(tmp_path / "rf", ["egp10_paper", "egp50_paper", "egp100_paper"], {
+        "N0000000001_20261031_001": "0 0.5 0.5 0.4 0.3\n",  # فولدر 10 بلاستيك، الـ Auto Label قال 10 ورق
+        "N0000000002_20261031_001": "1 0.3 0.5 0.2 0.2\n2 0.7 0.5 0.2 0.2\n",  # فولدر 50، مربعين
+        "N0000000003_20261031_001": "1 0.3 0.5 0.2 0.2\n2 0.7 0.5 0.2 0.2\n",  # مجمع
+        "N0000000004_20261105_test_001": "2 0.5 0.5 0.4 0.3\n",  # اختبار
+        "N0000000005_20261031_001": "",  # Null من فولدر عملة
+        "IMG_9": "0 0.5 0.5 0.4 0.3\n",  # اترفعت بالإيد
+    })
+    folder_of = {"n0000000001_20261031_001": "egp10_polymer", "n0000000002_20261031_001": "egp50_paper",
+                 "n0000000005_20261031_001": "egp20_paper"}
+    known = set(folder_of) | {"n0000000003_20261031_001", "n0000000004_20261105_test_001"}
+    result = ours.force_folder_class(root, folder_of, known, OCFG.image_extensions)
+
+    names = yaml.safe_load((root / "data.yaml").read_text(encoding="utf-8"))["names"]
+    assert names == ["egp10_paper", "egp50_paper", "egp100_paper", "egp10_polymer"]  # اتزوّدت في الآخر بس
+    assert yaml.safe_load((root / "data.yaml").read_text(encoding="utf-8"))["nc"] == 4
+    assert labels_of(root, "N0000000001_20261031_001") == ["3 0.5 0.5 0.4 0.3"]
+    assert labels_of(root, "N0000000002_20261031_001") == ["1 0.3 0.5 0.2 0.2", "1 0.7 0.5 0.2 0.2"]
+    assert labels_of(root, "N0000000003_20261031_001") == ["1 0.3 0.5 0.2 0.2", "2 0.7 0.5 0.2 0.2"]  # مجمع
+    assert labels_of(root, "N0000000004_20261105_test_001") == ["2 0.5 0.5 0.4 0.3"]  # اختبار
+    assert labels_of(root, "N0000000005_20261031_001") == []  # Null
+    assert labels_of(root, "IMG_9") == ["0 0.5 0.5 0.4 0.3"]
+    assert result.changed == {"egp10_polymer": 1, "egp50_paper": 1}
+    assert result.boxes == {"egp10_polymer": 1, "egp50_paper": 2}
+    assert result.many_boxes == ["n0000000002_20261031_001"]
+    assert (result.null, result.not_ours) == (["n0000000005_20261031_001"], 1)
+
+
+def test_forced_export_is_read_by_prepare_data_as_ours(tmp_path):
+    root = roboflow_export(tmp_path / "rf", {0: "egp10_paper", 1: "egp50_paper"},  # Roboflow ساعات بيكتبها dict
+                           {"N0000000001_20261031_001": "0 0.5 0.5 0.4 0.3\n"})
+    ours.force_folder_class(root, {"n0000000001_20261031_001": "egp10_polymer"}, set(), OCFG.image_extensions)
+    cfg = load_config()
+    raws, _ = scan_source("ours", root, "ours", cfg)
+    items, problems = to_items(raws, TABLE, cfg)
+    assert [b.class_id for it in items for b in it.boxes] == ["egp10_polymer"] and problems == []
+
+
+def test_force_folder_class_without_names_file_stops(tmp_path):
+    (tmp_path / "rf").mkdir()
+    with pytest.raises(ConfigError):
+        ours.force_folder_class(tmp_path / "rf", {}, set(), OCFG.image_extensions)
+
+
+def test_single_folder_of_only_one_class_folder_photos():
+    records = [
+        {"stem": "N1_20261031_001", "folder": "egp50_paper", "test": False},
+        {"stem": "N2_20261031_001", "folder": "mixed", "test": False},
+        {"stem": "N3_20261031_001", "folder": "not_egp", "test": False},
+        {"stem": "N4_20261105_test_001", "folder": "egp50_paper", "test": True},
+        {"stem": "N5_20261031_001", "folder": "coins", "test": False},
+        {"stem": "N6_20261031_001", "folder": None, "test": True},
+        # نفس الملف في فولدرين (الاسم من المحتوى): مش عارفين أنهي صح، فمابيتغيرش
+        {"stem": "N7_20261031_001", "folder": "egp50_paper", "test": False},
+        {"stem": "N7_20261031_001", "folder": "mixed", "test": False},
+        {"stem": "N8_20261031_001", "folder": "egp10_polymer", "test": False},
+        {"stem": "N8_20261031_001", "folder": "egp10_polymer", "test": False},  # نفس الملف مرتين في نفس الفولدر: عادي
+    ]
+    assert ours.single_folder_of(records, IDS, OCFG.review_always) == {
+        "n1_20261031_001": "egp50_paper", "n8_20261031_001": "egp10_polymer"}
+
+
+def test_augmented_copies_are_listed_once(tmp_path):
+    """Roboflow ممكن ينزّل كذا نسخة من نفس الصورة: اسمها يتطبع مرة واحدة."""
+    root = tmp_path / "rf"
+    roboflow_export(root, ["egp50_paper"], {"N0000000001_20261031_001": "0 0.3 0.5 0.2 0.2\n0 0.7 0.5 0.2 0.2\n"})
+    img = next((root / "train" / "images").glob("*.jpg"))
+    shutil.copy(img, img.with_name("N0000000001_20261031_001_jpg.rf.ffff.jpg"))
+    label = next((root / "train" / "labels").glob("*.txt"))
+    shutil.copy(label, label.with_name("N0000000001_20261031_001_jpg.rf.ffff.txt"))
+    result = ours.force_folder_class(root, {"n0000000001_20261031_001": "egp50_paper"}, set(), OCFG.image_extensions)
+    assert result.many_boxes == ["n0000000001_20261031_001"] and result.boxes == {"egp50_paper": 4}
