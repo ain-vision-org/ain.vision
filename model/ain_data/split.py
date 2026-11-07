@@ -258,10 +258,18 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
             if it.source == "ours" and not _test_eligible(it) and it.key not in result.dropped:
                 result.dropped[it.key] = DROP_UNNAMED
     if test and cfg.test_from_folder:
-        test_days = {items[i].date for i in test}
+        # التاريخ اللي جه من تاريخ الملف على Drive (date_guessed) غالبًا يوم الرفع مش التصوير: مابيتحسبش
+        test_days = {items[i].date for i in test if not items[i].date_guessed}
         for i, it in enumerate(items):
-            if i not in test and it.source == "ours" and it.date in test_days and it.key not in result.dropped:
+            if (i not in test and it.source == "ours" and not it.date_guessed and it.date in test_days
+                    and it.key not in result.dropped):
                 result.dropped[it.key] = DROP_TEST_DAY
+        same_day = sum(1 for r in result.dropped.values() if r == DROP_TEST_DAY)
+        if same_day:
+            result.warnings.append(
+                f"{same_day} صورة من صورنا اتشالت من التدريب عشان متصوّرة في نفس يوم صورة اختبار "
+                f"({', '.join(sorted(test_days))}). صور الاختبار لازم تبقى من يوم تاني."
+            )
 
     # 4. تدريب ومراجعة
     remaining = [
@@ -332,8 +340,8 @@ def verify_split(items: list[Item], result: SplitResult) -> list[str]:
         if where.get(items[i].key) == TEST == where.get(items[j].key):
             problems.append(f"صورتين شبه بعض في الاختبار: {items[i].key} و{items[j].key}")
 
-    test_days = {it.date for it in items if where.get(it.key) == TEST}
+    test_days = {it.date for it in items if where.get(it.key) == TEST and not it.date_guessed}
     for it in items:
-        if it.source == "ours" and where.get(it.key) in (TRAIN, VAL) and it.date in test_days:
+        if it.source == "ours" and where.get(it.key) in (TRAIN, VAL) and not it.date_guessed and it.date in test_days:
             problems.append(f"صورة {it.key} متصوّرة في يوم اختبار ({it.date}) وهي في {where[it.key]}")
     return problems

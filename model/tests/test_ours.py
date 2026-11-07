@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import weakref
 from dataclasses import replace
 from pathlib import Path
 
@@ -83,11 +84,15 @@ def test_scan_drive_reads_class_from_folder_and_marks_test(tmp_path):
         ours.scan_drive(tmp_path / "مش موجود", IDS, OCFG)
 
 
-def test_group_number_is_stable_and_different_per_file(tmp_path):
-    a = ours.Media("صور/egp5_paper - 5/a.jpg", tmp_path / "a", False, "egp5_paper", False)
-    b = ours.Media("صور/egp5_paper - 5/b.jpg", tmp_path / "b", False, "egp5_paper", False)
-    assert a.group == ours.Media(a.rel, Path("/elsewhere"), False, None, True).group  # بالمسار جوه الفولدر بس
-    assert a.group != b.group and 0 <= a.group < 10**10
+def test_group_number_comes_from_the_file_content(tmp_path):
+    """نفس الملف = نفس الرقم حتى لو اتنقل أو الفولدر اتغير اسمه (عشان مايترفعش على Roboflow تاني)."""
+    a = touch(tmp_path / "صور/egp5_paper - 5/a.jpg", b"photo A")
+    moved = touch(tmp_path / "صور/egp5_paper - 5 جنيه/renamed.jpg", b"photo A")
+    b = touch(tmp_path / "صور/egp5_paper - 5/b.jpg", b"photo B")
+    assert ours.file_group(a) == ours.file_group(moved)
+    assert ours.file_group(a) != ours.file_group(b) and 0 <= ours.file_group(a) < 10**10
+    media, _ = ours.scan_drive(tmp_path, IDS, OCFG)
+    assert {m.rel: m.group for m in media}["صور/egp5_paper - 5/a.jpg"] == ours.file_group(a)
 
 
 # ---------- التاريخ والاسم ----------
@@ -104,24 +109,35 @@ def test_group_number_is_stable_and_different_per_file(tmp_path):
     ],
 )
 def test_capture_date_from_file_name(name, expected):
-    assert ours.capture_date(name, None, None) == expected
+    assert ours.capture_date(name, None, None) == (expected, True)
 
 
-def test_capture_date_prefers_exif_then_name_then_file_time():
-    assert ours.capture_date("IMG20261031.jpg", "2026:11:02 10:00:00", None) == "20261102"
-    assert ours.capture_date("IMG20261399.jpg", None, 1793000000) is not None  # تاريخ غلط في الاسم: تاريخ الملف
-    assert ours.capture_date("photo.jpg", None, None) is None
+def test_capture_date_prefers_inside_the_file_then_name_then_drive_time():
+    assert ours.capture_date("IMG20261031.jpg", "2026:11:02 10:00:00", None) == ("20261102", True)  # EXIF
+    assert ours.capture_date("IMG_1234.MOV", "2026-10-30T18:01:02.000000Z", 1793000000) == ("20261030", True)  # فيديو
+    # من غير تاريخ جوه الملف ولا في اسمه: تاريخ الملف على Drive، ومش متأكدين (غالبًا يوم الرفع)
+    day, sure = ours.capture_date("IMG_1234.MOV", None, 1793000000)
+    assert day is not None and sure is False
+    assert ours.capture_date("IMG20261399.jpg", None, 1793000000)[1] is False  # تاريخ غلط في الاسم
+    assert ours.capture_date("photo.jpg", None, None) == (None, False)
+
+
+def test_video_creation_date_without_ffprobe_is_none(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))  # مفيش ffprobe
+    assert ours.video_creation_date(touch(tmp_path / "v.mp4")) is None
 
 
 def test_out_name_is_read_back_by_prepare_data():
     cfg = load_config()
-    stem = ours.out_stem(1234567, "20261031", ours.phone_word("OPPO"), True, False, 7)
-    assert stem == "N0001234567_20261031_ph-oppo_test_007"
-    note, date, conditions, unknown, test = parse_ours_name(stem, cfg)
-    assert (note, date, conditions, unknown, test) == ("1234567", "20261031", [("phone", "oppo")], [], True)
+    stem = ours.out_stem(1234567, "20261031", True, True, False, 7)
+    assert stem == "N0001234567_20261031_test_007"
+    assert parse_ours_name(stem, cfg) == ("1234567", "20261031", [], [], True, False)
     # نفس الاسم بعد ما Roboflow يغيّره (حروف صغيرة + _jpg.rf.<hash>)
     assert parse_ours_name(stem.lower(), cfg)[4] is True
-    assert ours.phone_word("Samsung Electronics") == "samsungelectroni" and ours.phone_word(None) is None
+    guessed = ours.out_stem(1, "20261107", False, False, False, 125)  # فريم الثانية 12.5، والتاريخ مش مضمون
+    assert guessed == "N0000000001_20261107_dateguess_125"
+    assert parse_ours_name(guessed, cfg)[3:] == ([], False, True)
+    assert "ph-" not in ours.out_stem(1, "20261107", True, False, True, 1)  # مفيش اسم موبايل في الاسم
 
 
 # ---------- تظبيط الصور ----------
@@ -136,9 +152,9 @@ def test_normalize_rotates_by_exif_shrinks_and_saves_without_exif(tmp_path):
     exif[306] = "2026:10:31 21:45:23"
     exif.get_ifd(0x8825)[2] = (30.0, 2.0, 0.0)  # GPS: لازم مايطلعش في الصورة اللي بتترفع
     img.save(src, exif=exif)
-    out, exif_date, make = ours.normalize_image(src, 1280)
+    out, exif_date = ours.normalize_image(src, 1280)
     assert out.size == (640, 1280)  # اتلفّت (كانت 2000×1000) واتصغّرت لحد 1280
-    assert (exif_date, make) == ("2026:10:31 21:45:23", "OPPO")
+    assert exif_date == "2026:10:31 21:45:23"
     dst = tmp_path / "out" / "a.jpg"
     ours.save_jpeg(out, dst, 90)
     with Image.open(dst) as saved:
@@ -149,7 +165,7 @@ def test_heic_photos_are_read(tmp_path):
     pillow_heif = pytest.importorskip("pillow_heif")
     src = tmp_path / "IMG_1.HEIC"
     pillow_heif.from_pillow(Image.fromarray(textured(2, (400, 300)))).save(src)
-    out, _, _ = ours.normalize_image(src, 1280)
+    out, _ = ours.normalize_image(src, 1280)
     assert out.size == (400, 300) and out.mode == "RGB"
 
 
@@ -167,7 +183,29 @@ def test_select_frames_drops_blurry_and_repeated_frames():
 def test_select_frames_keeps_at_most_max_frames_spread_out():
     frames = [(i * 0.5, textured(100 + i, (160, 120))) for i in range(20)]
     kept = ours.select_frames(frames, min_sharpness=0, dup_distance=-1, max_frames=5)
-    assert [t for t, _ in kept] == [0.0, 2.5, 5.0, 7.0, 9.5]
+    times = [t for t, _ in kept]
+    assert len(times) == 5 and times[0] == 0.0 and times[-1] >= 8.0
+    gaps = np.diff(times)
+    assert gaps.min() >= 1.0  # متوزعين على الفيديو كله، مش ورا بعض
+
+
+def test_select_frames_never_holds_many_frames_in_memory():
+    """فيديو طويل: الفريمات اللي لسه في الذاكرة في نفس الوقت مابتزيدش عن 2 × max_frames (الذاكرة في Colab)."""
+    refs, peak = [], [0]
+
+    class Frame(np.ndarray):  # ndarray عادي، بس نقدر نعدّ اللي لسه عايش منه
+        pass
+
+    def frames():
+        for i in range(400):
+            f = textured(1000 + i, (64, 48)).view(Frame)
+            refs.append(weakref.ref(f))
+            peak[0] = max(peak[0], sum(r() is not None for r in refs))
+            yield i * 0.5, f
+
+    kept = ours.select_frames(frames(), min_sharpness=0, dup_distance=-1, max_frames=5)
+    assert len(kept) == 5 and peak[0] <= 2 * 5 + 2
+    assert kept[0][0] == 0.0 and kept[-1][0] > 150  # من أول الفيديو لآخره
 
 
 def test_video_frames_every_half_second(tmp_path):
@@ -179,6 +217,7 @@ def test_video_frames_every_half_second(tmp_path):
     writer.release()
     times = [round(t, 2) for t, rgb in ours.iter_video_frames(path, 0.5)]
     assert times == [0.0, 0.5, 1.0, 1.5, 2.0, 2.5]
+    assert [round(t, 2) for t, _ in ours.iter_video_frames(path, 0.5, max_seconds=1.0)] == [0.0, 0.5, 1.0]
     with pytest.raises(ValueError):
         list(ours.iter_video_frames(touch(tmp_path / "bad.mp4", b"not a video"), 0.5))
 
@@ -240,7 +279,7 @@ def test_test_mixed_not_egp_always_reviewed_and_coins_deferred():
 def test_write_yolo_is_read_by_prepare_data_as_ours(tmp_path):
     root = tmp_path / "ours_auto"
     img = Image.fromarray(textured(5, (320, 240)))
-    stem = ours.out_stem(42, "20261031", "oppo", False, False, 1)
+    stem = ours.out_stem(42, "20261031", True, False, False, 1)
     ours.write_yolo(root, stem, img, [Detection("egp20_polymer", 0.9, 0.5, 0.5, 0.4, 0.3)], IDS, 90)
     cfg = load_config()
     raws, problems = scan_source("ours", root, "ours", cfg)
@@ -270,7 +309,7 @@ def test_registry_remembers_uploads(tmp_path):
 
 def test_reviewed_download_drops_coins_and_lists_our_names(tmp_path):
     root = tmp_path / "rf"
-    for split, stem in [("train", "n0000000001_20261031_ph-oppo_001_jpg.rf.abc"),
+    for split, stem in [("train", "n0000000001_20261031_dateguess_001_jpg.rf.abc"),
                         ("valid", "N0000000002_20261031_coins_001_jpg.rf.def"),
                         ("test", "N0000000003_20261105_test_001_jpg.rf.ghi")]:
         touch(root / split / "images" / f"{stem}.jpg")
@@ -279,7 +318,7 @@ def test_reviewed_download_drops_coins_and_lists_our_names(tmp_path):
     assert ours.remove_tokens(root, ours.COINS_WORD, OCFG.image_extensions) == 1
     assert not (root / "valid" / "labels" / "N0000000002_20261031_coins_001_jpg.rf.def.txt").exists()
     assert ours.reviewed_stems(root, OCFG.image_extensions) == {
-        "n0000000001_20261031_ph-oppo_001", "n0000000003_20261105_test_001"}
+        "n0000000001_20261031_dateguess_001", "n0000000003_20261105_test_001"}
 
 
 def test_test_coverage_says_what_is_missing():

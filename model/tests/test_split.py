@@ -296,3 +296,24 @@ def test_verify_catches_a_test_folder_photo_in_training():
     problems = verify_split(items, result)
     assert any("مش من فولدر الاختبار" in p for p in problems)
     assert any("من فولدر الاختبار في train" in p for p in problems)
+
+
+def test_folder_mode_guessed_dates_do_not_drop_training_photos():
+    """التاريخ اللي جه من تاريخ الملف على Drive (غالبًا يوم الرفع) مابيتحسبش في «يوم اختبار»:
+    فيديو قديم اترفع في نفس يوم صور الاختبار مايتشالش من التدريب، وصورة اختبار من غير تاريخ ماتشيلش يومها."""
+    items = sorted(
+        [
+            replace(make_item("ours/t1", "ours", 1, note="101", date="20261105"), forced_test=True),
+            replace(make_item("ours/t2", "ours", 2, cls="b", note="102", date="20261107"), forced_test=True,
+                    date_guessed=True),
+            replace(make_item("ours/v1", "ours", 3, note="103", date="20261105"), date_guessed=True),
+            make_item("ours/n4", "ours", 4, cls="b", note="104", date="20261107"),
+            make_item("ours/n5", "ours", 5, note="105", date="20261105"),  # تاريخ مضمون في يوم اختبار
+        ],
+        key=lambda it: it.key,
+    )
+    result = make_split(items, FOLDER_CFG)
+    assert verify_split(items, result) == []
+    assert result.split["ours/v1"] in (TRAIN, VAL) and result.split["ours/n4"] in (TRAIN, VAL)
+    assert result.dropped == {"ours/n5": DROP_TEST_DAY}
+    assert any("1 صورة من صورنا اتشالت" in w for w in result.warnings)

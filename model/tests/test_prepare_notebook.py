@@ -135,3 +135,17 @@ def test_all_reports_go_to_drive():
     for name in ("sources.md", "data_report.md", "ours_summary.md"):
         assert f'{{SAVE}}/{name}' in CODE, name
     assert 'SAVE = "/content/drive/MyDrive/ain/T10b"' in CODE
+
+
+def test_reviewer_fixes_t10b():
+    """تاريخ مش مضمون مابيشيلش صور، والفيديو اللي مطلعش منه حاجة بيتقال، والمستني مراجعة بيتحفظ، والرفع الطويل ليه مهلة."""
+    convert = cell_with("ours.save_jpeg(")
+    assert "ours.video_creation_date(m.path)" in convert and "EMPTY_VIDEOS.append(m.rel)" in convert
+    assert "round(t * 10)" in convert  # رقم الفريم = الثانية × 10، مش ترتيبه
+    assert "phone" not in convert  # مفيش اسم موبايل في الاسم
+    assert 'f"{SAVE}/waiting_review.csv"' in cell_with("Pause 3")
+    assert "Mark Null" in source(CELLS[0]) and "امسحها من Drive" in source(CELLS[0])
+    assert "except subprocess.TimeoutExpired:" in cell_with("def run(")
+    assert "timeout=3 * 3600" in cell_with('"datasets", "create"')
+    summary = cell_with("ours.test_coverage(")
+    assert '"test_day"' in summary and "EMPTY_VIDEOS" in summary

@@ -113,6 +113,7 @@ class Item:
     date: str | None = None  # يوم التصوير YYYYMMDD (صورنا بس)
     conditions: list[tuple[str, str]] = field(default_factory=list)  # (نوع الظرف، الكلمة)
     forced_test: bool = False  # T10b: من فولدر الاختبار على Drive (الكلمة test في الاسم)
+    date_guessed: bool = False  # T10b: التاريخ من تاريخ الملف على Drive (dateguess)، فمش بيتحسب في «يوم اختبار»
 
     @property
     def class_ids(self) -> set[str]:
@@ -126,10 +127,12 @@ def origin_stem(stem: str) -> str | None:
 
 
 TEST_WORD = "test"  # T10b: الصورة من فولدر الاختبار على Drive
+DATEGUESS_WORD = "dateguess"  # T10b: التاريخ مش مضمون (من تاريخ الملف على Drive)
 
 
 def parse_ours_name(stem: str, cfg: DataConfig):
-    """بيرجّع (رقم الورقة، التاريخ، الظروف، الكلمات اللي مش معروفة، اختبار؟)، أو None لو الاسم مش بالشكل."""
+    """بيرجّع (رقم الورقة، التاريخ، الظروف، الكلمات اللي مش معروفة، اختبار؟، التاريخ مش مضمون؟)،
+    أو None لو الاسم مش بالشكل."""
     m = _OURS_STEM.match(stem)
     if not m:
         return None
@@ -137,19 +140,21 @@ def parse_ours_name(stem: str, cfg: DataConfig):
         datetime.strptime(m.group("date"), "%Y%m%d")
     except ValueError:
         return None
-    conditions, unknown, test = [], [], False
+    conditions, unknown, test, guessed = [], [], False, False
     for word in (m.group("rest") or "").lower().split("_"):
         if not word or word.isdigit():
             continue
         if word == TEST_WORD:
             test = True
+        elif word == DATEGUESS_WORD:
+            guessed = True
         elif word.startswith("ph-") and len(word) > 3:
             conditions.append(("phone", word[3:]))
         elif word in cfg.condition_words:
             conditions.append((cfg.condition_words[word][0], word))
         else:
             unknown.append(word)
-    return str(int(m.group("note"))), m.group("date"), conditions, unknown, test
+    return str(int(m.group("note"))), m.group("date"), conditions, unknown, test, guessed
 
 
 def _read_names(path: Path) -> list[str] | None:
@@ -405,7 +410,7 @@ def to_items(raws: list[RawImage], table: ClassTable, cfg: DataConfig) -> tuple[
             if parsed is None:
                 problems.append(Problem(OURS_NAME, raw.key))
             else:
-                item.note_id, item.date, item.conditions, unknown, item.forced_test = parsed
+                item.note_id, item.date, item.conditions, unknown, item.forced_test, item.date_guessed = parsed
                 for word in unknown:
                     problems.append(Problem(OURS_WORD, raw.key, word))
         items.append(item)

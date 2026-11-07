@@ -12,8 +12,10 @@
 3. decide: موديلنا بيرسم المربع، والفئة من اسم الفولدر. اللي مش واضح بيروح Roboflow للمراجعة.
 4. write_yolo / voc_xml: الصور الواضحة بتتكتب YOLO على طول، واللي محتاجة مراجعة بتترفع لـ Roboflow بمربعاتها.
 
-اسم كل صورة طالعة: N<رقم المجموعة>_<YYYYMMDD>[_ph-<الموبايل>][_test][_coins]_<رقم>.jpg، وده الشكل اللي
-prepare_data.py بيفهمه لصورنا (رقم المجموعة = رقم الورقة: كل صور الفيديو الواحد مجموعة واحدة فبتروح قسم واحد).
+اسم كل صورة طالعة: N<رقم الملف>_<YYYYMMDD>[_dateguess][_test][_coins]_<رقم>.jpg، وده الشكل اللي
+prepare_data.py بيفهمه لصورنا (رقم الملف = رقم الورقة: كل صور الفيديو الواحد مجموعة واحدة فبتروح قسم واحد).
+رقم الملف من محتواه (مش اسمه ولا مكانه)، والرقم الأخير للفيديو هو الثانية × 10، فالاسم مابيتغيرش لو الفولدر
+اتغير اسمه أو إعدادات الفيديو اتغيرت. مفيش اسم ولا نوع موبايل في الاسم.
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ except ImportError:  # pragma: no cover - بيعتمد على اللي متسط�
 
 MIXED, COINS, TEST = "mixed", "coins", "test"
 TEST_WORD, COINS_WORD = "test", "coins"
+DATEGUESS_WORD = "dateguess"  # التاريخ من تاريخ الملف على Drive (غالبًا يوم الرفع، مش يوم التصوير)
 
 AUTO, REVIEW, DEFERRED = "auto", "review", "deferred"
 # أسباب المراجعة (بتتكتب tag على Roboflow وفي الجدول)
@@ -78,6 +81,7 @@ class OursConfig:
     min_sharpness: float
     frame_dup_distance: int
     max_frames_per_video: int
+    max_video_seconds: float
     min_conf: float
     accept_conf: float
     review_always: tuple[str, ...]
@@ -99,6 +103,7 @@ def load_ours_config(path: Path = DEFAULT_CONFIG) -> OursConfig:
             min_sharpness=float(data["video"]["min_sharpness"]),
             frame_dup_distance=int(data["video"]["dup_distance"]),
             max_frames_per_video=int(data["video"]["max_frames"]),
+            max_video_seconds=float(data["video"]["max_seconds"]),
             min_conf=float(data["prelabel"]["min_conf"]),
             accept_conf=float(data["prelabel"]["accept_conf"]),
             review_always=tuple(data["review_always"]),
@@ -129,18 +134,26 @@ def folder_kind(name: str, class_ids: list[str]) -> str | None:
     return None
 
 
+_GROUP_BYTES = 2 * 1024 * 1024
+
+
+def file_group(path: Path) -> int:
+    """رقم ثابت لكل ملف من محتواه (أول 2 ميجا + الحجم): نفس الملف = نفس الرقم حتى لو اتنقل أو اتغير اسمه،
+    عشان الاسم مايتغيرش وRoboflow مايتكررش."""
+    h = hashlib.sha1(str(Path(path).stat().st_size).encode())
+    with open(path, "rb") as f:
+        h.update(f.read(_GROUP_BYTES))
+    return int(h.hexdigest()[:12], 16) % 10**10
+
+
 @dataclass
 class Media:
-    rel: str  # المسار جوه فولدر «تصوير الفلوس» (بيتستخدم في رقم المجموعة)
+    rel: str  # المسار جوه فولدر «تصوير الفلوس» (للرسايل بس)
     path: Path
     is_video: bool
     folder: str | None  # فئة من classes.yaml، أو mixed أو coins، أو None (اختبار من غير فولدر فئة)
     test: bool
-
-    @property
-    def group(self) -> int:
-        """رقم ثابت لكل ملف (نفس الملف = نفس الرقم في كل تشغيل)، عشان الاسم مايتغيرش وRoboflow مايتكررش."""
-        return int(hashlib.sha1(self.rel.encode("utf-8")).hexdigest()[:12], 16) % 10**10
+    group: int = 0  # file_group: من محتوى الملف
 
 
 def scan_drive(root: Path, class_ids: list[str], cfg: OursConfig) -> tuple[list[Media], list[tuple[str, str]]]:
@@ -166,55 +179,64 @@ def scan_drive(root: Path, class_ids: list[str], cfg: OursConfig) -> tuple[list[
         if folder is None and not test:
             skipped.append((rel, "مش جوه فولدر فئة معروف (اسم الفولدر لازم يبدأ باسم الفئة في classes.yaml)"))
             continue
-        media.append(Media(rel, path, ext in cfg.video_extensions, folder, test))
+        media.append(Media(rel, path, ext in cfg.video_extensions, folder, test, file_group(path)))
     return media, skipped
 
 
 # ---------- 2. تظبيط الصور والفيديو ----------
 
 
-def _exif_info(img: Image.Image) -> tuple[str | None, str | None]:
-    """(تاريخ التصوير 'YYYY:MM:DD ...'، الشركة اللي عاملة الموبايل) من الـ EXIF، لو موجودين."""
+def _exif_date(img: Image.Image) -> str | None:
+    """تاريخ التصوير 'YYYY:MM:DD ...' من الـ EXIF، لو موجود."""
     try:
         exif = img.getexif()
     except Exception:  # EXIF بايظ: نكمّل من غيره
-        return None, None
-    date = exif.get_ifd(0x8769).get(36867) or exif.get(306)  # DateTimeOriginal ثم DateTime
-    make = exif.get(271)
-    return (str(date) if date else None), (str(make) if make else None)
-
-
-def capture_date(file_name: str, exif_date: str | None, mtime: float | None) -> str | None:
-    """يوم التصوير YYYYMMDD: من الـ EXIF، وإلا من اسم الملف (IMG20261031..، 20261031_..، WIN_20261031..)،
-    وإلا من تاريخ الملف. None لو مفيش أي حاجة."""
-    candidates = []
-    if exif_date and (m := _EXIF_DATE.match(exif_date)):
-        candidates.append("".join(m.groups()))
-    if m := _DATE_IN_NAME.search(file_name):
-        candidates.append("".join(m.groups()))
-    if mtime:
-        candidates.append(datetime.fromtimestamp(mtime).strftime("%Y%m%d"))
-    for c in candidates:
-        try:
-            datetime.strptime(c, "%Y%m%d")
-            return c
-        except ValueError:
-            continue
-    return None
-
-
-def phone_word(make: str | None) -> str | None:
-    """'OPPO' -> 'oppo'، 'samsung' -> 'samsung' (بيتكتب ph-oppo في الاسم عشان التقرير يفصل حسب الموبايل)."""
-    if not make:
         return None
-    word = re.sub(r"[^a-z0-9]+", "", make.lower())[:16]
-    return word or None
+    date = exif.get_ifd(0x8769).get(36867) or exif.get(306)  # DateTimeOriginal ثم DateTime
+    return str(date) if date else None
 
 
-def out_stem(group: int, date: str, phone: str | None, test: bool, coins: bool, index: int) -> str:
+def _valid(day: str) -> bool:
+    try:
+        datetime.strptime(day, "%Y%m%d")
+        return True
+    except ValueError:
+        return False
+
+
+def capture_date(file_name: str, inside_date: str | None, mtime: float | None) -> tuple[str | None, bool]:
+    """(يوم التصوير YYYYMMDD، متأكدين؟). من جوه الملف (EXIF الصورة أو creation_time الفيديو، 'YYYY:MM:DD' أو
+    'YYYY-MM-DD')، وإلا من اسم الملف (IMG20261031..، 20261031_..، WIN_20261031..): متأكدين.
+    وإلا من تاريخ الملف على Drive: مش متأكدين (غالبًا يوم الرفع)، فمابيتحسبش في «يوم اختبار»."""
+    if inside_date and (m := _EXIF_DATE.match(inside_date.replace("-", ":"))) and _valid("".join(m.groups())):
+        return "".join(m.groups()), True
+    if (m := _DATE_IN_NAME.search(file_name)) and _valid("".join(m.groups())):
+        return "".join(m.groups()), True
+    if mtime:
+        return datetime.fromtimestamp(mtime).strftime("%Y%m%d"), False
+    return None, False
+
+
+def video_creation_date(path: Path) -> str | None:
+    """creation_time من جوه الفيديو (ffprobe، موجود في Colab). None لو مش موجود أو ffprobe مش متسطّب."""
+    import json
+    import subprocess
+
+    try:
+        done = subprocess.run(["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", str(path)],
+                              capture_output=True, text=True, timeout=60)
+        tags = json.loads(done.stdout or "{}").get("format", {}).get("tags", {})
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    value = tags.get("creation_time") or tags.get("com.apple.quicktime.creationdate")
+    return str(value) if value else None
+
+
+def out_stem(group: int, date: str, date_sure: bool, test: bool, coins: bool, index: int) -> str:
+    """index: 1 للصورة، والثانية × 10 لصورة من فيديو (عشان الاسم مايتغيرش لو إعدادات الفيديو اتغيرت)."""
     parts = [f"N{group:010d}", date]
-    if phone:
-        parts.append(f"ph-{phone}")
+    if not date_sure:
+        parts.append(DATEGUESS_WORD)
     if test:
         parts.append(TEST_WORD)
     if coins:
@@ -230,12 +252,12 @@ def shrink(img: Image.Image, max_side: int) -> Image.Image:
     return img
 
 
-def normalize_image(path: Path, max_side: int) -> tuple[Image.Image, str | None, str | None]:
-    """الصورة بالاتجاه الصح (حسب الـ EXIF) ومصغّرة، و(تاريخ التصوير، الموبايل) من الـ EXIF قبل ما يتشال."""
+def normalize_image(path: Path, max_side: int) -> tuple[Image.Image, str | None]:
+    """الصورة بالاتجاه الصح (حسب الـ EXIF) ومصغّرة، وتاريخ التصوير من الـ EXIF قبل ما يتشال."""
     with Image.open(path) as raw:
-        exif_date, make = _exif_info(raw)
+        exif_date = _exif_date(raw)
         img = shrink(ImageOps.exif_transpose(raw), max_side)
-    return img, exif_date, make
+    return img, exif_date
 
 
 def save_jpeg(img: Image.Image, path: Path, quality: int) -> None:
@@ -260,9 +282,10 @@ def _gray(rgb: np.ndarray, side: int) -> np.ndarray:
 
 
 def select_frames(frames, min_sharpness: float, dup_distance: int, max_frames: int) -> list[tuple[float, np.ndarray]]:
-    """frames: [(الثانية، صورة RGB)] بالترتيب. بيشيل المهزوز (sharpness أقل من الحد) واللي شبه آخر صورة اتاخدت،
-    ولو فضل أكتر من max_frames بياخد منهم على مسافات متساوية."""
-    kept, last_hash = [], None
+    """frames: [(الثانية، صورة RGB)] بالترتيب. بيشيل المهزوز (sharpness أقل من الحد) واللي شبه الصورة اللي قبلها،
+    ولو فضل أكتر من max_frames بياخد منهم على مسافات متساوية. عشان الذاكرة (فيديو طويل): لما المتشال يوصل
+    2 × max_frames بنسيب واحدة وواحدة، ونكمّل ناخد واحدة كل 2 (وبعدين كل 4 ...)."""
+    kept, last_hash, stride, accepted = [], None, 1, 0
     for t, rgb in frames:
         gray = _gray(rgb, 320)
         if sharpness(gray) < min_sharpness:
@@ -270,16 +293,21 @@ def select_frames(frames, min_sharpness: float, dup_distance: int, max_frames: i
         h = hash_variants(np.asarray(Image.fromarray(gray).resize((THUMB, THUMB), Image.BILINEAR)))[0]
         if last_hash is not None and int(popcount(np.array([h ^ last_hash], dtype=np.uint64))[0]) <= dup_distance:
             continue
-        kept.append((t, rgb))
         last_hash = h
+        accepted += 1
+        if (accepted - 1) % stride:
+            continue
+        kept.append((t, rgb))
+        if len(kept) >= 2 * max_frames:
+            kept, stride = kept[::2], stride * 2
     if len(kept) > max_frames:
         idx = np.linspace(0, len(kept) - 1, max_frames).round().astype(int)
         kept = [kept[i] for i in sorted(set(idx.tolist()))]
     return kept
 
 
-def iter_video_frames(path: Path, every_s: float):
-    """(الثانية، صورة RGB) كل every_s ثانية. OpenCV بيلف الفيديو حسب الـ metadata لوحده."""
+def iter_video_frames(path: Path, every_s: float, max_seconds: float | None = None):
+    """(الثانية، صورة RGB) كل every_s ثانية، لحد max_seconds. OpenCV بيلف الفيديو حسب الـ metadata لوحده."""
     import cv2  # موجود في Colab؛ مش محتاجينه غير هنا
 
     cap = cv2.VideoCapture(str(path))
@@ -290,6 +318,8 @@ def iter_video_frames(path: Path, every_s: float):
         step = max(1, round(fps * every_s))
         n = 0
         while True:
+            if max_seconds is not None and n / fps > max_seconds:
+                break
             ok = cap.grab()
             if not ok:
                 break
