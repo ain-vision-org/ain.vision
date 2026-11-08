@@ -70,7 +70,7 @@ def test_results_go_to_drive_not_lost_on_disconnect():
 
 def test_steps_in_order():
     code = "\n".join(code_cells())
-    steps = ["get_secret(name)", "drive.mount", "git", '"kaggle", "datasets", "download"', "unpack_inner_zips(DATA_DIR)",
+    steps = ["get_secret(name)", "drive.mount", "git", "train_utils.download_prepared(", "unpack_inner_zips(DATA_DIR)",
              "names != load_classes().ids", "ev.train_box_counts(", ".train(", 'format="litert"', "ev.match_image",
              "ev.evaluate", "get_ipynb"]
     positions = [code.index(s) for s in steps]
@@ -108,8 +108,12 @@ def test_t10c_data_comes_from_kaggle_not_from_sources():
     code = "\n".join(code_cells())
     for gone in ("STRONG_SOURCES", "EXTRA_SOURCES", "prepare_data.py", "Roboflow", "roboflow"):
         assert gone not in code, gone
-    data_cell = next(c for c in code_cells() if '"kaggle", "datasets", "download"' in c)
-    assert '"-d", KAGGLE_DATASET' in data_cell and "train_utils.unpack_inner_zips(DATA_DIR)" in data_cell
+    data_cell = next(c for c in code_cells() if "train_utils.download_prepared(" in c)
+    # T10c: من غير رقم نسخة Kaggle رجّع 404، فالنسخة صريحة وkagglehub احتياطي (train_utils، متختبر لوحده)
+    assert "train_utils.download_prepared(KAGGLE_DATASET, DATA_DIR, kaggle_cli, hub_download)" in data_cell
+    assert "kagglehub.dataset_download(sys.argv[1])" in data_cell and "train_utils.unpack_inner_zips(DATA_DIR)" in data_cell
+    assert '"DISABLE_COLAB_CACHE": "true"' in data_cell and "timeout=3600" in data_cell  # مايعلّقش من غير مهلة
+    assert "kagglehub" in next(c for c in code_cells() if "!pip install" in c)
     assert "if names != load_classes().ids:" in data_cell  # التطبيق معتمد على الترتيب
     assert 'data["path"] = str(DATA_DIR)' in data_cell
     assert "SOURCES = ev.sources_from_manifest(" in code and 'f"{SAVE}/data_{name}"' in code
@@ -161,7 +165,7 @@ def test_runs_on_kaggle_too():
 
 def test_t10c_same_data_version_when_continuing():
     """التكملة أو TRAINED_RUN على نسخة داتا تانية بتوقف (train_utils.check_same_data، متختبر لوحده)، والبصمة في التقرير."""
-    data_cell = next(c for c in code_cells() if '"kaggle", "datasets", "download"' in c)
+    data_cell = next(c for c in code_cells() if "train_utils.download_prepared(" in c)
     assert "old_runs = [Path(TRAINED_RUN).parent] if TRAINED_RUN else ([Path(SAVE)] if RESUME_FROM else [])" in data_cell
     assert 'train_utils.check_same_data(DATA_DIR / "manifest.csv", old_runs)' in data_cell
     assert 'shutil.copy(DATA_DIR / "manifest.csv", f"{SAVE}/data_manifest.csv")' in data_cell
