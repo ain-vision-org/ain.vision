@@ -160,6 +160,10 @@ class DataConfig:
     condition_kinds: dict[str, str]
     # T10b: الاختبار من صور فولدر الاختبار بس (الكلمة test في اسم الصورة)، مش اختيار عشوائي
     test_from_folder: bool = False
+    # T10b: جدول تجربة حدود الشبه في التقرير (فاضي = مفيش جدول)
+    sweep_image: tuple[int, ...] = ()
+    sweep_note: tuple[int, ...] = ()
+    target_val_boxes: int = 0
 
 
 def load_config(path: Path = DEFAULT_CONFIG) -> DataConfig:
@@ -192,6 +196,9 @@ def load_config(path: Path = DEFAULT_CONFIG) -> DataConfig:
             condition_words=words,
             condition_kinds=kinds,
             test_from_folder=bool(data["split"].get("test_from_folder", False)),
+            sweep_image=tuple(int(x) for x in data["dedup"].get("sweep_image") or ()),
+            sweep_note=tuple(int(x) for x in data["dedup"].get("sweep_note") or ()),
+            target_val_boxes=int(data["targets"].get("val_boxes", 0)),
         )
     except (KeyError, TypeError) as exc:
         raise ConfigError(f"{path}: إعداد ناقص {exc}") from exc

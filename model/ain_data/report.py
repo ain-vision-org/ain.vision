@@ -93,6 +93,8 @@ def build_report(
         notes = []
         if tr < cfg.target_train_boxes:
             notes.append(f"⚠ تدريب أقل من {cfg.target_train_boxes}")
+        if cfg.target_val_boxes and va < cfg.target_val_boxes:
+            notes.append(f"⚠ مراجعة أقل من {cfg.target_val_boxes}")
         if te == 0:
             notes.append("⚠ مفيش صور اختبار")
         elif te < cfg.target_test_boxes:
@@ -128,6 +130,30 @@ def build_report(
         f"- أزواج صور شبه بعض اتلقت: {len(result.pairs)}، "
         f"منهم {result.note_pairs} اتمسكوا ببصمة الورقة من جوه المربع بس (نفس الورقة على خلفية تانية)."
     )
+    out.append("")
+    out.append("## المراجعة لكل فئة ومصدر (عدد المربعات)")
+    out.append("")
+    out.append("المراجعة بتتاخد من صور مش شبه أي صورة في التدريب، فممكن تبقى قليلة من مصدر أو فئة.")
+    out.append("")
+    val_rows = [[f"{c.ar} (`{c.id}`)"] + [sum(1 for it in kept if split_of[it.key] == VAL and it.source == src
+                                              for b in it.boxes if b.class_id == c.id) for src in used_sources]
+                for c in table.classes]
+    out += _table(["الفئة", *(source_ar(s) for s in used_sources)], val_rows)
+    out.append("")
+    if result.sweep:
+        out.append("## تجربة حدود الشبه (T10b)")
+        out.append("")
+        out.append(
+            f"الحد الحالي: الصورة كلها {cfg.hash_max_distance}، والورقة {cfg.note_hash_max_distance} (`dedup:` في "
+            "`data_config.yaml`). أكبر مجموعة بتروح قسم واحد (تدريب أو مراجعة)، فلو كبيرة أوي المراجعة بتبقى من "
+            "الصور «الغريبة» بس. «نسخ هتتشال» = صور جاهزة شبه صورة في مصدر أقوى مباشرةً."
+        )
+        out.append("")
+        sweep_rows = [[r["image"], r["note"], r["groups"], f"{r['biggest']} ({r['biggest_pct']}%)", r["copies"]]
+                      + ["← الحالي" if (r["image"], r["note"]) == (cfg.hash_max_distance, cfg.note_hash_max_distance) else ""]
+                      for r in result.sweep]
+        out += _table(["حد الصورة", "حد الورقة", "مجموعات", "أكبر مجموعة", "نسخ هتتشال", ""], sweep_rows)
+        out.append("")
     test_notes = sorted({it.note_id for it in kept if split_of[it.key] == TEST}, key=int)
     test_days = sorted({it.date for it in kept if split_of[it.key] == TEST})
     out.append(f"- ورق الاختبار: {', '.join('N' + n for n in test_notes) or '—'}؛ أيام الاختبار: {', '.join(test_days) or '—'}.")
