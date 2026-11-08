@@ -21,7 +21,7 @@
   > «New Egyptian Currency» (version 2) من gp على Roboflow Universe (https://universe.roboflow.com/gp-nqw9c/new-egyptian-currency-mw2gd)، رخصة CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). اتعدّلت: توحيد أسامي الفئات وإعادة التقسيم.
 
 ## مستويين للمصادر (T10)
-قايمة المصادر في خلية الإعدادات في `train_colab.ipynb`: `STRONG_SOURCES` (egycurrency، roboflow، banha: بتدخل دايمًا) و`EXTRA_SOURCES` (Kaggle: لو `USE_EXTRA = True`).
+قايمة المصادر في خلية الإعدادات في `prepare_colab.ipynb` (من T10c؛ `train_colab.ipynb` بياخد الداتا جاهزة من Kaggle): `STRONG_SOURCES` (egycurrency، roboflow، banha: بتدخل دايمًا) و`EXTRA_SOURCES` (Kaggle: لو `USE_EXTRA = True`).
 لو نفس الصورة (أو شبهها خالص) في مصدرين، نسخة المصدر الأقوى بس هي اللي بتفضل: الترتيب في القايمة القوية، وبعدها الإضافية.
 نص الذكر لـ banha:
 > «egyptian-currency» من banha-university-dxs4z على Roboflow Universe، رخصة CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). اتعدّلت: توحيد أسامي الفئات وإعادة التقسيم.

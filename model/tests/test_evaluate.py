@@ -252,3 +252,80 @@ def test_real_config_has_evaluate_settings():
     assert 0 < s["threshold_step"] < 0.5
     assert 0.5 < s["temporary_high"] < 1
     assert 0 <= s["clean_hash_max_distance"] < 64
+
+
+# ---------- T10c: صورنا لوحدها، والفئات من غير داتا، والاختبار ----------
+
+
+def write_manifest(path, files):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["split", "dropped", "file", "source"])
+        w.writerows([["val", "", name, source] for name, source in files.items()])
+        w.writerow(["", "cross_copy", "", "banha"])  # صورة اتشالت: مالهاش اسم في الداتا
+
+
+def test_sources_from_manifest_and_groups(tmp_path):
+    manifest = tmp_path / "manifest.csv"
+    write_manifest(manifest, {"ours1_ab12cd34_N1_20261031_001.jpg": "ours", "m2riam_new_aa_x.jpg": "m2riam_new"})
+    sources = ev.sources_from_manifest(manifest)
+    assert sources == {"ours1_ab12cd34_N1_20261031_001.jpg": "ours", "m2riam_new_aa_x.jpg": "m2riam_new"}
+    assert ev.source_group("/d/images/val/ours1_ab12cd34_N1_20261031_001.jpg", sources) == ev.OURS_GROUP
+    assert ev.source_group("/d/images/val/m2riam_new_aa_x.jpg", sources) == ev.READY_GROUP
+    assert ev.source_group("/d/images/val/unknown.jpg", sources) is None
+
+
+def test_by_source_section_uses_the_same_thresholds():
+    rows = [row("egp50_paper", "egp50_paper", 0.95, "ours_a.jpg"), row("egp50_paper", "egp20_paper", 0.85, "ours_b.jpg"),
+            row("egp5_paper", "egp5_paper", 0.99, "gp_c.jpg")]
+    sources = {"ours_a.jpg": "ours", "ours_b.jpg": "ours", "gp_c.jpg": "roboflow"}
+    clean, everything = ev.evaluate_both(rows, SETTINGS)
+    lines = "\n".join(ev.by_source_section(rows, sources, SETTINGS, clean or everything))
+    assert "## صورنا لوحدها والداتا الجاهزة لوحدها (T10c)" in lines
+    assert "| الصور / الورق | 2 / 2 | 1 / 1 |" in lines
+    assert "| رقم غلط وهو واثق (عند المؤقت 0.90) | 0 (0.0%) | 0 (0.0%) |" in lines
+    assert "| «مش متأكد» من غير نت (عند المؤقت 0.90) | 1 (50.0%) | 0 (0.0%) |" in lines  # الغلطة تحت الحد
+    assert "| الدقة (أول توقّع، من غير حد) | 50.0% | 100.0% |" in lines
+    assert ev.by_source_section(rows, {}, SETTINGS, clean or everything) == []
+
+
+def test_no_data_section_names_empty_classes(tmp_path):
+    labels = tmp_path / "labels" / "train"
+    labels.mkdir(parents=True)
+    (labels / "a.txt").write_text("0 0.5 0.5 0.2 0.2\n1 0.5 0.5 0.2 0.2\n\n", encoding="utf-8")
+    counts = ev.train_box_counts(labels, ["egp5_paper", "egp10_paper", "not_egp"])
+    assert counts == {"egp5_paper": 1, "egp10_paper": 1, "not_egp": 0}
+    text = "\n".join(ev.no_data_section(counts))
+    assert "`not_egp`: 0 مربع تدريب" in text and "ماتعلّمهاش" in text and "بنفس الترتيب" in text
+    assert ev.no_data_section({"egp5_paper": 3}) == []
+
+
+def test_test_section_missing_and_present():
+    missing = "\n".join(ev.test_section([], SETTINGS, 10))
+    assert "الاختبار ناقص" in missing and "0.90 مؤقت" in missing
+    rows = [row("egp50_paper", "egp50_paper", 0.95, f"t{i}.jpg") for i in range(3)]
+    present = "\n".join(ev.test_section(rows, SETTINGS, 10))
+    assert "الحد العالي المقترح من الاختبار" in present and "3 صورة بس (أقل من 10)" in present
+    assert "الاختبار ناقص" in present  # أقل من 10 صور
+    assert "أقل من 10" not in "\n".join(ev.test_section(rows, SETTINGS, 3))
+
+
+def test_report_intro_and_extra_sections(tmp_path):
+    rows = [row("egp50_paper", "egp50_paper", 0.95)]
+    clean, everything = ev.evaluate_both(rows, SETTINGS)
+    text = ev.write_report(clean, everything, SETTINGS, tmp_path / "m.md", intro=["# T10c", ""], extra=["## زيادة", ""])
+    assert text.startswith("# T10c") and "الجزء الأول" not in text and "## زيادة" in text
+    assert text.index("## زيادة") > text.index("## الملخص")
+
+
+def test_cli_with_manifest(tmp_path):
+    pred = tmp_path / "predictions.csv"
+    with open(pred, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["image", "true_class", "pred_class", "confidence", "clean"])
+        w.writerows([["/d/ours_a.jpg", "egp50_paper", "egp50_paper", 0.97, 1]])
+    manifest = tmp_path / "manifest.csv"
+    write_manifest(manifest, {"ours_a.jpg": "ours"})
+    out = tmp_path / "metrics.md"
+    assert ev.main(["--predictions", str(pred), "--manifest", str(manifest), "--out", str(out)]) == 0
+    assert "صورنا لوحدها" in out.read_text(encoding="utf-8")

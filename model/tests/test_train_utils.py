@@ -23,3 +23,22 @@ def test_resume_epochs_counts_from_the_start_of_training():
 def test_resume_epochs_after_two_disconnects():
     times = [600.0 * (i + 1) for i in range(6)] + [600.0 * (i + 1) for i in range(6)]  # جلستين، كل واحدة ساعة
     assert tu.resume_epochs(times, 3.5) == 12 + 9  # فاضل ساعة ونص، والـ epoch بـ 10 دقايق = 9
+
+
+def _zip(path, files):
+    import zipfile
+    with zipfile.ZipFile(path, "w") as z:
+        for name, text in files.items():
+            z.writestr(name, text)
+
+
+def test_unpack_inner_zips_both_layouts(tmp_path):
+    """Kaggle بيرجّع images.zip وlabels.zip: جوه الـ zip ممكن الملفات على طول، أو جوه فولدر بنفس الاسم."""
+    _zip(tmp_path / "images.zip", {"train/a.jpg": "x", "val/b.jpg": "y"})
+    _zip(tmp_path / "labels.zip", {"labels/train/a.txt": "0 0.5 0.5 0.1 0.1\n"})
+    (tmp_path / "data.yaml").write_text("names: [a]\n")
+    assert tu.unpack_inner_zips(tmp_path) == ["images", "labels"]
+    assert (tmp_path / "images" / "train" / "a.jpg").read_text() == "x"
+    assert (tmp_path / "labels" / "train" / "a.txt").is_file()
+    assert not list(tmp_path.glob("*.zip")) and not list(tmp_path.glob(".*_tmp"))
+    assert tu.unpack_inner_zips(tmp_path) == []  # تاني مرة: مفيش حاجة

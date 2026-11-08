@@ -31,3 +31,28 @@ def resume_epochs(times: list[float], max_hours: float) -> int:
     used = seconds_used(times)
     left = max(0.0, max_hours * 3600 - used)
     return done + max(1, math.floor(left / (used / done)))
+
+
+def unpack_inner_zips(root) -> list[str]:
+    """T10c: Kaggle بيرجّع الفولدرات اللي اترفعت بـ --dir-mode zip كملفات zip جوه الداتا (images.zip، labels.zip).
+    بيفكّ كل واحد في فولدر بنفس الاسم ويمسح الـ zip. لو الـ zip جواه فولدر بنفس الاسم (images/images/...)
+    بيطلّعه خطوة لفوق. بيرجّع أسامي اللي اتفكّوا."""
+    import shutil
+    import zipfile
+    from pathlib import Path
+
+    root = Path(root)
+    done = []
+    for archive in sorted(root.glob("*.zip")):
+        target = root / archive.stem
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(target)
+        archive.unlink()
+        nested = target / archive.stem
+        if nested.is_dir() and len(list(target.iterdir())) == 1:
+            tmp = root / f".{archive.stem}_tmp"
+            nested.rename(tmp)
+            target.rmdir()
+            tmp.rename(target)
+        done.append(archive.stem)
+    return done
