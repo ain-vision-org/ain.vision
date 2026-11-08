@@ -33,31 +33,6 @@ def resume_epochs(times: list[float], max_hours: float) -> int:
     return done + max(1, math.floor(left / (used / done)))
 
 
-def unpack_inner_zips(root) -> list[str]:
-    """T10c: Kaggle بيرجّع الفولدرات اللي اترفعت بـ --dir-mode zip كملفات zip جوه الداتا (images.zip، labels.zip).
-    بيفكّ كل واحد في فولدر بنفس الاسم ويمسح الـ zip. لو الـ zip جواه فولدر بنفس الاسم (images/images/...)
-    بيطلّعه خطوة لفوق. بيرجّع أسامي اللي اتفكّوا."""
-    import shutil
-    import zipfile
-    from pathlib import Path
-
-    root = Path(root)
-    done = []
-    for archive in sorted(root.glob("*.zip")):
-        target = root / archive.stem
-        with zipfile.ZipFile(archive) as z:
-            z.extractall(target)
-        archive.unlink()
-        nested = target / archive.stem
-        if nested.is_dir() and len(list(target.iterdir())) == 1:
-            tmp = root / f".{archive.stem}_tmp"
-            nested.rename(tmp)
-            target.rmdir()
-            tmp.rename(target)
-        done.append(archive.stem)
-    return done
-
-
 def data_fingerprint(manifest) -> str:
     """بصمة قصيرة لنسخة الداتا (من manifest.csv: كل صورة في أنهي قسم). نفس البصمة = نفس التقسيم بالظبط."""
     import hashlib
@@ -86,10 +61,6 @@ def check_same_data(downloaded_manifest, run_folders) -> str:
     return new
 
 
-REQUIRED_FILES = ("images.zip", "labels.zip", "data.yaml", "manifest.csv")  # من prepare_colab.ipynb (--dir-mode zip)
-OPTIONAL_FILES = ("report.md", "sources.md", "ours_summary.md")
-
-
 def parse_version(text: str) -> int | None:
     """رقم النسخة من ناتج `kaggle datasets status X --format json(status,current_version_number)`.
     أقل من 1 = مش معروف (kagglesdk بيرجّع 0 لو الرقم مش موجود)."""
@@ -107,56 +78,54 @@ def parse_status(text: str) -> str | None:
     return m.group(1) if m else None
 
 
-def download_prepared(dataset: str, dest, run_cli, hub_download) -> tuple[str, int | None]:
-    """T10c: تنزيل ain-money-data لـ dest، بأكتر من طريقة:
-    1. الحالة ورقم آخر نسخة (`kaggle datasets status --format json(status,current_version_number)`). لو الحالة
-       مش ready (النسخة لسه بتتجهّز على Kaggle بعد الرفع): بيوقف برسالة واضحة.
-    2. `kaggle datasets download owner/slug/N`: النسخة صريحة (من غير رقم Kaggle رجّع 404 للداتا الخاصة في أول تشغيل).
-    3. لو فشل: ملف ملف (`-f images.zip` ...): طلب تاني مش محتاج الـ zip الكامل بتاع النسخة.
-    4. لو فشل: kagglehub (hub_download: النوت بوك بيشغّله بمهلة ومن غير كاش Colab).
-    run_cli(args) -> (كود الخروج، الناتج). hub_download(handle) -> فولدر اللي نزل.
-    بيرجّع (الطريقة، رقم النسخة)، أو RuntimeError فيه سبب فشل كل طريقة."""
+def download_prepared(dataset: str, dest, run_cli) -> tuple[str, int | None]:
+    """T10c: تنزيل ain-money-data لـ dest ملف ملف (ain_data/kaggle_pack.py بيشرح ليه):
+    1. الحالة ورقم آخر نسخة. لو الحالة مش ready: بيوقف برسالة واضحة (استنى وشغّل تاني).
+    2. الملفات الصغيرة وshards.json بـ `-f`، برقم النسخة. لو أول ملف فشل بالرقم: من غير رقم (ده اللي نجح مع
+       صاحب المشروع: `kaggle datasets download -d X -f data.yaml`).
+    3. كل جزء بـ `-f`، والحجم وعدد الملفات بيتراجعوا، وبيتفك.
+    run_cli(args) -> (كود الخروج، الناتج). بيرجّع (الطريقة، رقم النسخة)، أو RuntimeError بالسبب."""
     import shutil
     from pathlib import Path
 
+    from ain_data import kaggle_pack as kp
+
     dest = Path(dest)
-    errors = []
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
     code, out = run_cli(["datasets", "status", dataset, "--format", "json(status,current_version_number)"])
     version = parse_version(out) if code == 0 else None
     status = parse_status(out) if code == 0 else None
     if status and status != "ready":
         raise RuntimeError(f"{dataset} is not ready on Kaggle yet (status: {status}). It is still being processed "
                            "after the upload: wait a few minutes, then Run all again.")
-    if version is None:
-        errors.append(f"version number: {out.strip()[-300:]}")
-    handle = f"{dataset}/{version}" if version else dataset
 
-    def fresh():
-        shutil.rmtree(dest, ignore_errors=True)
-        dest.mkdir(parents=True)
-
-    fresh()
-    code, out = run_cli(["datasets", "download", handle, "-p", str(dest), "--unzip", "-q"])
-    if code == 0 and any(dest.iterdir()):
-        return "kaggle", version
-    errors.append(f"kaggle datasets download {handle}: {out.strip()[-300:]}")
-
-    fresh()
-    missing = []
-    for name in REQUIRED_FILES + OPTIONAL_FILES:
+    def get(handle, name):
         code, out = run_cli(["datasets", "download", handle, "-f", name, "-p", str(dest), "--unzip", "-q"])
-        if name in REQUIRED_FILES and (code != 0 or not (dest / name).is_file()):
-            missing.append(f"{name}: {out.strip()[-200:]}")
-            break
-    if not missing:
-        return "kaggle (file by file)", version
-    errors.append("kaggle file by file: " + "; ".join(missing))
+        return code == 0 and (dest / name).is_file(), out.strip()[-300:]
 
-    shutil.rmtree(dest, ignore_errors=True)
-    try:
-        got = Path(hub_download(f"{dataset}/versions/{version}" if version else dataset))
-        shutil.copytree(got, dest)
-        return "kagglehub", version
-    except Exception as exc:  # noqa: BLE001 - كل الأسباب بتتجمع في رسالة واحدة
-        errors.append(f"kagglehub: {str(exc)[-300:]}")
-    raise RuntimeError("Could not download " + dataset + ":\n- " + "\n- ".join(errors))
+    handles = [f"{dataset}/{version}", dataset] if version else [dataset]
+    errors = []
+    for handle in handles:
+        ok, why = get(handle, kp.SHARDS_FILE)
+        if ok:
+            break
+        errors.append(f"{handle} -f {kp.SHARDS_FILE}: {why}")
+    else:
+        raise RuntimeError(
+            f"Could not download {kp.SHARDS_FILE} from {dataset}:\n- " + "\n- ".join(errors)
+            + "\nIf the dataset has thousands of separate files and no shards.json, it was saved by the old "
+            "prepare_colab.ipynb: run prepare_colab.ipynb again (from main) so it saves the data in a few large files.")
+    method = "kaggle file by file" + (f" (version {version})" if handle != dataset else " (newest version)")
+    for name in kp.SMALL_FILES:
+        ok, why = get(handle, name)
+        if not ok and name in kp.REQUIRED_SMALL:
+            raise RuntimeError(f"Could not download {name} from {handle}: {why}")
+    info = kp.read_shards(dest / kp.SHARDS_FILE)
+    for i, entry in enumerate(info["shards"], 1):
+        ok, why = get(handle, entry["name"])
+        if not ok:
+            raise RuntimeError(f"Could not download part {i}/{len(info['shards'])} ({entry['name']}) from {handle}: {why}")
+        kp.unpack_shard(dest / entry["name"], entry, dest)
+        print(f"part {i}/{len(info['shards'])}: {entry['files']} files")
+    return method, version

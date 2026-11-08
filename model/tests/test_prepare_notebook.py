@@ -123,6 +123,17 @@ def test_test_folder_missing_does_not_stop():
     assert 'open(f"{SAVE}/ours_summary.md", "w")' in cell
 
 
+def test_kaggle_upload_is_a_few_parts_not_thousands_of_files():
+    """T10c: --dir-mode zip خلّى Kaggle يفكّ الداتا 32 ألف ملف ومايعرفش يرجّعها (404). دلوقتي: أجزاء .bin
+    + ملفات صغيرة في فولدر رفع من غير فولدرات جواه (ain_data/kaggle_pack.py، متختبر لوحده)."""
+    cell = cell_with('"datasets", "create"')
+    assert "kaggle_pack.pack_for_kaggle(Path(DATA_DIR), UPLOAD_DIR)" in cell
+    assert "--dir-mode" not in cell
+    assert '"-p", str(UPLOAD_DIR)' in cell and cell.count('"-p", str(UPLOAD_DIR)') == 2
+    assert 'UPLOAD_DIR / "dataset-metadata.json"' in cell
+    assert "ain-data-000.bin" in source(CELLS[0])
+
+
 def test_kaggle_dataset_is_private():
     cell = cell_with('"datasets", "create"')
     assert "\"--public\"" not in CODE  # مش متباصي كـ argument (مكتوب في تعليق بس)

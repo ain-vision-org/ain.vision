@@ -70,7 +70,7 @@ def test_results_go_to_drive_not_lost_on_disconnect():
 
 def test_steps_in_order():
     code = "\n".join(code_cells())
-    steps = ["get_secret(name)", "drive.mount", "git", "train_utils.download_prepared(", "unpack_inner_zips(DATA_DIR)",
+    steps = ["get_secret(name)", "drive.mount", "git", "train_utils.download_prepared(",
              "names != load_classes().ids", "ev.train_box_counts(", ".train(", 'format="litert"', "ev.match_image",
              "ev.evaluate", "get_ipynb"]
     positions = [code.index(s) for s in steps]
@@ -110,10 +110,11 @@ def test_t10c_data_comes_from_kaggle_not_from_sources():
         assert gone not in code, gone
     data_cell = next(c for c in code_cells() if "train_utils.download_prepared(" in c)
     # T10c: من غير رقم نسخة Kaggle رجّع 404، فالنسخة صريحة وkagglehub احتياطي (train_utils، متختبر لوحده)
-    assert "train_utils.download_prepared(KAGGLE_DATASET, DATA_DIR, kaggle_cli, hub_download)" in data_cell
-    assert "kagglehub.dataset_download(sys.argv[1])" in data_cell and "train_utils.unpack_inner_zips(DATA_DIR)" in data_cell
-    assert '"DISABLE_COLAB_CACHE": "true"' in data_cell and "timeout=3600" in data_cell  # مايعلّقش من غير مهلة
-    assert "kagglehub" in next(c for c in code_cells() if "!pip install" in c)
+    # T10c: Kaggle مابيعرفش يرجّع الداتا كلها (404)، فملف ملف: الأجزاء من prepare_colab (train_utils، متختبر لوحده)
+    assert "train_utils.download_prepared(KAGGLE_DATASET, DATA_DIR, kaggle_cli)" in data_cell
+    assert "timeout=3600" in data_cell  # مايعلّقش من غير مهلة
+    assert "kagglehub" not in "\n".join(code_cells()) and "unpack_inner_zips" not in "\n".join(code_cells())
+    assert "ain-data-000.bin" in source(CELLS[0]) and "run prepare_colab.ipynb again" in source(CELLS[0])
     assert "if names != load_classes().ids:" in data_cell  # التطبيق معتمد على الترتيب
     assert 'data["path"] = str(DATA_DIR)' in data_cell
     assert "SOURCES = ev.sources_from_manifest(" in code and 'f"{SAVE}/data_{name}"' in code
