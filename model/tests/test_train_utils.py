@@ -25,25 +25,6 @@ def test_resume_epochs_after_two_disconnects():
     assert tu.resume_epochs(times, 3.5) == 12 + 9  # فاضل ساعة ونص، والـ epoch بـ 10 دقايق = 9
 
 
-def _zip(path, files):
-    import zipfile
-    with zipfile.ZipFile(path, "w") as z:
-        for name, text in files.items():
-            z.writestr(name, text)
-
-
-def test_unpack_inner_zips_both_layouts(tmp_path):
-    """Kaggle بيرجّع images.zip وlabels.zip: جوه الـ zip ممكن الملفات على طول، أو جوه فولدر بنفس الاسم."""
-    _zip(tmp_path / "images.zip", {"train/a.jpg": "x", "val/b.jpg": "y"})
-    _zip(tmp_path / "labels.zip", {"labels/train/a.txt": "0 0.5 0.5 0.1 0.1\n"})
-    (tmp_path / "data.yaml").write_text("names: [a]\n")
-    assert tu.unpack_inner_zips(tmp_path) == ["images", "labels"]
-    assert (tmp_path / "images" / "train" / "a.jpg").read_text() == "x"
-    assert (tmp_path / "labels" / "train" / "a.txt").is_file()
-    assert not list(tmp_path.glob("*.zip")) and not list(tmp_path.glob(".*_tmp"))
-    assert tu.unpack_inner_zips(tmp_path) == []  # تاني مرة: مفيش حاجة
-
-
 def test_check_same_data_stops_on_another_split(tmp_path):
     """التكملة أو TRAINED_RUN على نسخة داتا تانية (prepare_colab اشتغل تاني): لازم يوقف، وإلا الأرقام تبقى أحسن من الحقيقة."""
     import pytest
@@ -72,105 +53,107 @@ def test_parse_version_and_status():
 READY = (0, '{"status": "ready", "current_version_number": 2}')
 
 
-def _fake_cli(responses, calls, whole_files=None, single_ok=()):
-    """responses: (status، الداتا كلها) -> (كود، ناتج). single_ok: الملفات اللي التنزيل ملف ملف بينجح فيها."""
-    import pathlib
+def _packed(tmp_path, max_bytes=150):
+    """داتا وهمية صغيرة (زي prepare_data.py) متقسّمة أجزاء صغيرة، زي ما prepare_colab بيرفعها على Kaggle."""
+    from ain_data import kaggle_pack as kp
+
+    data = tmp_path / "data"
+    for split in ("train", "val"):
+        for i in range(3):
+            (data / "images" / split).mkdir(parents=True, exist_ok=True)
+            (data / "labels" / split).mkdir(parents=True, exist_ok=True)
+            (data / "images" / split / f"{i}.jpg").write_bytes(bytes([i]) * 60)
+            (data / "labels" / split / f"{i}.txt").write_text("0 0.5 0.5 0.2 0.2\n")
+    (data / "data.yaml").write_text("names: [a]\n")
+    (data / "manifest.csv").write_text("split,file\n")
+    (data / "report.md").write_text("r")
+    out = tmp_path / "kaggle"
+    kp.pack_for_kaggle(data, out, max_bytes=max_bytes)
+    return data, out
+
+
+def _fake_cli(kaggle_dir, calls, status=READY, versioned_ok=True, broken=()):
+    """kaggle وهمي: status، و`download X -f NAME -p DIR` بينسخ الملف من kaggle_dir (لو موجود)."""
+    import shutil
 
     def run(args):
         calls.append(args)
         if args[1] == "status":
-            return responses["status"]
-        dest = pathlib.Path(args[args.index("-p") + 1])
-        if "-f" in args:
-            name = args[args.index("-f") + 1]
-            if name in single_ok:
-                (dest / name).write_text("x")
-                return 0, ""
-            return 1, f"404 Client Error: Not Found ({name})"
-        code, out = responses["download"]
-        if code == 0:
-            for name in whole_files or ():
-                (dest / name).write_text("x")
-        return code, out
+            return status
+        handle, name = args[2], args[args.index("-f") + 1]
+        dest = args[args.index("-p") + 1]
+        if handle.endswith("/2") and not versioned_ok:
+            return 1, "404 Client Error: Not Found"
+        src = kaggle_dir / name
+        if not src.is_file() or name in broken:
+            return 1, f"source was not found ({name})"
+        shutil.copy(src, dest)
+        return 0, ""
     return run
 
 
-def test_download_asks_for_the_version_then_downloads_it(tmp_path):
-    """من غير رقم النسخة Kaggle رجّع 404 للداتا الخاصة: لازم ننزّل owner/slug/N."""
+def test_download_file_by_file_with_the_version(tmp_path):
+    data, kaggle_dir = _packed(tmp_path)
     calls = []
-    cli = _fake_cli({"status": READY, "download": (0, "")}, calls, ["data.yaml"])
-    method, version = tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, lambda h: 1 / 0)
-    assert (method, version) == ("kaggle", 2)
-    assert calls[0][-1] == "json(status,current_version_number)"
-    assert calls[1][:3] == ["datasets", "download", "ainvision/ain-money-data/2"]
-    assert (tmp_path / "d" / "data.yaml").is_file()
+    method, version = tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", _fake_cli(kaggle_dir, calls))
+    assert (method, version) == ("kaggle file by file (version 2)", 2)
+    got = sorted(p.relative_to(tmp_path / "d").as_posix() for p in (tmp_path / "d").rglob("*") if p.is_file())
+    want = sorted(p.relative_to(data).as_posix() for p in data.rglob("*") if p.is_file())
+    assert got == sorted(want + ["shards.json"])  # كل الملفات رجعت، والأجزاء اتمسحت بعد ما اتفكّت
+    assert all(c[1] == "status" or (c[2] == "ainvision/ain-money-data/2" and "-f" in c) for c in calls)
+    assert not any(c[1] == "download" and "-f" not in c for c in calls)  # عمره ما بيطلب الداتا كلها
+
+
+def test_download_retries_without_the_version(tmp_path):
+    """-f data.yaml نجح مع صاحب المشروع من غير رقم نسخة: لو الرقم مش شغال بنجرّب من غيره."""
+    _, kaggle_dir = _packed(tmp_path)
+    calls = []
+    method, version = tu.download_prepared("ainvision/ain-money-data", tmp_path / "d",
+                                           _fake_cli(kaggle_dir, calls, versioned_ok=False))
+    assert method == "kaggle file by file (newest version)" and version == 2
+    assert (tmp_path / "d" / "images" / "val" / "2.jpg").is_file()
+
+
+def test_download_old_dataset_without_shards_says_run_prepare_again(tmp_path):
+    import pytest
+
+    old = tmp_path / "old"
+    old.mkdir()
+    (old / "data.yaml").write_text("names: [a]\n")  # 32 ألف ملف لوحده ومفيش shards.json
+    with pytest.raises(RuntimeError, match="run prepare_colab.ipynb again"):
+        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", _fake_cli(old, []))
 
 
 def test_download_not_ready_stops_with_a_clear_message(tmp_path):
     import pytest
 
-    cli = _fake_cli({"status": (0, '{"status": "pending", "current_version_number": 2}'), "download": (0, "")}, [])
+    _, kaggle_dir = _packed(tmp_path)
+    cli = _fake_cli(kaggle_dir, [], status=(0, '{"status": "pending", "current_version_number": 2}'))
     with pytest.raises(RuntimeError, match="not ready on Kaggle yet"):
-        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, lambda h: 1 / 0)
+        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli)
 
 
-def test_download_whole_fails_file_by_file_works(tmp_path):
-    """الـ 404 على الداتا كلها حتى بالنسخة: ملف ملف طلب تاني (file_name) مش محتاج الـ zip الكامل."""
-    calls = []
-    cli = _fake_cli({"status": READY, "download": (1, "404 Client Error: Not Found")}, calls,
-                    single_ok=tu.REQUIRED_FILES + ("report.md",))
-    method, version = tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, lambda h: 1 / 0)
-    assert (method, version) == ("kaggle (file by file)", 2)
-    assert {p.name for p in (tmp_path / "d").iterdir()} == set(tu.REQUIRED_FILES) | {"report.md"}
-    assert all(c[2] == "ainvision/ain-money-data/2" for c in calls[1:])
-
-
-def test_download_falls_back_to_kagglehub(tmp_path):
-    calls, handles = [], []
-    cli = _fake_cli({"status": READY, "download": (1, "404 Client Error: Not Found")}, calls)
-    hub = tmp_path / "hub"
-    hub.mkdir()
-    (hub / "images.zip").write_text("z")
-
-    def hub_download(handle):
-        handles.append(handle)
-        return str(hub)
-
-    method, version = tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, hub_download)
-    assert (method, version) == ("kagglehub", 2)
-    assert handles == ["ainvision/ain-money-data/versions/2"]
-    assert (tmp_path / "d" / "images.zip").is_file()
-
-
-def test_download_version_known_but_every_way_404s_says_why(tmp_path):
-    """اللي حصل فعلًا ممكن يتكرر بالنسخة: الرسالة فيها سبب كل طريقة، ومن غير «version number» غلط."""
+def test_download_a_missing_part_says_which(tmp_path):
     import pytest
 
-    cli = _fake_cli({"status": READY, "download": (1, "404 Client Error: Not Found")}, [])
-
-    def hub_download(handle):
-        raise RuntimeError("404 Client Error: Not Found (kagglehub)")
-
-    with pytest.raises(RuntimeError) as err:
-        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, hub_download)
-    text = str(err.value)
-    assert "kaggle datasets download ainvision/ain-money-data/2" in text
-    assert "file by file: images.zip" in text and "kagglehub: 404" in text
-    assert "version number:" not in text
+    _, kaggle_dir = _packed(tmp_path)
+    with pytest.raises(RuntimeError, match=r"part 2/\d+ \(ain-data-001.bin\)"):
+        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", _fake_cli(kaggle_dir, [], broken=("ain-data-001.bin",)))
 
 
-def test_download_without_version_and_all_ways_failing_says_why(tmp_path):
+def test_download_exit_0_but_another_name_says_what_arrived(tmp_path):
+    """الأداة خرجت 0 بس الملف نزل باسم تاني: الرسالة لازم تقول إيه اللي نزل، مش فاضية."""
     import pytest
 
-    calls = []
-    cli = _fake_cli({"status": (1, "403 Forbidden"), "download": (1, "404 Client Error: Not Found")}, calls)
+    _, kaggle_dir = _packed(tmp_path)
+    good = _fake_cli(kaggle_dir, [])
 
-    def hub_download(handle):
-        assert handle == "ainvision/ain-money-data"  # من غير رقم نسخة
-        raise PermissionError("not allowed")
+    def cli(args):
+        if "-f" in args and args[args.index("-f") + 1] == "ain-data-000.bin":
+            dest = args[args.index("-p") + 1]
+            (tmp_path / "d" / "ain-data-000.bin.zip").write_text("wrapped")  # اسم تاني
+            return 0, ""
+        return good(args)
 
-    with pytest.raises(RuntimeError) as err:
-        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, hub_download)
-    text = str(err.value)
-    assert "403 Forbidden" in text and "404 Client Error" in text and "kagglehub: not allowed" in text
-    assert calls[1][2] == "ainvision/ain-money-data"
+    with pytest.raises(RuntimeError, match=r"files here: .*ain-data-000.bin.zip"):
+        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli)
