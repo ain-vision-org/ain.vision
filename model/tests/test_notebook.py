@@ -111,7 +111,8 @@ def test_t10c_data_comes_from_kaggle_not_from_sources():
     data_cell = next(c for c in code_cells() if "train_utils.download_prepared(" in c)
     # T10c: من غير رقم نسخة Kaggle رجّع 404، فالنسخة صريحة وkagglehub احتياطي (train_utils، متختبر لوحده)
     assert "train_utils.download_prepared(KAGGLE_DATASET, DATA_DIR, kaggle_cli, hub_download)" in data_cell
-    assert "kagglehub.dataset_download(handle)" in data_cell and "train_utils.unpack_inner_zips(DATA_DIR)" in data_cell
+    assert "kagglehub.dataset_download(sys.argv[1])" in data_cell and "train_utils.unpack_inner_zips(DATA_DIR)" in data_cell
+    assert '"DISABLE_COLAB_CACHE": "true"' in data_cell and "timeout=3600" in data_cell  # مايعلّقش من غير مهلة
     assert "kagglehub" in next(c for c in code_cells() if "!pip install" in c)
     assert "if names != load_classes().ids:" in data_cell  # التطبيق معتمد على الترتيب
     assert 'data["path"] = str(DATA_DIR)' in data_cell

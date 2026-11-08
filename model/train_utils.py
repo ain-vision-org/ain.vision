@@ -86,20 +86,34 @@ def check_same_data(downloaded_manifest, run_folders) -> str:
     return new
 
 
+REQUIRED_FILES = ("images.zip", "labels.zip", "data.yaml", "manifest.csv")  # من prepare_colab.ipynb (--dir-mode zip)
+OPTIONAL_FILES = ("report.md", "sources.md", "ours_summary.md")
+
+
 def parse_version(text: str) -> int | None:
-    """رقم النسخة من ناتج `kaggle datasets status X --format json(current_version_number)`."""
+    """رقم النسخة من ناتج `kaggle datasets status X --format json(status,current_version_number)`.
+    أقل من 1 = مش معروف (kagglesdk بيرجّع 0 لو الرقم مش موجود)."""
     import re
 
     m = re.search(r'"current_version_number"\s*:\s*(\d+)', text or "")
-    return int(m.group(1)) if m else None
+    return int(m.group(1)) if m and int(m.group(1)) >= 1 else None
+
+
+def parse_status(text: str) -> str | None:
+    """حالة الداتا (ready، pending، error ...) من نفس الناتج."""
+    import re
+
+    m = re.search(r'"status"\s*:\s*"([a-z_]+)"', text or "")
+    return m.group(1) if m else None
 
 
 def download_prepared(dataset: str, dest, run_cli, hub_download) -> tuple[str, int | None]:
     """T10c: تنزيل ain-money-data لـ dest، بأكتر من طريقة:
-    1. رقم آخر نسخة (`kaggle datasets status --format json(current_version_number)`).
-    2. `kaggle datasets download owner/slug/N` بالنسخة صريحة: من غير رقم نسخة Kaggle رجّع 404 للداتا الخاصة
-       (أول تشغيل لـ T10c، kaggle==2.2.5).
-    3. لو فشل: kagglehub (طريق تاني في الكود؛ بيجيب رقم النسخة لوحده)، وبنسخ اللي نزل لـ dest.
+    1. الحالة ورقم آخر نسخة (`kaggle datasets status --format json(status,current_version_number)`). لو الحالة
+       مش ready (النسخة لسه بتتجهّز على Kaggle بعد الرفع): بيوقف برسالة واضحة.
+    2. `kaggle datasets download owner/slug/N`: النسخة صريحة (من غير رقم Kaggle رجّع 404 للداتا الخاصة في أول تشغيل).
+    3. لو فشل: ملف ملف (`-f images.zip` ...): طلب تاني مش محتاج الـ zip الكامل بتاع النسخة.
+    4. لو فشل: kagglehub (hub_download: النوت بوك بيشغّله بمهلة ومن غير كاش Colab).
     run_cli(args) -> (كود الخروج، الناتج). hub_download(handle) -> فولدر اللي نزل.
     بيرجّع (الطريقة، رقم النسخة)، أو RuntimeError فيه سبب فشل كل طريقة."""
     import shutil
@@ -107,15 +121,37 @@ def download_prepared(dataset: str, dest, run_cli, hub_download) -> tuple[str, i
 
     dest = Path(dest)
     errors = []
-    code, out = run_cli(["datasets", "status", dataset, "--format", "json(current_version_number)"])
+    code, out = run_cli(["datasets", "status", dataset, "--format", "json(status,current_version_number)"])
     version = parse_version(out) if code == 0 else None
+    status = parse_status(out) if code == 0 else None
+    if status and status != "ready":
+        raise RuntimeError(f"{dataset} is not ready on Kaggle yet (status: {status}). It is still being processed "
+                           "after the upload: wait a few minutes, then Run all again.")
     if version is None:
         errors.append(f"version number: {out.strip()[-300:]}")
     handle = f"{dataset}/{version}" if version else dataset
+
+    def fresh():
+        shutil.rmtree(dest, ignore_errors=True)
+        dest.mkdir(parents=True)
+
+    fresh()
     code, out = run_cli(["datasets", "download", handle, "-p", str(dest), "--unzip", "-q"])
-    if code == 0 and dest.is_dir() and any(dest.iterdir()):
+    if code == 0 and any(dest.iterdir()):
         return "kaggle", version
     errors.append(f"kaggle datasets download {handle}: {out.strip()[-300:]}")
+
+    fresh()
+    missing = []
+    for name in REQUIRED_FILES + OPTIONAL_FILES:
+        code, out = run_cli(["datasets", "download", handle, "-f", name, "-p", str(dest), "--unzip", "-q"])
+        if name in REQUIRED_FILES and (code != 0 or not (dest / name).is_file()):
+            missing.append(f"{name}: {out.strip()[-200:]}")
+            break
+    if not missing:
+        return "kaggle (file by file)", version
+    errors.append("kaggle file by file: " + "; ".join(missing))
+
     shutil.rmtree(dest, ignore_errors=True)
     try:
         got = Path(hub_download(f"{dataset}/versions/{version}" if version else dataset))
