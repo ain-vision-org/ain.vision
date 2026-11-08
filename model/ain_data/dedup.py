@@ -53,13 +53,14 @@ def popcount(x: np.ndarray) -> np.ndarray:
     return _POP8[x.view(np.uint8)].reshape(*x.shape, 8).sum(axis=-1)
 
 
-def near_duplicate_pairs(variants: np.ndarray, max_distance: int) -> list[tuple[int, int]]:
-    """variants: (n, 8). بيرجّع كل (i, j) و i < j شبه بعض."""
+def pair_distances(variants: np.ndarray, max_distance: int) -> dict[tuple[int, int], int]:
+    """variants: (n, 8). كل (i, j) و i < j شبه بعض -> أقل فرق بينهم (من 64). الفرق بيتحسب في الاتجاهين
+    وبناخد الأصغر، عشان النتيجة ماتعتمدش على ترتيب الصور."""
     n = len(variants)
+    out: dict[tuple[int, int], int] = {}
     if n < 2:
-        return []
+        return out
     base = variants[:, 0]
-    pairs: set[tuple[int, int]] = set()
     for start in range(0, n, _BLOCK):
         block = base[start : start + _BLOCK]
         dist = popcount(block[:, None, None] ^ variants[None, :, :]).min(axis=2)
@@ -67,8 +68,14 @@ def near_duplicate_pairs(variants: np.ndarray, max_distance: int) -> list[tuple[
             i = start + int(bi)
             j = int(j)
             if i != j:
-                pairs.add((min(i, j), max(i, j)))
-    return sorted(pairs)
+                key, d = (min(i, j), max(i, j)), int(dist[bi, j])
+                out[key] = min(d, out.get(key, d))
+    return out
+
+
+def near_duplicate_pairs(variants: np.ndarray, max_distance: int) -> list[tuple[int, int]]:
+    """variants: (n, 8). بيرجّع كل (i, j) و i < j شبه بعض."""
+    return sorted(pair_distances(variants, max_distance))
 
 
 class UnionFind:

@@ -2,15 +2,17 @@
 
 1. مجموعات عامة (G): صورتين في مجموعة واحدة لو ليهم نفس الأصل في Roboflow، أو شبه بعض
    بالبصمة، أو فيهم ورقة شبه بعض بالبصمة من جوه المربع (T10: نفس الورقة على خلفية تانية)،
-   أو نفس رقم الورقة في صورنا. المجموعة كلها بتروح قسم واحد.
+   أو نفس رقم الورقة في صورنا. المجموعة كلها بتروح قسم واحد (تدريب أو مراجعة).
    T10: الصورة اللي موجودة (أو شبهها خالص) في أكتر من مصدر بتفضل منها نسخة المصدر الأقوى بس (DROP_CROSS_COPY):
    صورنا، وبعدين المصادر القوية بالترتيب، وبعدين الإضافية.
+   T10b: شيل النسخ وحماية الاختبار بالشبه **المباشر** بس (مش بالمجموعة): التسلسل (أ شبه ب، وب شبه ج)
+   في الداتا الجاهزة لمّ تقريبًا كل الصور في مجموعة واحدة، وكان بيشيلها كلها (التحليل 13.3).
 2. الاختبار من صورنا بس: بنجمّع صورنا اللي ليها نفس الورقة أو نفس اليوم (D)، ونختار مجموعات كاملة للاختبار.
    كده ورق الاختبار تلقائيًا ورق تاني ومتصوّر في أيام تانية (قاعدة 13.3).
    T10b (test_from_folder): الاختبار = صور فولدر الاختبار على Drive بس (forced_test)، وصورنا التانية
    المتصوّرة في نفس يوم صورة اختبار بتتشال (DROP_TEST_DAY) بدل ما التقسيم يقف.
-3. أي صورة تانية في نفس مجموعة G مع صورة اختبار بتتشال خالص (حماية الاختبار).
-4. الباقي بيتقسم تدريب ومراجعة بمجموعات G.
+3. حماية الاختبار: أي صورة شبه صورة اختبار مباشرةً (بالبصمة، أو نفس الأصل، أو نفس الورقة) بتتشال.
+4. الباقي بيتقسم تدريب ومراجعة بمجموعات G (من غير صور الاختبار واللي اتشالت).
 5. verify_split بيتأكد من كل ده في الآخر.
 """
 
@@ -24,7 +26,7 @@ import numpy as np
 
 from .config import OURS, DataConfig
 from .convert import Item
-from .dedup import UnionFind, hash_variants, near_duplicate_pairs
+from .dedup import UnionFind, hash_variants, pair_distances
 
 TRAIN, VAL, TEST = "train", "val", "test"
 SPLITS = (TRAIN, VAL, TEST)
@@ -52,6 +54,7 @@ class SplitResult:
     note_pairs: int = 0  # منهم كام زوج اتمسك ببصمة الورقة بس (مش الصورة كلها)
     warnings: list[str] = field(default_factory=list)
     test_from_folder: bool = False  # T10b: الاختبار من فولدر الاختبار بس
+    sweep: list[dict] = field(default_factory=list)  # T10b: جدول تجربة حدود الشبه (threshold_sweep)
 
 
 def _main_class(items: list[Item]) -> str:
@@ -82,14 +85,24 @@ def global_groups(items: list[Item], pairs: list[tuple[int, int]]) -> UnionFind:
     return uf
 
 
-def note_pairs(items: list[Item], max_distance: int) -> list[tuple[int, int]]:
-    """أزواج الصور (i < j) اللي فيهم ورقة شبه بعض من جوه المربع، حتى لو الخلفية مختلفة."""
+def note_pair_distances(items: list[Item], max_distance: int) -> dict[tuple[int, int], int]:
+    """أزواج الصور (i < j) اللي فيهم ورقة شبه بعض من جوه المربع، حتى لو الخلفية مختلفة -> أقل فرق."""
     owner = [i for i, it in enumerate(items) for _ in it.note_thumbs]
     if len(owner) < 2:
-        return []
+        return {}
     variants = np.array([hash_variants(t) for it in items for t in it.note_thumbs], dtype=np.uint64)
-    pairs = {(owner[a], owner[b]) for a, b in near_duplicate_pairs(variants, max_distance)}
-    return sorted((min(i, j), max(i, j)) for i, j in pairs if i != j)
+    out: dict[tuple[int, int], int] = {}
+    for (a, b), d in pair_distances(variants, max_distance).items():
+        i, j = owner[a], owner[b]
+        if i != j:
+            key = (min(i, j), max(i, j))
+            out[key] = min(d, out.get(key, d))
+    return out
+
+
+def note_pairs(items: list[Item], max_distance: int) -> list[tuple[int, int]]:
+    """أزواج الصور (i < j) اللي فيهم ورقة شبه بعض من جوه المربع، حتى لو الخلفية مختلفة."""
+    return sorted(note_pair_distances(items, max_distance))
 
 
 def _class_group_warnings(items: list[Item], groups: list[list[int]], cfg: DataConfig) -> list[str]:
@@ -106,31 +119,65 @@ def _class_group_warnings(items: list[Item], groups: list[list[int]], cfg: DataC
     return warnings
 
 
+def _strength(source: str, rank: dict[str, int]) -> tuple:
+    """أصغر = أقوى: صورنا دايمًا الأقوى، وبعدين ترتيب rank، وبعدين بالاسم."""
+    return (-1 if source == OURS else rank.get(source, len(rank)), source)
+
+
 def cross_source_copies(items: list[Item], image_pairs: list[tuple[int, int]], rank: dict[str, int]) -> set[int]:
-    """الصور اللي ليها نسخة في مصدر أقوى (rank أصغر = أقوى، وصورنا دايمًا الأقوى). بيرجّع أرقامها في items.
-    نسخة = شبهها بالبصمة (الصورة كلها)، أو نفس الأصل في Roboflow بنفس الاسم الأصلي."""
-    uf = UnionFind(len(items))
+    """الصور اللي ليها نسخة **مباشرة** في مصدر أقوى (rank أصغر = أقوى، وصورنا دايمًا الأقوى). بيرجّع أرقامها في items.
+    نسخة = هي نفسها شبه صورة في المصدر الأقوى بالبصمة (الصورة كلها)، أو ليهم نفس الأصل في Roboflow بنفس الاسم.
+    T10b: مش بالتسلسل (أ شبه ب، وب شبه ج): التسلسل كان بيشيل الداتا الجاهزة كلها تقريبًا."""
+    drop = set()
     for i, j in image_pairs:
-        uf.union(i, j)
-    first: dict[str, int] = {}  # نفس الصورة الأصلية في Roboflow (X_jpg.rf.*) حتى لو الـ augmentation بعّد البصمة
+        si, sj = items[i].source, items[j].source
+        if si != sj:
+            weaker = i if _strength(si, rank) > _strength(sj, rank) else j
+            drop.add(weaker)
+    by_origin: dict[str, list[int]] = {}  # نفس الصورة الأصلية (X_jpg.rf.*) حتى لو الـ augmentation بعّد البصمة
     for i, it in enumerate(items):
         if it.origin:
-            bare = it.origin.split(":", 1)[1]
-            if bare in first:
-                uf.union(first[bare], i)
-            else:
-                first[bare] = i
-
-    def strength(source: str) -> tuple:
-        return (-1 if source == OURS else rank.get(source, len(rank)), source)
-
-    drop = set()
-    for members in uf.groups():
-        sources = {items[i].source for i in members}
-        if len(sources) > 1:
-            best = min(sources, key=strength)
-            drop.update(i for i in members if items[i].source != best)
+            by_origin.setdefault(it.origin.split(":", 1)[1], []).append(i)
+    for members in by_origin.values():
+        if len({items[i].source for i in members}) > 1:
+            best = min(_strength(items[i].source, rank) for i in members)
+            drop.update(i for i in members if _strength(items[i].source, rank) > best)
     return drop
+
+
+def threshold_sweep(items: list[Item], image_d: dict[tuple[int, int], int], note_d: dict[tuple[int, int], int],
+                    rank: dict[str, int], image_steps: list[int], note_steps: list[int]) -> list[dict]:
+    """T10b: لكل حد للصورة كلها × حد للورقة: أكبر مجموعة (بالتسلسل) قد إيه، وكام صورة هتتشال كنسخة (مباشر).
+    عشان الحد في data_config.yaml يتختار بأرقام الداتا الحقيقية من تشغيل واحد."""
+    n = len(items)
+    rows = []
+    for di in image_steps:
+        img = [p for p, d in image_d.items() if d <= di]
+        copies = cross_source_copies(items, img, rank)
+        for dn in note_steps:
+            uf = global_groups(items, img + [p for p, d in note_d.items() if d <= dn])
+            sizes = [len(g) for g in uf.groups()]
+            biggest = max(sizes, default=0)
+            rows.append({"image": di, "note": dn, "groups": len(sizes), "biggest": biggest,
+                         "biggest_pct": round(100 * biggest / n, 1) if n else 0.0, "copies": len(copies)})
+    return rows
+
+
+def direct_neighbours(items: list[Item], pairs: list[tuple[int, int]], test: set[int]) -> set[int]:
+    """الصور اللي برّه الاختبار وشبه صورة اختبار **مباشرةً**: بالبصمة (الصورة أو الورقة)، أو نفس الأصل في
+    Roboflow، أو نفس رقم الورقة في صورنا."""
+    out = set()
+    for i, j in pairs:
+        if (i in test) != (j in test):
+            out.add(j if i in test else i)
+    test_origins = {items[i].origin for i in test if items[i].origin}
+    test_notes = {items[i].note_id for i in test if items[i].source == OURS and items[i].note_id is not None}
+    for i, it in enumerate(items):
+        if i in test:
+            continue
+        if (it.origin and it.origin in test_origins) or (it.source == OURS and it.note_id in test_notes):
+            out.add(i)
+    return out
 
 
 def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None = None) -> SplitResult:
@@ -142,10 +189,15 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
     result = SplitResult(test_from_folder=cfg.test_from_folder)
 
     variants = np.array([hash_variants(it.thumb) for it in items], dtype=np.uint64).reshape(-1, 8)
-    image_pairs = near_duplicate_pairs(variants, cfg.hash_max_distance)
+    # البصمات بتتقارن مرة واحدة لحد أكبر حد في جدول التجربة، وبعدين بنفلتر لحد الإعدادات
+    image_d = pair_distances(variants, max([cfg.hash_max_distance, *cfg.sweep_image]))
+    note_d = note_pair_distances(items, max([cfg.note_hash_max_distance, *cfg.sweep_note]))
+    if cfg.sweep_image and cfg.sweep_note:
+        result.sweep = threshold_sweep(items, image_d, note_d, rank or {}, cfg.sweep_image, cfg.sweep_note)
+    image_pairs = sorted(p for p, d in image_d.items() if d <= cfg.hash_max_distance)
     for i in sorted(cross_source_copies(items, image_pairs, rank or {})):
         result.dropped[items[i].key] = DROP_CROSS_COPY
-    by_note = note_pairs(items, cfg.note_hash_max_distance)
+    by_note = sorted(p for p, d in note_d.items() if d <= cfg.note_hash_max_distance)
     result.pairs = sorted(set(image_pairs) | set(by_note))
     result.note_pairs = len(set(by_note) - set(image_pairs))
     uf = global_groups(items, result.pairs)
@@ -247,12 +299,10 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
     for i in sorted(test):
         result.split[items[i].key] = TEST
 
-    # 3. حماية الاختبار
-    for members in groups:
-        if any(i in test for i in members):
-            for i in members:
-                if i not in test and items[i].key not in result.dropped:
-                    result.dropped[items[i].key] = DROP_LEAK
+    # 3. حماية الاختبار: بالشبه المباشر بس (T10b)، مش بالمجموعة كلها
+    for i in sorted(direct_neighbours(items, result.pairs, test)):
+        if items[i].key not in result.dropped:
+            result.dropped[items[i].key] = DROP_LEAK
     if test:
         for it in items:
             if it.source == "ours" and not _test_eligible(it) and it.key not in result.dropped:
@@ -272,9 +322,7 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
             )
 
     # 4. تدريب ومراجعة
-    remaining = [
-        [i for i in g if items[i].key not in result.dropped] for g in groups if not any(i in test for i in g)
-    ]
+    remaining = [[i for i in g if i not in test and items[i].key not in result.dropped] for g in groups]
     remaining = [g for g in remaining if g]
     total_by_class = Counter(_main_class([items[i]]) for g in remaining for i in g)
     in_val: Counter = Counter()

@@ -5,6 +5,9 @@ from PIL import Image
 
 from ain_data.config import load_classes, load_config
 from ain_data.convert import Box, Item, scan_source, to_items
+from ain_data.dedup import hash_variants
+from ain_data.report import build_report
+from ain_data.split import cross_source_copies, direct_neighbours, threshold_sweep
 from ain_data.split import DROP_CROSS_COPY, DROP_LEAK, DROP_TEST_COPY, DROP_TEST_DAY, DROP_UNNAMED, TEST, TRAIN, VAL, make_split, verify_split
 
 from .conftest import FIXTURE_CLASSES, pattern_image
@@ -317,3 +320,106 @@ def test_folder_mode_guessed_dates_do_not_drop_training_photos():
     assert result.split["ours/v1"] in (TRAIN, VAL) and result.split["ours/n4"] in (TRAIN, VAL)
     assert result.dropped == {"ours/n5": DROP_TEST_DAY}
     assert any("1 صورة من صورنا اتشالت" in w for w in result.warnings)
+
+
+# ---------- T10b: الشبه المباشر بس في شيل النسخ وحماية الاختبار (مش بالتسلسل) ----------
+
+
+def chain_thumbs():
+    """3 صور: أ شبه ب (فرق 5)، وب شبه ج (فرق 5)، بس أ مش شبه ج (فرق 10 > 8). يعني أ وج مربوطين بالتسلسل بس."""
+    rng = np.random.default_rng(0)
+    base = np.asarray(Image.fromarray(rng.integers(0, 256, (6, 6), dtype=np.uint8)).resize((32, 32), Image.BICUBIC),
+                      dtype=np.int16)
+
+    def invert(x, col):
+        y = x.copy()
+        y[:, col:col + 2] = 255 - y[:, col:col + 2]
+        return y
+
+    b = invert(base, 0)
+    c = invert(b, 8)
+    return [np.clip(x, 0, 255).astype(np.uint8) for x in (base, b, c)]
+
+
+def thumb_item(key, source, thumb, **kw):
+    return Item(key=key, source=source, root_label=source, path=None, rel=key, thumb=thumb,
+                boxes=[Box("a", "unknown", 0.5, 0.5, 0.5, 0.5)], **kw)
+
+
+def test_chain_thumbs_are_a_chain():
+    from ain_data.dedup import pair_distances
+    a, b, c = chain_thumbs()
+    variants = np.array([hash_variants(t) for t in (a, b, c)], dtype=np.uint64)
+    assert sorted(pair_distances(variants, CFG.hash_max_distance)) == [(0, 1), (1, 2)]
+
+
+def test_cross_copies_are_direct_not_by_chain():
+    """صورنا ~ gp1، وgp1 ~ gp2، وgp2 ~ banha: gp1 بتتشال (نسخة من صورنا)، وbanha بتتشال (نسخة من gp2)،
+    بس gp2 بتفضل: هي مش شبه صورنا مباشرةً (قبل T10b التسلسل كان بيشيلها هي كمان)."""
+    items = [make_item("banha/b", "banha", 4), make_item("gp/g1", "gp", 2), make_item("gp/g2", "gp", 3),
+             make_item("ours/o", "ours", 1, note="1", date="20261101")]
+    pairs = [(3, 1), (1, 2), (2, 0)]  # o~g1، g1~g2، g2~b
+    drop = cross_source_copies(items, pairs, {"gp": 0, "banha": 1})
+    assert {items[i].key for i in drop} == {"gp/g1", "banha/b"}
+
+
+def test_cross_copies_by_chain_in_a_real_split():
+    """بالبصمات الحقيقية: صورنا (أ) ~ banha (ب) ~ gp (ج). banha بتتشال (نسخة من صورنا)، وgp بتفضل: مش شبه
+    صورنا مباشرةً، وهي أقوى من banha. قبل T10b التسلسل كان بيشيل gp كمان."""
+    a, b, c = chain_thumbs()
+    items = sorted([thumb_item("banha/b", "banha", b), thumb_item("gp/c", "gp", c),
+                    thumb_item("ours/a", "ours", a, note_id="1", date="20261101")], key=lambda it: it.key)
+    result = make_split(items, CFG, {"gp": 0, "banha": 1})
+    assert result.dropped == {"banha/b": DROP_CROSS_COPY}
+    assert result.split["gp/c"] in (TRAIN, VAL)
+
+
+def test_test_protection_is_direct_not_the_whole_group():
+    """صورة اختبار (أ) في مجموعة كبيرة بالتسلسل: اللي شبهها مباشرةً (ب) بيتشال، واللي في السلسلة بس (ج) بيفضل
+    في التدريب. قبل T10b المجموعة كلها كانت بتتشال (في أول تشغيل: حوالي 62 ألف صورة)."""
+    a, b, c = chain_thumbs()
+    items = sorted([
+        thumb_item("ours/a", "ours", a, note_id="1", date="20261105", forced_test=True),
+        thumb_item("ours/b", "ours", b, note_id="2", date="20261031"),
+        thumb_item("ours/c", "ours", c, note_id="3", date="20261031"),
+        thumb_item("ours/a2", "ours", c, note_id="1", date="20261031"),  # نفس رقم الورقة بتاعة الاختبار
+    ], key=lambda it: it.key)
+    result = make_split(items, FOLDER_CFG)
+    assert verify_split(items, result) == []
+    assert result.split["ours/a"] == TEST
+    assert result.dropped == {"ours/b": DROP_LEAK, "ours/a2": DROP_LEAK}
+    assert result.split["ours/c"] in (TRAIN, VAL)
+
+
+def test_direct_neighbours_by_origin_and_note():
+    items = [
+        replace(make_item("ours/t_jpg.rf.1", "ours", 1, note="7", date="20261105"), origin="ours:t", forced_test=True),
+        replace(make_item("ours/t_jpg.rf.2", "ours", 2, note="8", date="20261031"), origin="ours:t"),
+        make_item("ours/same_note", "ours", 3, note="7", date="20261031"),
+        make_item("roboflow/note7", "roboflow", 4, note="7"),  # رقم الورقة بيتحسب لصورنا بس
+        make_item("ours/far", "ours", 5, note="9", date="20261031"),
+    ]
+    assert direct_neighbours(items, [], {0}) == {1, 2}
+
+
+def test_threshold_sweep_counts_groups_and_copies():
+    items = [make_item("gp/g1", "gp", 1), make_item("gp/g2", "gp", 2), make_item("banha/b", "banha", 3),
+             make_item("ours/o", "ours", 4, note="1", date="20261101")]
+    image_d = {(0, 1): 2, (1, 2): 6, (2, 3): 8}  # g1~g2 قريبين، g2~b أبعد، b~o أبعد
+    note_d = {(0, 3): 3}
+    rows = threshold_sweep(items, image_d, note_d, {"gp": 0, "banha": 1}, [2, 8], [2, 3])
+    by = {(r["image"], r["note"]): r for r in rows}
+    assert (by[(2, 2)]["biggest"], by[(2, 2)]["copies"]) == (2, 0)  # g1+g2 بس، ومصدر واحد
+    assert by[(2, 3)]["biggest"] == 3  # g1+g2+o ببصمة الورقة
+    assert (by[(8, 2)]["biggest"], by[(8, 2)]["copies"]) == (4, 1)  # g2~b وb~o: b بس بتتشال (مرة واحدة)
+    assert by[(8, 2)]["biggest_pct"] == 100.0
+
+
+def test_report_has_the_sweep_and_val_per_source(sources):
+    items = fixture_items(sources)
+    cfg = replace(CFG, sweep_image=(4, 8), sweep_note=(3, 6), target_val_boxes=1000)
+    result = make_split(items, cfg)
+    assert len(result.sweep) == 4
+    report = build_report(items, result, load_classes(FIXTURE_CLASSES), cfg, [], [], None, None)
+    assert "## تجربة حدود الشبه (T10b)" in report and "← الحالي" in report
+    assert "## المراجعة لكل فئة ومصدر" in report and "⚠ مراجعة أقل من 1000" in report
