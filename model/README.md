@@ -62,8 +62,8 @@ python prepare_data.py --source egycurrency=E --source roboflow=R --extra kaggle
 
 | الملف | فيه إيه |
 |---|---|
-| `train_colab.ipynb` | بيشتغل على Colab (أو Kaggle كخطة بديلة): تنزيل الداتا بمفاتيح Secrets ← `prepare_data.py` ← تدريب YOLO11n (early stopping وحد 3.5 ساعة، وبيكمّل من `last.pt` لو Colab فصل) ← `money.tflite` ← تقييم ومقارنة بموديل T06 على نفس الصور ← حفظ على Drive. خطوات التشغيل بالعربي في أوله |
-| `train_utils.py` | T10: لو Colab فصل، بيحسب لحد أنهي epoch يكمّل من `last.pt` في الوقت اللي فاضل (Ultralytics لوحده كان هيقف بدري) |
+| `train_colab.ipynb` | T10c: بيشتغل على Colab (Kaggle احتياطي بس): بينزّل آخر نسخة من `ain-money-data` من Kaggle (اللي `prepare_colab.ipynb` جهّزها) ويتأكد إن الفئات نفس `classes.yaml` بنفس الترتيب ← تدريب YOLO11n (early stopping وحد 3.5 ساعة، وبيكمّل من `last.pt` لو Colab فصل) ← `money.tflite` ← تقييم: كل المراجعة، و**صورنا لوحدها**، والفئات اللي مالهاش داتا، والاختبار لو موجود، ومقارنة بموديل T06 ← حفظ على Drive (`MyDrive/ain/T10c/`). خطوات التشغيل بالعربي في أوله |
+| `train_utils.py` | T10: لو Colab فصل، بيحسب لحد أنهي epoch يكمّل من `last.pt` في الوقت اللي فاضل (Ultralytics لوحده كان هيقف بدري). T10c: بيفك `images.zip` و`labels.zip` اللي Kaggle بيرجّعهم |
 | `evaluate.py` | بيقرا `predictions.csv` (الصح، والموديل قال إيه، والثقة، والصورة «نضيفة» ولا لأ، وحجم الورقة)، ويحسب الأرقام مرتين (النضيفة وكل صور المراجعة) وحسب حجم الورقة (بعيدة/قريبة)، ويقترح الحدّين من النضيفة، ويكتب `reports/metrics.md`. مع `--baseline` بيحط موديل T06 جنب الجديد على نفس الصور |
 | `STUDY_GUIDE.md` | دليل مذاكرة للتيم: الأدوات والملفات والمقاييس والقرارات وأسئلة المعيد |
 

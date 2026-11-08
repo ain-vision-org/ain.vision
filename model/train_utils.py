@@ -31,3 +31,56 @@ def resume_epochs(times: list[float], max_hours: float) -> int:
     used = seconds_used(times)
     left = max(0.0, max_hours * 3600 - used)
     return done + max(1, math.floor(left / (used / done)))
+
+
+def unpack_inner_zips(root) -> list[str]:
+    """T10c: Kaggle بيرجّع الفولدرات اللي اترفعت بـ --dir-mode zip كملفات zip جوه الداتا (images.zip، labels.zip).
+    بيفكّ كل واحد في فولدر بنفس الاسم ويمسح الـ zip. لو الـ zip جواه فولدر بنفس الاسم (images/images/...)
+    بيطلّعه خطوة لفوق. بيرجّع أسامي اللي اتفكّوا."""
+    import shutil
+    import zipfile
+    from pathlib import Path
+
+    root = Path(root)
+    done = []
+    for archive in sorted(root.glob("*.zip")):
+        target = root / archive.stem
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(target)
+        archive.unlink()
+        nested = target / archive.stem
+        if nested.is_dir() and len(list(target.iterdir())) == 1:
+            tmp = root / f".{archive.stem}_tmp"
+            nested.rename(tmp)
+            target.rmdir()
+            tmp.rename(target)
+        done.append(archive.stem)
+    return done
+
+
+def data_fingerprint(manifest) -> str:
+    """بصمة قصيرة لنسخة الداتا (من manifest.csv: كل صورة في أنهي قسم). نفس البصمة = نفس التقسيم بالظبط."""
+    import hashlib
+    from pathlib import Path
+
+    return hashlib.sha1(Path(manifest).read_bytes()).hexdigest()[:12]
+
+
+def check_same_data(downloaded_manifest, run_folders) -> str:
+    """T10c: التكملة من last.pt أو TRAINED_RUN لازم تبقى على نفس نسخة الداتا اللي التدريب بدأ عليها، وإلا
+    التدريب يكمّل على تقسيم تاني، أو التقييم يبقى على صور مراجعة الموديل شافها في التدريب (أرقام أحسن من الحقيقة).
+    run_folders: فولدرات التدريب القديم (فيها data_manifest.csv لو اتحفظ). بيرجّع بصمة الداتا المنزّلة،
+    وبيوقف (RuntimeError) لو فيه manifest محفوظ ومختلف. لو مفيش محفوظ (تدريب قبل T10c) بيكمّل من غير فحص."""
+    from pathlib import Path
+
+    new = data_fingerprint(downloaded_manifest)
+    for folder in run_folders:
+        saved = Path(folder) / "data_manifest.csv"
+        if saved.is_file():
+            old = data_fingerprint(saved)
+            if old != new:
+                raise RuntimeError(
+                    f"The training in {folder} started on another version of the data ({old}), but Kaggle now has {new} "
+                    "(prepare_colab.ipynb was run again). Continuing would mix two splits and give numbers better than "
+                    "the truth. Start a new training: clear TRAINED_RUN, or move the unfinished run folder out of ain/T10c.")
+    return new

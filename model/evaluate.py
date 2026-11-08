@@ -350,9 +350,113 @@ def comparison(new: dict, old: dict) -> list[str]:
     return lines
 
 
+# ---------- T10c: صورنا لوحدها، والفئات من غير داتا، والاختبار ----------
+
+OURS_GROUP, READY_GROUP = "صورنا", "الداتا الجاهزة"
+
+
+def sources_from_manifest(path: Path) -> dict[str, str]:
+    """من manifest.csv بتاع prepare_data.py: اسم الصورة في الداتا -> المصدر (ours، roboflow، …)."""
+    with open(path, encoding="utf-8", newline="") as f:
+        return {r["file"]: r["source"] for r in csv.DictReader(f) if r.get("file")}
+
+
+def source_group(image: str, sources: dict[str, str]) -> str | None:
+    """«صورنا» أو «الداتا الجاهزة» لصورة في predictions.csv (بالاسم بس، من غير الفولدر)."""
+    source = sources.get(Path(image).name)
+    if source is None:
+        return None
+    return OURS_GROUP if source == "ours" else READY_GROUP
+
+
+def by_source_section(rows, sources: dict[str, str], settings: dict, chosen: dict) -> list[str]:
+    """جدول: صورنا لوحدها والداتا الجاهزة لوحدها، بنفس الحدّين. صورنا أقرب للحقيقة لحد صور الاختبار."""
+    thresholds = (chosen["high"], chosen["high_found"], chosen["low"])
+    groups = {}
+    for name in (OURS_GROUP, READY_GROUP):
+        mine = [r for r in rows if source_group(r["image"], sources) == name]
+        if any(map(is_note, mine)):
+            groups[name] = evaluate(mine, settings, thresholds)
+    if not groups:
+        return []
+    t = chosen["temporary_high"] if "temporary_high" in chosen else max(settings["temporary_high"], chosen["high"])
+    sets = list(groups.items())
+    return [
+        "## صورنا لوحدها والداتا الجاهزة لوحدها (T10c)",
+        "",
+        "صور المراجعة من **صورنا** هي الأقرب لاستخدام التطبيق الحقيقي لحد ما صور الاختبار تيجي، فبصّ عليها الأول.",
+        "",
+        *table(
+            ["المقياس"] + [name for name, _ in sets],
+            [
+                ["الصور / الورق"] + [f"{s['images']} / {s['notes']}" for _, s in sets],
+                [f"رقم غلط وهو واثق (عند المؤقت {t:.2f})"] + [count(s["temporary_confident_wrong"], s["notes"]) for _, s in sets],
+                [f"«مش متأكد» من غير نت (عند المؤقت {t:.2f})"] + [count(s["temporary_unsure"], s["notes"]) for _, s in sets],
+                ["الدقة (أول توقّع، من غير حد)"] + [pct(s["accuracy"]) for _, s in sets],
+            ],
+        ),
+        "",
+    ]
+
+
+def train_box_counts(labels_dir: Path, names: list[str]) -> dict[str, int]:
+    """عدد مربعات التدريب لكل فئة (من labels/train)."""
+    counts = {n: 0 for n in names}
+    for label in Path(labels_dir).glob("*.txt"):
+        for line in label.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                counts[names[int(line.split()[0])]] += 1
+    return counts
+
+
+def no_data_section(train_counts: dict[str, int]) -> list[str]:
+    """الفئات اللي مالهاش ولا مربع تدريب: الموديل مش هيتعلمها (بتفضل في القايمة بنفس الترتيب عشان التطبيق)."""
+    empty = [c for c, n in train_counts.items() if n == 0]
+    if not empty:
+        return []
+    return [
+        "## فئات مالهاش داتا تدريب",
+        "",
+        *[f"- **`{c}`: 0 مربع تدريب**، فالموديل **ماتعلّمهاش**. فاضلة في قايمة الفئات بنفس الترتيب عشان التطبيق "
+          "(اللي بيتجاهلها لحد دلوقتي)، وأي رقم ليها في الجداول مالوش معنى." for c in empty],
+        "",
+    ]
+
+
+def test_section(test_rows, settings: dict, minimum_images: int) -> list[str]:
+    """الاختبار من صورنا (ورق تاني ويوم تاني). مفيش أو قليل = «الاختبار ناقص» والحد المؤقت فاضل زي ما هو."""
+    images = len({r["image"] for r in test_rows})
+    if not any(map(is_note, test_rows)):
+        return [
+            "## الاختبار",
+            "",
+            f"⚠ **الاختبار ناقص:** مفيش صور اختبار في الداتا (فولدر «test - اختبار» على Drive لسه مااتعملش). "
+            f"الحد العالي فاضل **{settings['temporary_high']:.2f} مؤقت**، والأرقام فوق من المراجعة بس.",
+            "",
+        ]
+    r = evaluate(test_rows, settings)
+    lines = [
+        "## الاختبار (صورنا: ورق تاني ويوم تاني)",
+        "",
+        f"- الصور / الورق: {r['images']} / {r['notes']}",
+        f"- **الحد العالي المقترح من الاختبار: {r['high']:.2f}**"
+        + ("" if r["high_found"] else " ⚠ مفيش حد بيحقق النسبة المسموحة"),
+        f"- رقم غلط وهو واثق (عند {r['high']:.2f}): {count(r['confident_wrong'], r['notes'])}",
+        f"- «مش متأكد» من غير نت (عند {r['high']:.2f}): {count(r['unsure'], r['notes'])}",
+        f"- عند المؤقت {r['temporary_high']:.2f}: غلط وهو واثق {count(r['temporary_confident_wrong'], r['notes'])}، "
+        f"و«مش متأكد» {count(r['temporary_unsure'], r['notes'])}",
+        f"- الدقة: {pct(r['accuracy'])}",
+    ]
+    if images < minimum_images:
+        lines.append(f"- ⚠ **الاختبار ناقص:** {images} صورة بس (أقل من {minimum_images})، فالحد المقترح لسه مايتعتمدش.")
+    return lines + [""]
+
+
 def write_report(clean: dict | None, everything: dict, settings: dict, out: Path,
-                 baseline: tuple[dict | None, dict] | None = None) -> str:
-    """baseline (T10): (النضيفة، الكل) لموديل T06 على نفس الصور وبنفس الحدّين، للمقارنة."""
+                 baseline: tuple[dict | None, dict] | None = None, intro: list[str] | None = None,
+                 extra: list[str] | None = None) -> str:
+    """baseline (T10): (النضيفة، الكل) لموديل T06 على نفس الصور وبنفس الحدّين، للمقارنة.
+    intro (T10c): بيحل محل المقدمة القديمة (T10 الجزء الأول). extra: أجزاء بتتحط بعد الملخص."""
     r = clean or everything  # الحدّين اتحسبوا من دي
     sets = [("النضيفة", clean), ("كل صور المراجعة", everything)] if clean else [("كل صور المراجعة", everything)]
 
@@ -360,6 +464,7 @@ def write_report(clean: dict | None, everything: dict, settings: dict, out: Path
         return [label] + [count(s[key], s[total]) for _, s in sets]
 
     lines = [
+        *(intro or [
         "# نتايج موديل الفلوس (T10، الجزء الأول)",
         "",
         "> **أرقام مبدئية.** محسوبة على صور **المراجعة (val)** بس من الداتا الجاهزة (Kaggle وRoboflow وEgyCurrency)،",
@@ -373,6 +478,7 @@ def write_report(clean: dict | None, everything: dict, settings: dict, out: Path
         "- الفكة والجنيه متشالين لحد الجزء التاني، وأي صورة فيها عملة اتشالت.",
         "- داتا Kaggle رخصتها مش محددة: مستخدمة لمشروع التخرج بس (`DATA_SOURCES.md`).",
         "",
+        ]),
         "**صور المراجعة النضيفة:** صور المراجعة اللي مفيش ولا ورقة فيها شبه أي ورقة في التدريب. البصمة بتتعمل من **جوه مربع الورقة**",
         "بس، فنفس الورقة على خلفية تانية بتتمسك. الحدّين بيتحسبوا منها لأنها أقرب للحقيقة.",
         "",
@@ -416,6 +522,7 @@ def write_report(clean: dict | None, everything: dict, settings: dict, out: Path
         "عشان التطبيق كان هيقول عليها رقم. فممكن الدقة تبقى 100% وفيه غلطات واثقة.",
         "",
     ]
+    lines += extra or []
     if baseline:  # نفس مجموعة الصور للاتنين: النضيفة لو موجودة
         lines += comparison(clean, baseline[0]) if clean and baseline[0] else comparison(everything, baseline[1])
     for name, s in sets:
@@ -430,6 +537,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--predictions", type=Path, required=True)
     p.add_argument("--baseline", type=Path, help="T10: predictions.csv لموديل T06 على نفس الصور (للمقارنة)")
+    p.add_argument("--manifest", type=Path, help="T10c: manifest.csv بتاع الداتا، عشان جدول صورنا لوحدها والداتا الجاهزة لوحدها")
     p.add_argument("--out", type=Path, default=MODEL_DIR / "reports" / "metrics.md")
     p.add_argument("--config", type=Path, default=MODEL_DIR / "data_config.yaml")
     args = p.parse_args(argv)
@@ -440,7 +548,8 @@ def main(argv=None) -> int:
         return 1
     clean, everything = evaluate_both(rows, settings)
     baseline = evaluate_baseline(read_predictions(args.baseline), clean or everything, settings) if args.baseline else None
-    print(write_report(clean, everything, settings, args.out, baseline))
+    extra = by_source_section(rows, sources_from_manifest(args.manifest), settings, clean or everything) if args.manifest else None
+    print(write_report(clean, everything, settings, args.out, baseline, extra=extra))
     print(f"✓ اتكتب {args.out}")
     return 0
 

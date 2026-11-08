@@ -9,7 +9,7 @@ from pathlib import Path
 
 NOTEBOOK = Path(__file__).resolve().parent.parent / "train_colab.ipynb"
 CELLS = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
-KEY_NAMES = {"KAGGLE_API_TOKEN", "ROBOFLOW_API_KEY", "GH_TOKEN"}
+KEY_NAMES = {"KAGGLE_API_TOKEN", "GH_TOKEN"}  # T10c: Roboflow مش محتاجينه (الداتا جاهزة على Kaggle)
 
 
 def source(cell) -> str:
@@ -28,6 +28,8 @@ def test_first_cell_is_arabic_steps_with_exact_key_names():
         assert f"`{name}`" in first
     assert "Contents: Read-only" in first
     assert "train_colab_results.ipynb" in first  # النسخة بالنتايج على Drive
+    assert "`ain-money-data`" in first and "prepare_colab.ipynb" in first and "Save a copy in GitHub" in first
+    assert "ROBOFLOW_API_KEY" not in first
 
 
 def test_every_code_cell_has_a_short_explanation_before_it():
@@ -68,8 +70,9 @@ def test_results_go_to_drive_not_lost_on_disconnect():
 
 def test_steps_in_order():
     code = "\n".join(code_cells())
-    steps = ["get_secret(name)", "drive.mount", "git", "--list-names", "prepare_data.py {SOURCE_ARGS} --sources-csv {SOURCES_CSV}\"", ".train(", 'format="litert"',
-             "ev.match_image", "ev.evaluate", "get_ipynb"]
+    steps = ["get_secret(name)", "drive.mount", "git", '"kaggle", "datasets", "download"', "unpack_inner_zips(DATA_DIR)",
+             "names != load_classes().ids", "ev.train_box_counts(", ".train(", 'format="litert"', "ev.match_image",
+             "ev.evaluate", "get_ipynb"]
     positions = [code.index(s) for s in steps]
     assert positions == sorted(positions)
 
@@ -93,36 +96,44 @@ def test_t10_training_settings():
     assert 'MODEL_NAME = "yolo11n.pt"' in settings
     assert "PATIENCE = " in settings and "MAX_HOURS = " in settings
     assert "scale=0.75" in settings and "mosaic=1.0" in settings
-    assert "egycurrency-detectron" in settings
+    assert 'KAGGLE_DATASET = "ainvision/ain-money-data"' in settings  # T10c: الداتا من T10b
     train_cell = next(c for c in code_cells() if "model.train(" in c)
     for arg in ("patience=PATIENCE", "time=MAX_HOURS", "**AUGMENT", "project=SAVE"):
         assert arg in train_cell, arg
 
 
 
-def test_sources_are_two_lists_and_a_bad_source_is_skipped():
-    """T10: مصادر قوية وإضافية في خلية الإعدادات، وأي مصدر فيه مشكلة بيتعدّى بسببه من غير ما يوقف الباقي."""
-    settings = settings_cell()
-    namespace = {}
-    exec(settings.split("# Training")[0], namespace)
-    strong = [name for name, _, _ in namespace["STRONG_SOURCES"]]
-    assert strong == ["egycurrency", "roboflow", "banha"]  # الترتيب = مين نسخته بتفضل
-    extra = dict((name, link) for name, link, _ in namespace["EXTRA_SOURCES"])
-    assert extra["kaggle"] == "egyptiris/egyptian-currency" and len(extra) == 9
-    assert namespace["USE_EXTRA"] is True
-    names = strong + list(extra)
-    assert len(set(names)) == len(names) and all(re.match(r"^[a-z][a-z0-9_]*$", n) for n in names)
+def test_t10c_data_comes_from_kaggle_not_from_sources():
+    """T10c: مفيش تنزيل مصادر ولا تجهيز هنا: آخر نسخة من ain-money-data، وفئاتها لازم نفس classes.yaml بنفس الترتيب."""
     code = "\n".join(code_cells())
-    assert "except Exception as error:  # one bad source must not stop the others" in code
-    assert '"no version to download on Roboflow"' in code and "not boxes" in code
-    assert '--source {r[\'source\']}={r[\'folder\']}" if r["level"] == "strong" else f"--extra' in code
-    assert 'open(f"{SAVE}/sources.md", "w")' in code  # جدول المصادر بالرخصة
+    for gone in ("STRONG_SOURCES", "EXTRA_SOURCES", "prepare_data.py", "Roboflow", "roboflow"):
+        assert gone not in code, gone
+    data_cell = next(c for c in code_cells() if '"kaggle", "datasets", "download"' in c)
+    assert '"-d", KAGGLE_DATASET' in data_cell and "train_utils.unpack_inner_zips(DATA_DIR)" in data_cell
+    assert "if names != load_classes().ids:" in data_cell  # التطبيق معتمد على الترتيب
+    assert 'data["path"] = str(DATA_DIR)' in data_cell
+    assert "SOURCES = ev.sources_from_manifest(" in code and 'f"{SAVE}/data_{name}"' in code
+
+
+def test_t10c_report_has_ours_no_data_classes_and_test():
+    code = "\n".join(code_cells())
+    metrics = next(c for c in code_cells() if "ev.write_report(" in c)
+    for part in ("ev.by_source_section(rows, SOURCES, settings, result)", "ev.no_data_section(TRAIN_COUNTS)",
+                 'ev.test_section(test_rows, settings, settings["test_min_images"])', "intro=INTRO", "extra=EXTRA"):
+        assert part in metrics, part
+    assert "{settings['temporary_high']:.2f} مؤقت" in metrics  # الرقم من data_config.yaml، مش مكتوب بإيده
+    assert "0.90" not in metrics
+    assert "مفيش صور مننا في المراجعة" in metrics  # الجدول مايختفيش من غير ما حد ياخد باله
+    predictions = next(c for c in code_cells() if "def write_predictions" in c)
+    assert 'write_predictions(TFLITE, PREDICTIONS_TEST, split="test")' in predictions
+    assert 'int(split != "val" or image in clean)' in predictions
+    assert "ev.train_box_counts(DATA_DIR" in code
 
 
 def test_resume_from_last_pt_in_the_same_drive_folder():
     """لو Colab فصل في النص: Run all بيكمّل من last.pt في نفس فولدر Drive، والتدريب اللي خلص بيتعلّم DONE."""
     code = "\n".join(code_cells())
-    assert 'RUNS_ROOT = "/content", "/content/drive/MyDrive/ain/T10"' in code
+    assert 'RUNS_ROOT = "/content", "/content/drive/MyDrive/ain/T10c"' in code
     assert "SAVE = RESUME_FROM or" in code
     train_cell = next(c for c in code_cells() if "model.train(" in c)
     assert 'last = f"{RUN_DIR}/weights/last.pt"' in train_cell and "YOLO(last).train(resume=True)" in train_cell
@@ -137,12 +148,22 @@ def test_compares_with_the_t06_model_on_the_same_images():
     code = "\n".join(code_cells())
     assert "T06_COMMIT" in code and ':app/assets/model/money.tflite"' in code
     assert "write_predictions(T06_TFLITE, PREDICTIONS_T06)" in code
-    assert "ev.write_report(clean_result, all_result, settings, Path(METRICS), baseline)" in code
+    assert "ev.write_report(clean_result, all_result, settings, Path(METRICS), baseline, intro=INTRO, extra=EXTRA)" in code
 
 
 def test_runs_on_kaggle_too():
     code = "\n".join(code_cells())
     assert 'ON_KAGGLE = os.path.isdir("/kaggle/working")' in code
-    assert '"/kaggle/working/ain/T10"' in code
+    assert '"/kaggle/working/ain/T10c"' in code
     assert "/content/sources" not in code and "/content/ain.vision" not in code  # كله تحت WORK
     assert "Kaggle Notebooks" in source(CELLS[0])
+
+
+def test_t10c_same_data_version_when_continuing():
+    """التكملة أو TRAINED_RUN على نسخة داتا تانية بتوقف (train_utils.check_same_data، متختبر لوحده)، والبصمة في التقرير."""
+    data_cell = next(c for c in code_cells() if '"kaggle", "datasets", "download"' in c)
+    assert "old_runs = [Path(TRAINED_RUN).parent] if TRAINED_RUN else ([Path(SAVE)] if RESUME_FROM else [])" in data_cell
+    assert 'train_utils.check_same_data(DATA_DIR / "manifest.csv", old_runs)' in data_cell
+    assert 'shutil.copy(DATA_DIR / "manifest.csv", f"{SAVE}/data_manifest.csv")' in data_cell
+    assert data_cell.index("check_same_data") < data_cell.index('f"{SAVE}/data_manifest.csv"')  # يقارن قبل ما يكتب
+    assert "data fingerprint {DATA_ID}" in data_cell

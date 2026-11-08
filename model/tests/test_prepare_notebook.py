@@ -74,13 +74,10 @@ def test_settings():
     assert namespace["KAGGLE_DATASET"] == "ain-money-data"
     assert re.fullmatch(r"[a-z0-9][a-z0-9-]*", namespace["KAGGLE_USER"])  # اسم مستخدم Kaggle (مش سر)
     assert namespace["PHOTOS_FOLDER"] == "تصوير الفلوس" and namespace["CONTINUE_WITHOUT_REVIEW"] is False
-    # نفس المصادر الجاهزة اللي في نوت بوك التدريب (T10a)
-    train = json.loads((NOTEBOOK.parent / "train_colab.ipynb").read_text(encoding="utf-8"))["cells"]
-    train_settings = next(source(c) for c in train if c["cell_type"] == "code")
-    train_ns = {}
-    exec(train_settings.split("# Training")[0], train_ns)
-    assert namespace["STRONG_SOURCES"] == train_ns["STRONG_SOURCES"]
-    assert namespace["EXTRA_SOURCES"] == train_ns["EXTRA_SOURCES"]
+    # المصادر الجاهزة (T10a): بقت هنا بس من T10c (نوت بوك التدريب بياخد الداتا جاهزة من Kaggle)
+    assert [name for name, _, _ in namespace["STRONG_SOURCES"]] == ["egycurrency", "roboflow", "banha"]
+    extra = dict((name, link) for name, link, _ in namespace["EXTRA_SOURCES"])
+    assert extra["kaggle"] == "egyptiris/egyptian-currency" and len(extra) == 9
 
 
 def test_steps_in_order():
