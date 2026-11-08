@@ -35,6 +35,7 @@ def test_first_cell_is_arabic_steps():
     for name in KEY_NAMES:
         assert f"`{name}`" in first
     for words in ("`ain-money`", "`ain-money-data`", "Private", "test - اختبار", "الاختبار ناقص", "KAGGLE_USER",
+                  "Save a copy in Drive",
                   "Create New Version", "Auto-Orient", "CONTINUE_WITHOUT_REVIEW", "GPS"):
         assert words in first, words
 
@@ -70,7 +71,8 @@ def test_settings():
     namespace = {}
     exec(code_cells()[0], namespace)
     assert namespace["ROBOFLOW_PROJECT"] == "ain-money" and namespace["ROBOFLOW_WORKSPACE"]
-    assert namespace["KAGGLE_DATASET"] == "ain-money-data" and namespace["KAGGLE_USER"] == ""
+    assert namespace["KAGGLE_DATASET"] == "ain-money-data"
+    assert re.fullmatch(r"[a-z0-9][a-z0-9-]*", namespace["KAGGLE_USER"])  # اسم مستخدم Kaggle (مش سر)
     assert namespace["PHOTOS_FOLDER"] == "تصوير الفلوس" and namespace["CONTINUE_WITHOUT_REVIEW"] is False
     # نفس المصادر الجاهزة اللي في نوت بوك التدريب (T10a)
     train = json.loads((NOTEBOOK.parent / "train_colab.ipynb").read_text(encoding="utf-8"))["cells"]
