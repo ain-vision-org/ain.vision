@@ -87,3 +87,10 @@ def unpack_shard(shard: Path, entry: dict, data_dir: Path) -> int:
         z.extractall(data_dir)
     shard.unlink()
     return len(names)
+
+
+def missing_on_kaggle(listing: str, info: dict) -> list[str]:
+    """الملفات اللي المفروض تبقى على Kaggle (الأجزاء وshards.json والصغيرة المطلوبة) ومش في ناتج
+    `kaggle datasets files`. لو الأجزاء ناقصة يبقى Kaggle فكّها (زي ما عمل في images.zip)."""
+    wanted = [s["name"] for s in info["shards"]] + [SHARDS_FILE, *REQUIRED_SMALL]
+    return [name for name in wanted if name not in (listing or "")]

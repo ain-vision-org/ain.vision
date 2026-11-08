@@ -75,3 +75,11 @@ def test_pack_needs_images_and_the_required_small_files(tmp_path):
     (data / "manifest.csv").unlink()
     with pytest.raises(ValueError, match="manifest.csv"):
         kp.pack_for_kaggle(data, tmp_path / "up2")
+
+
+def test_missing_on_kaggle_finds_parts_kaggle_unpacked():
+    info = {"shards": [{"name": "ain-data-000.bin"}, {"name": "ain-data-001.bin"}]}
+    listing = "name  size  creationDate\nain-data-000.bin  500MB\nain-data-001.bin  400MB\nshards.json 1KB\ndata.yaml 1KB\nmanifest.csv 2MB\n"
+    assert kp.missing_on_kaggle(listing, info) == []
+    unpacked = "name size\nimages/train/a.jpg 1KB\nshards.json 1KB\ndata.yaml 1KB\nmanifest.csv 2MB\n"
+    assert kp.missing_on_kaggle(unpacked, info) == ["ain-data-000.bin", "ain-data-001.bin"]

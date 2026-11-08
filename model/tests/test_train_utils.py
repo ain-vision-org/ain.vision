@@ -139,3 +139,21 @@ def test_download_a_missing_part_says_which(tmp_path):
     _, kaggle_dir = _packed(tmp_path)
     with pytest.raises(RuntimeError, match=r"part 2/\d+ \(ain-data-001.bin\)"):
         tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", _fake_cli(kaggle_dir, [], broken=("ain-data-001.bin",)))
+
+
+def test_download_exit_0_but_another_name_says_what_arrived(tmp_path):
+    """الأداة خرجت 0 بس الملف نزل باسم تاني: الرسالة لازم تقول إيه اللي نزل، مش فاضية."""
+    import pytest
+
+    _, kaggle_dir = _packed(tmp_path)
+    good = _fake_cli(kaggle_dir, [])
+
+    def cli(args):
+        if "-f" in args and args[args.index("-f") + 1] == "ain-data-000.bin":
+            dest = args[args.index("-p") + 1]
+            (tmp_path / "d" / "ain-data-000.bin.zip").write_text("wrapped")  # اسم تاني
+            return 0, ""
+        return good(args)
+
+    with pytest.raises(RuntimeError, match=r"files here: .*ain-data-000.bin.zip"):
+        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli)

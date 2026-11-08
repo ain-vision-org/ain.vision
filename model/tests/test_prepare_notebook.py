@@ -132,6 +132,10 @@ def test_kaggle_upload_is_a_few_parts_not_thousands_of_files():
     assert '"-p", str(UPLOAD_DIR)' in cell and cell.count('"-p", str(UPLOAD_DIR)') == 2
     assert 'UPLOAD_DIR / "dataset-metadata.json"' in cell
     assert "ain-data-000.bin" in source(CELLS[0])
+    # Kaggle ممكن يفك الأجزاء تاني: بنتأكد هنا (مش في التدريب) إن أساميها موجودة بعد ما الحالة تبقى ready
+    assert cell.index('"datasets", "create"') < cell.index('"datasets", "files", DATASET_ID')
+    assert "kaggle_pack.missing_on_kaggle(listing, packed)" in cell and 'if status == "ready":' in cell
+    assert "time.sleep(30)" in cell and "range(60)" in cell  # مستني لحد 30 دقيقة، مش للأبد
 
 
 def test_kaggle_dataset_is_private():

@@ -102,7 +102,10 @@ def download_prepared(dataset: str, dest, run_cli) -> tuple[str, int | None]:
 
     def get(handle, name):
         code, out = run_cli(["datasets", "download", handle, "-f", name, "-p", str(dest), "--unzip", "-q"])
-        return code == 0 and (dest / name).is_file(), out.strip()[-300:]
+        if code == 0 and (dest / name).is_file():
+            return True, ""
+        here = sorted(p.name for p in dest.iterdir())[:20]  # لو نزل باسم تاني، الرسالة تقول اسمه
+        return False, f"{out.strip()[-300:] or 'no message'} (files here: {', '.join(here) or 'none'})"
 
     handles = [f"{dataset}/{version}", dataset] if version else [dataset]
     errors = []
