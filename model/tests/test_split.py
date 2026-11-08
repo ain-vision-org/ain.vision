@@ -411,8 +411,9 @@ def test_threshold_sweep_counts_groups_and_copies():
     by = {(r["image"], r["note"]): r for r in rows}
     assert (by[(2, 2)]["biggest"], by[(2, 2)]["copies"]) == (2, 0)  # g1+g2 بس، ومصدر واحد
     assert by[(2, 3)]["biggest"] == 3  # g1+g2+o ببصمة الورقة
-    assert (by[(8, 2)]["biggest"], by[(8, 2)]["copies"]) == (4, 1)  # g2~b وb~o: b بس بتتشال (مرة واحدة)
-    assert by[(8, 2)]["biggest_pct"] == 100.0
+    # g2~b وb~o: b بس بتتشال (مرة واحدة)، والنسخة اللي اتشالت مابتربطش g2 بـ o
+    assert (by[(8, 2)]["biggest"], by[(8, 2)]["copies"]) == (2, 1)
+    assert by[(8, 3)]["biggest"] == 3 and by[(8, 3)]["biggest_pct"] == 75.0
 
 
 def test_report_has_the_sweep_and_val_per_source(sources):
@@ -423,3 +424,42 @@ def test_report_has_the_sweep_and_val_per_source(sources):
     report = build_report(items, result, load_classes(FIXTURE_CLASSES), cfg, [], [], None, None)
     assert "## تجربة حدود الشبه (T10b)" in report and "← الحالي" in report
     assert "## المراجعة لكل فئة ومصدر" in report and "⚠ مراجعة أقل من 1000" in report
+
+
+def test_a_dropped_copy_does_not_join_two_kept_images():
+    """جاهزة (gp) ~ نسخة (banha، بتتشال لأنها شبه gp) ~ جاهزة تانية (kaggle، أضعف من banha ومش شبه gp):
+    kaggle بتتشال كمان (شبه banha مباشرةً). بس صورتين باقيين مربوطين بنسخة اتشالت بس بيبقوا مجموعتين."""
+    a, b, c = chain_thumbs()
+    items = sorted([thumb_item("gp/a", "gp", a), thumb_item("banha/b", "banha", b),
+                    thumb_item("gp/c", "gp", c)], key=lambda it: it.key)
+    result = make_split(items, CFG, {"gp": 0, "banha": 1})
+    assert result.dropped == {"banha/b": DROP_CROSS_COPY}
+    assert result.group["gp/a"] != result.group["gp/c"]  # من غير banha مش شبه بعض
+
+
+def test_random_test_mode_does_not_use_the_big_group():
+    """الوضع العشوائي (T05/T10a): صورنا اللي في نفس المجموعة الكبيرة بس بأرقام ورق وأيام مختلفة ومش شبه بعض
+    مباشرةً بيفضلوا بلوكات منفصلة، فينفع يبقى فيه اختبار وتدريب."""
+    a, b, c = chain_thumbs()
+    items = sorted([thumb_item("gp/b", "gp", b),  # الكوبري بين صورتين مننا
+                    thumb_item("ours/a", "ours", a, note_id="1", date="20261101"),
+                    thumb_item("ours/c", "ours", c, note_id="2", date="20261102")], key=lambda it: it.key)
+    result = make_split(items, replace(CFG, ours_test_fraction=0.5), {"gp": 0})
+    assert verify_split(items, result) == []
+    assert TEST in {result.split.get("ours/a"), result.split.get("ours/c")}
+    assert not any("كل صورنا مجموعة واحدة" in w for w in result.warnings)
+
+
+def test_a_test_copy_still_protects_its_neighbours():
+    """صورتين في فولدر الاختبار شبه بعض (ت1 وت2): ت2 بتتشال كنسخة، والصورة اللي شبه ت2 (ومش شبه ت1) بتتشال برضه."""
+    a, b, c = chain_thumbs()
+    items = sorted([
+        thumb_item("ours/t1", "ours", a, note_id="1", date="20261105", forced_test=True),
+        thumb_item("ours/t2", "ours", b, note_id="2", date="20261105", forced_test=True),
+        thumb_item("ours/y", "ours", c, note_id="3", date="20261031"),  # من صورنا في يوم تاني، شبه ت2 بس
+    ], key=lambda it: it.key)
+    result = make_split(items, FOLDER_CFG)
+    assert verify_split(items, result) == []
+    assert result.split["ours/t1"] == TEST
+    assert result.dropped["ours/t2"] == DROP_TEST_COPY
+    assert result.dropped["ours/y"] == DROP_LEAK

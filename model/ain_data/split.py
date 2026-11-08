@@ -155,7 +155,8 @@ def threshold_sweep(items: list[Item], image_d: dict[tuple[int, int], int], note
         img = [p for p, d in image_d.items() if d <= di]
         copies = cross_source_copies(items, img, rank)
         for dn in note_steps:
-            uf = global_groups(items, img + [p for p, d in note_d.items() if d <= dn])
+            pairs = img + [p for p, d in note_d.items() if d <= dn]
+            uf = global_groups(items, [(i, j) for i, j in pairs if i not in copies and j not in copies])
             sizes = [len(g) for g in uf.groups()]
             biggest = max(sizes, default=0)
             rows.append({"image": di, "note": dn, "groups": len(sizes), "biggest": biggest,
@@ -195,12 +196,14 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
     if cfg.sweep_image and cfg.sweep_note:
         result.sweep = threshold_sweep(items, image_d, note_d, rank or {}, cfg.sweep_image, cfg.sweep_note)
     image_pairs = sorted(p for p, d in image_d.items() if d <= cfg.hash_max_distance)
-    for i in sorted(cross_source_copies(items, image_pairs, rank or {})):
+    copies = cross_source_copies(items, image_pairs, rank or {})
+    for i in sorted(copies):
         result.dropped[items[i].key] = DROP_CROSS_COPY
     by_note = sorted(p for p, d in note_d.items() if d <= cfg.note_hash_max_distance)
     result.pairs = sorted(set(image_pairs) | set(by_note))
     result.note_pairs = len(set(by_note) - set(image_pairs))
-    uf = global_groups(items, result.pairs)
+    # النسخ اللي اتشالت مابتربطش صور باقية ببعض (T10b: كانت كباري بين المصادر)
+    uf = global_groups(items, [(i, j) for i, j in result.pairs if i not in copies and j not in copies])
     groups = uf.groups()
     for gid, members in enumerate(groups):
         for i in members:
@@ -234,10 +237,14 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
         for i, j in result.pairs:
             if i in eligible_set and j in eligible_set:
                 d.union(i, j)
-        for members in groups:  # نفس الأصل في Roboflow
-            inside = [i for i in members if i in eligible_set]
-            for i in inside[1:]:
-                d.union(inside[0], i)
+        first_origin_d: dict[str, int] = {}  # نفس الأصل في Roboflow بس (مش المجموعة كلها: T10b)
+        for i in eligible:
+            o = items[i].origin
+            if o:
+                if o in first_origin_d:
+                    d.union(first_origin_d[o], i)
+                else:
+                    first_origin_d[o] = i
         blocks = d.groups(eligible)
         if len(blocks) < 2:
             result.warnings.append(
@@ -278,6 +285,7 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
                 result.warnings.append("كل مجموعات صورنا راحت الاختبار؛ مفيش صور لينا في التدريب")
 
     # نسخة واحدة بس من كل صورة في الاختبار (Roboflow ممكن يكون عامل augmentation)
+    test_copies: set[int] = set()
     if test:
         same = UnionFind(len(items))
         first_origin: dict[str, int] = {}
@@ -295,12 +303,14 @@ def make_split(items: list[Item], cfg: DataConfig, rank: dict[str, int] | None =
             for i in members[1:]:
                 result.dropped[items[i].key] = DROP_TEST_COPY
                 test.discard(i)
+                test_copies.add(i)
 
     for i in sorted(test):
         result.split[items[i].key] = TEST
 
     # 3. حماية الاختبار: بالشبه المباشر بس (T10b)، مش بالمجموعة كلها
-    for i in sorted(direct_neighbours(items, result.pairs, test)):
+    # والنسخ اللي اتشالت من الاختبار كمان: اللي شبهها شبه صورة اختبار تقريبًا
+    for i in sorted(direct_neighbours(items, result.pairs, test | test_copies)):
         if items[i].key not in result.dropped:
             result.dropped[items[i].key] = DROP_LEAK
     if test:
