@@ -42,3 +42,19 @@ def test_unpack_inner_zips_both_layouts(tmp_path):
     assert (tmp_path / "labels" / "train" / "a.txt").is_file()
     assert not list(tmp_path.glob("*.zip")) and not list(tmp_path.glob(".*_tmp"))
     assert tu.unpack_inner_zips(tmp_path) == []  # تاني مرة: مفيش حاجة
+
+
+def test_check_same_data_stops_on_another_split(tmp_path):
+    """التكملة أو TRAINED_RUN على نسخة داتا تانية (prepare_colab اشتغل تاني): لازم يوقف، وإلا الأرقام تبقى أحسن من الحقيقة."""
+    import pytest
+
+    downloaded = tmp_path / "manifest.csv"
+    downloaded.write_text("split,file\ntrain,a.jpg\nval,b.jpg\n")
+    run = tmp_path / "run"
+    run.mkdir()
+    assert tu.check_same_data(downloaded, [run]) == tu.data_fingerprint(downloaded)  # مفيش محفوظ: يكمّل
+    (run / "data_manifest.csv").write_text(downloaded.read_text())
+    assert tu.check_same_data(downloaded, [run, tmp_path / "missing"]) == tu.data_fingerprint(downloaded)
+    (run / "data_manifest.csv").write_text("split,file\ntrain,b.jpg\nval,a.jpg\n")  # نفس الصور، تقسيم تاني
+    with pytest.raises(RuntimeError, match="another version of the data"):
+        tu.check_same_data(downloaded, [run])

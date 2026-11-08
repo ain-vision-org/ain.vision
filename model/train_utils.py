@@ -56,3 +56,31 @@ def unpack_inner_zips(root) -> list[str]:
             tmp.rename(target)
         done.append(archive.stem)
     return done
+
+
+def data_fingerprint(manifest) -> str:
+    """بصمة قصيرة لنسخة الداتا (من manifest.csv: كل صورة في أنهي قسم). نفس البصمة = نفس التقسيم بالظبط."""
+    import hashlib
+    from pathlib import Path
+
+    return hashlib.sha1(Path(manifest).read_bytes()).hexdigest()[:12]
+
+
+def check_same_data(downloaded_manifest, run_folders) -> str:
+    """T10c: التكملة من last.pt أو TRAINED_RUN لازم تبقى على نفس نسخة الداتا اللي التدريب بدأ عليها، وإلا
+    التدريب يكمّل على تقسيم تاني، أو التقييم يبقى على صور مراجعة الموديل شافها في التدريب (أرقام أحسن من الحقيقة).
+    run_folders: فولدرات التدريب القديم (فيها data_manifest.csv لو اتحفظ). بيرجّع بصمة الداتا المنزّلة،
+    وبيوقف (RuntimeError) لو فيه manifest محفوظ ومختلف. لو مفيش محفوظ (تدريب قبل T10c) بيكمّل من غير فحص."""
+    from pathlib import Path
+
+    new = data_fingerprint(downloaded_manifest)
+    for folder in run_folders:
+        saved = Path(folder) / "data_manifest.csv"
+        if saved.is_file():
+            old = data_fingerprint(saved)
+            if old != new:
+                raise RuntimeError(
+                    f"The training in {folder} started on another version of the data ({old}), but Kaggle now has {new} "
+                    "(prepare_colab.ipynb was run again). Continuing would mix two splits and give numbers better than "
+                    "the truth. Start a new training: clear TRAINED_RUN, or move the unfinished run folder out of ain/T10c.")
+    return new

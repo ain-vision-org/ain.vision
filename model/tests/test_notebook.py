@@ -121,7 +121,9 @@ def test_t10c_report_has_ours_no_data_classes_and_test():
     for part in ("ev.by_source_section(rows, SOURCES, settings, result)", "ev.no_data_section(TRAIN_COUNTS)",
                  'ev.test_section(test_rows, settings, settings["test_min_images"])', "intro=INTRO", "extra=EXTRA"):
         assert part in metrics, part
-    assert "0.90 مؤقت" in metrics  # قرار صاحب المشروع في T10c
+    assert "{settings['temporary_high']:.2f} مؤقت" in metrics  # الرقم من data_config.yaml، مش مكتوب بإيده
+    assert "0.90" not in metrics
+    assert "مفيش صور مننا في المراجعة" in metrics  # الجدول مايختفيش من غير ما حد ياخد باله
     predictions = next(c for c in code_cells() if "def write_predictions" in c)
     assert 'write_predictions(TFLITE, PREDICTIONS_TEST, split="test")' in predictions
     assert 'int(split != "val" or image in clean)' in predictions
@@ -155,3 +157,13 @@ def test_runs_on_kaggle_too():
     assert '"/kaggle/working/ain/T10c"' in code
     assert "/content/sources" not in code and "/content/ain.vision" not in code  # كله تحت WORK
     assert "Kaggle Notebooks" in source(CELLS[0])
+
+
+def test_t10c_same_data_version_when_continuing():
+    """التكملة أو TRAINED_RUN على نسخة داتا تانية بتوقف (train_utils.check_same_data، متختبر لوحده)، والبصمة في التقرير."""
+    data_cell = next(c for c in code_cells() if '"kaggle", "datasets", "download"' in c)
+    assert "old_runs = [Path(TRAINED_RUN).parent] if TRAINED_RUN else ([Path(SAVE)] if RESUME_FROM else [])" in data_cell
+    assert 'train_utils.check_same_data(DATA_DIR / "manifest.csv", old_runs)' in data_cell
+    assert 'shutil.copy(DATA_DIR / "manifest.csv", f"{SAVE}/data_manifest.csv")' in data_cell
+    assert data_cell.index("check_same_data") < data_cell.index('f"{SAVE}/data_manifest.csv"')  # يقارن قبل ما يكتب
+    assert "data fingerprint {DATA_ID}" in data_cell
