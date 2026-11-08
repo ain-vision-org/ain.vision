@@ -84,3 +84,43 @@ def check_same_data(downloaded_manifest, run_folders) -> str:
                     "(prepare_colab.ipynb was run again). Continuing would mix two splits and give numbers better than "
                     "the truth. Start a new training: clear TRAINED_RUN, or move the unfinished run folder out of ain/T10c.")
     return new
+
+
+def parse_version(text: str) -> int | None:
+    """رقم النسخة من ناتج `kaggle datasets status X --format json(current_version_number)`."""
+    import re
+
+    m = re.search(r'"current_version_number"\s*:\s*(\d+)', text or "")
+    return int(m.group(1)) if m else None
+
+
+def download_prepared(dataset: str, dest, run_cli, hub_download) -> tuple[str, int | None]:
+    """T10c: تنزيل ain-money-data لـ dest، بأكتر من طريقة:
+    1. رقم آخر نسخة (`kaggle datasets status --format json(current_version_number)`).
+    2. `kaggle datasets download owner/slug/N` بالنسخة صريحة: من غير رقم نسخة Kaggle رجّع 404 للداتا الخاصة
+       (أول تشغيل لـ T10c، kaggle==2.2.5).
+    3. لو فشل: kagglehub (طريق تاني في الكود؛ بيجيب رقم النسخة لوحده)، وبنسخ اللي نزل لـ dest.
+    run_cli(args) -> (كود الخروج، الناتج). hub_download(handle) -> فولدر اللي نزل.
+    بيرجّع (الطريقة، رقم النسخة)، أو RuntimeError فيه سبب فشل كل طريقة."""
+    import shutil
+    from pathlib import Path
+
+    dest = Path(dest)
+    errors = []
+    code, out = run_cli(["datasets", "status", dataset, "--format", "json(current_version_number)"])
+    version = parse_version(out) if code == 0 else None
+    if version is None:
+        errors.append(f"version number: {out.strip()[-300:]}")
+    handle = f"{dataset}/{version}" if version else dataset
+    code, out = run_cli(["datasets", "download", handle, "-p", str(dest), "--unzip", "-q"])
+    if code == 0 and dest.is_dir() and any(dest.iterdir()):
+        return "kaggle", version
+    errors.append(f"kaggle datasets download {handle}: {out.strip()[-300:]}")
+    shutil.rmtree(dest, ignore_errors=True)
+    try:
+        got = Path(hub_download(f"{dataset}/versions/{version}" if version else dataset))
+        shutil.copytree(got, dest)
+        return "kagglehub", version
+    except Exception as exc:  # noqa: BLE001 - كل الأسباب بتتجمع في رسالة واحدة
+        errors.append(f"kagglehub: {str(exc)[-300:]}")
+    raise RuntimeError("Could not download " + dataset + ":\n- " + "\n- ".join(errors))

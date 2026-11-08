@@ -58,3 +58,67 @@ def test_check_same_data_stops_on_another_split(tmp_path):
     (run / "data_manifest.csv").write_text("split,file\ntrain,b.jpg\nval,a.jpg\n")  # نفس الصور، تقسيم تاني
     with pytest.raises(RuntimeError, match="another version of the data"):
         tu.check_same_data(downloaded, [run])
+
+
+def test_parse_version():
+    assert tu.parse_version('{"current_version_number": 2}') == 2
+    assert tu.parse_version("Dataset URL ...\n{\"current_version_number\":12}\n") == 12
+    assert tu.parse_version("404 Client Error") is None and tu.parse_version(None) is None
+
+
+def _fake_cli(responses, calls, dest_files=None):
+    def run(args):
+        calls.append(args)
+        code, out = responses[args[1]]
+        if args[1] == "download" and code == 0 and dest_files is not None:
+            dest = args[args.index("-p") + 1]
+            import pathlib
+            pathlib.Path(dest).mkdir(parents=True, exist_ok=True)
+            for name in dest_files:
+                (pathlib.Path(dest) / name).write_text("x")
+        return code, out
+    return run
+
+
+def test_download_asks_for_the_version_then_downloads_it(tmp_path):
+    """من غير رقم النسخة Kaggle رجّع 404 للداتا الخاصة: لازم ننزّل owner/slug/N."""
+    calls = []
+    cli = _fake_cli({"status": (0, '{"current_version_number": 2}'), "download": (0, "")}, calls, ["data.yaml"])
+    method, version = tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, lambda h: 1 / 0)
+    assert (method, version) == ("kaggle", 2)
+    assert calls[1][:3] == ["datasets", "download", "ainvision/ain-money-data/2"]
+    assert (tmp_path / "d" / "data.yaml").is_file()
+
+
+def test_download_falls_back_to_kagglehub(tmp_path):
+    calls, handles = [], []
+    cli = _fake_cli({"status": (0, '{"current_version_number": 2}'), "download": (1, "404 Client Error: Not Found")}, calls)
+    hub = tmp_path / "hub"
+    (hub / "images.zip").parent.mkdir(parents=True)
+    (hub / "images.zip").write_text("z")
+
+    def hub_download(handle):
+        handles.append(handle)
+        return str(hub)
+
+    method, version = tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, hub_download)
+    assert (method, version) == ("kagglehub", 2)
+    assert handles == ["ainvision/ain-money-data/versions/2"]
+    assert (tmp_path / "d" / "images.zip").is_file()
+
+
+def test_download_without_version_and_all_ways_failing_says_why(tmp_path):
+    import pytest
+
+    calls = []
+    cli = _fake_cli({"status": (1, "403 Forbidden"), "download": (1, "404 Client Error: Not Found")}, calls)
+
+    def hub_download(handle):
+        assert handle == "ainvision/ain-money-data"  # من غير رقم نسخة
+        raise PermissionError("not allowed")
+
+    with pytest.raises(RuntimeError) as err:
+        tu.download_prepared("ainvision/ain-money-data", tmp_path / "d", cli, hub_download)
+    text = str(err.value)
+    assert "403 Forbidden" in text and "404 Client Error" in text and "kagglehub: not allowed" in text
+    assert calls[1][2] == "ainvision/ain-money-data"
