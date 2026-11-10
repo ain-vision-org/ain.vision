@@ -32,6 +32,9 @@ abstract class MoneyDetector {
   /// الموديل شغال على GPU دلوقتي.
   bool get usingGpu;
 
+  /// الموديل مفتوح. لو بقى false بعد ما كان شغال (الرجوع من الـ GPU فشل): الفلوس مش شغالة.
+  bool get isLoaded;
+
   /// آخر مرة طلبنا GPU، فشل ورجعنا CPU.
   bool get gpuFailed;
 
@@ -57,6 +60,9 @@ class TfliteMoneyDetector implements MoneyDetector {
   bool get gpuFailed => _gpuFailed;
 
   @override
+  bool get isLoaded => _interpreter != null;
+
+  @override
   Future<bool> load({bool? gpu}) async {
     close();
     _gpuFailed = false;
@@ -70,18 +76,20 @@ class TfliteMoneyDetector implements MoneyDetector {
   Future<bool> _open({required bool gpu}) async {
     final options = InterpreterOptions()..threads = settings.threads;
     Delegate? delegate;
+    Interpreter? interpreter;
     try {
       if (gpu) {
         delegate = GpuDelegateV2();
         options.addDelegate(delegate);
       }
-      final interpreter = await Interpreter.fromAsset(settings.modelAsset, options: options);
+      interpreter = await Interpreter.fromAsset(settings.modelAsset, options: options);
       interpreter.allocateTensors();
       _interpreter = interpreter;
       _delegate = delegate;
       _usingGpu = gpu;
       return true;
     } catch (_) {
+      interpreter?.close();
       delegate?.delete();
       return false;
     } finally {
@@ -125,6 +133,7 @@ class TfliteMoneyDetector implements MoneyDetector {
       });
     } catch (_) {
       // الـ GPU فشل وهو شغال (بعض الموبايلات مابتسمحش بيه من thread تاني): نرجع CPU ونكمّل.
+      // لو الـ CPU كمان مافتحش: isLoaded بيبقى false والـ watcher بيقول إن الموديل مااشتغلش.
       if (_usingGpu) {
         await load(gpu: false);
         _gpuFailed = true;

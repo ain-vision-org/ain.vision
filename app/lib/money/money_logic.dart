@@ -333,14 +333,16 @@ class MoneyLogic {
       if (waiting && now - pending < settings.sceneSettle) {
         reason = MoneyQuiet.settling;
       } else {
-        _pendingSince = null;
         final values = _sceneValues();
         final last = _lastSpoke;
         if (values.isEmpty) {
+          _pendingSince = null;
           reason = MoneyQuiet.alreadySaid;
         } else if (_sameValues(values, _lastValues) && last != null && now - last < settings.repeatCooldown) {
+          // نفس المشهد اتقال من شوية: يستنى المهلة تخلص ويقوله (لو لسه قدامه)، مايلغيهوش.
           reason = MoneyQuiet.cooldown;
         } else {
+          _pendingSince = null;
           speech.add(MoneySpeech.scene(values));
           _lastValues = values;
           _lastSpoke = now;
@@ -378,8 +380,13 @@ class MoneyLogic {
     return MoneyQuiet.alreadySaid;
   }
 
-  /// قيم الورق الواثق منه قدام الكاميرا، من الأكبر للأصغر.
-  List<int> _sceneValues() => [for (final b in _bills) ?b.saidValue]..sort((a, b) => b.compareTo(a));
+  /// قيم الورق الواثق منه **قدام الكاميرا دلوقتي**، من الأكبر للأصغر. الورقة اللي مااتشافتش
+  /// flipMissedFrames لقطات ورا بعض مابتتحسبش (اتشالت، أو اتقلبت واتحركت وبقت ورقة جديدة)،
+  /// عشان ورقة واحدة ماتتعدّش مرتين والمجموع مايطلعش غلط.
+  List<int> _sceneValues() => [
+    for (final b in _bills)
+      if (b.missed < settings.flipMissedFrames) ?b.saidValue,
+  ]..sort((a, b) => b.compareTo(a));
 
   /// الورق المش واثق منه ولسه ماتقالش. [held]: فضل كده unsureHold.
   List<_Bill> _unsureBills({required bool held, required Duration now}) {

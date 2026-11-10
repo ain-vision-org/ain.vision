@@ -17,7 +17,7 @@ void main() {
 
   Future<void> make({bool loads = true, bool voice = true, bool gpuWorks = true}) async {
     detector = FakeDetector(loads: loads, gpuWorks: gpuWorks);
-    speaker = FakeSpeaker(available: voice);
+    speaker = FakeSpeaker(available: voice)..advanceClock = (d) => now += d;
     now = Duration.zero;
     watcher = MoneyWatcher(
       detector: detector,
@@ -137,7 +137,7 @@ void main() {
     await frames(1);
     expect(d.quiet, MoneyQuiet.spoke);
     expect(d.speech, isNotNull);
-    expect(changes, 3);
+    expect(changes, 4); // 3 لقطات + الصوت بدأ
   });
 
   test('من غير شاشة التشخيص: مابيبلّغش عن كل لقطة', () async {
@@ -214,5 +214,23 @@ void main() {
     await pending;
     await switching;
     expect(detector.loadRequests, [null, true]);
+  });
+
+  test('الموديل وقع ومارجعش (الـ GPU فشل والـ CPU كمان): بيقول إن الموديل مااشتغلش بدل ما يسكت', () async {
+    await make();
+    detector.isLoaded = false;
+    await watcher.onFrame(blankFrame());
+    expect(watcher.modelFailed, isTrue);
+    expect(speaker.said, [s.moneyModelFailed]);
+    await watcher.onFrame(blankFrame());
+    expect(detector.detectCalls, 1);
+  });
+
+  test('وقت الصوت: من ساعة ما الجملة اتطلبت لحد ما الصوت بدأ فعلًا', () async {
+    await make();
+    detector.next = const [Detection(3, 0.95)];
+    speaker.startDelay = const Duration(milliseconds: 300);
+    await frames(3);
+    expect(watcher.diagnostics.speech, const Duration(milliseconds: 300));
   });
 }

@@ -2,6 +2,9 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 /// محوّل الصوت: صوت الموبايل مؤقتًا (T07)، وهيتبدّل بالجمل المحفوظة في T09.
 abstract class Speaker {
+  /// بيتنادى لما الصوت يبدأ فعلًا (لوقت الصوت في شاشة التشخيص، قرار 29).
+  void Function()? onStart;
+
   /// بيجهّز الصوت، ويرجع false لو مفيش صوت عربي متنزّل على الموبايل.
   Future<bool> init();
 
@@ -30,9 +33,13 @@ class PhoneSpeaker implements Speaker {
   bool _ready = false;
 
   @override
+  void Function()? onStart;
+
+  @override
   Future<bool> init() async {
     try {
       await _tts.setQueueMode(1); // 1 = بعد اللي بيتقال
+      _tts.setStartHandler(() => onStart?.call());
       final raw = await _tts.getVoices as List? ?? const [];
       final voices = [
         for (final v in raw)

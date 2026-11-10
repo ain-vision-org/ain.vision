@@ -151,11 +151,22 @@ void main() {
       expect(frames(2600, 3000, [bill(egp50, 0.95)]), [say50]);
     });
 
-    test('اتقلبت بسرعة قبل مهلة التكرار: مابتتكررش (والسبب «نفس المشهد»)', () {
+    test('اتقلبت بسرعة قبل مهلة التكرار: بتستنى المهلة تخلص وبعدين تتقال (مش بتضيع)', () {
       expect(frames(0, 400, [bill(egp50, 0.95)]), [say50]);
       frames(600, 800);
-      expect(frames(1000, 1400, [bill(egp50, 0.95)]), isEmpty);
+      expect(frames(1000, 2200, [bill(egp50, 0.95)]), isEmpty);
       expect(logic.quiet, MoneyQuiet.cooldown);
+      expect(frame(2400, [bill(egp50, 0.95)]), [say50]); // ثانيتين من آخر مرة
+      expect(frames(2600, 8000, [bill(egp50, 0.95)]), isEmpty);
+    });
+
+    test('اتقلبت واتحركت (مربعها الجديد بعيد عن القديم): ماتتعدّش ورقتين', () {
+      expect(frames(0, 400, [bill(egp50, 0.95, 0.05)]), [say50]);
+      frames(600, 1800, [bill(egp50, 0.95, 0.05)]);
+      frames(2000, 2200); // بتتقلب
+      final said = frames(2400, 6000, [bill(egp50, 0.95, 0.65)]);
+      expect(said, [say50]);
+      expect(said, isNot(contains(const MoneySpeech.scene([50, 50]))));
     });
 
     test('الوش التاني طلع قيمة تانية: بتتقال على طول من غير مهلة', () {
@@ -211,6 +222,13 @@ void main() {
       expect(frames(1200, 1600, [bill(egp50, 0.95, 0.05), bill(egp20, 0.95, 0.6)]), [
         const MoneySpeech.scene([50, 20]),
       ]);
+    });
+
+    test('شال خمسين وحط عشرين بسرعة: «دي عشرين» مش «خمسين وعشرين»', () {
+      expect(frames(0, 400, [bill(egp50, 0.95, 0.05)]), [say50]);
+      frame(600);
+      final said = frames(800, 1200, [bill(egp20, 0.95, 0.6)]);
+      expect(said, [say20]);
     });
 
     test('ورقة اتشالت من الاتنين: مابيقولش حاجة', () {

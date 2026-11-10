@@ -22,7 +22,7 @@ class MoneyDiagnostics extends ChangeNotifier {
   Duration model = Duration.zero;
   Duration logic = Duration.zero;
 
-  /// آخر جملة: من ساعة ما طلبناها لحد ما الصوت بدأ.
+  /// آخر جملة: من ساعة ما طلبناها لحد ما الصوت بدأ فعلًا (فيه الاستنى ورا الجملة اللي قبلها).
   Duration? speech;
 
   /// الوقت بين آخر لقطتين اتحللوا.
@@ -86,6 +86,7 @@ class MoneyWatcher extends ChangeNotifier {
 
   /// بيحمّل الموديل والصوت. مرة واحدة أول ما الشاشة تفتح.
   Future<void> start() async {
+    speaker.onStart = _onSpeechStart;
     final results = await Future.wait([detector.load(), speaker.init()]);
     if (_disposed) {
       detector.close();
@@ -107,6 +108,14 @@ class MoneyWatcher extends ChangeNotifier {
       final result = await detector.detect(frame);
       // لو التطبيق راح الخلفية والموديل شغال: النتيجة دي قديمة.
       if (_paused || _disposed) return;
+      // الموديل وقع ومارجعش (الـ GPU فشل والـ CPU كمان): نقول بدل ما نسكت.
+      if (!detector.isLoaded) {
+        _ready = false;
+        _modelFailed = true;
+        notifyListeners();
+        await speaker.say(strings.moneyModelFailed);
+        return;
+      }
       final now = _clock();
       final logicWatch = Stopwatch()..start();
       final speech = logic.update(result.detections, now);
@@ -174,10 +183,19 @@ class MoneyWatcher extends ChangeNotifier {
       final text = moneyPhrase(strings, s);
       _lastPhrase = text;
       notifyListeners();
-      final watch = Stopwatch()..start();
+      _speechAskedAt = _clock();
       await speaker.say(text);
-      diagnostics.speech = watch.elapsed;
     }
+  }
+
+  Duration? _speechAskedAt;
+
+  void _onSpeechStart() {
+    final asked = _speechAskedAt;
+    if (asked == null || _disposed) return;
+    _speechAskedAt = null;
+    diagnostics.speech = _clock() - asked;
+    if (showDiagnostics) diagnostics.changed();
   }
 
   void _updateBackend() {
@@ -199,6 +217,7 @@ class MoneyWatcher extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    speaker.onStart = null;
     if (!_busy) detector.close();
     speaker.stop();
     diagnostics.dispose();

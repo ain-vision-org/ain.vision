@@ -47,6 +47,12 @@ class FakeDetector implements MoneyDetector {
   bool usingGpu = false;
 
   @override
+  bool isLoaded = false;
+
+  /// لو false: الرجوع للـ CPU بعد ما الـ GPU يقع وهو شغال بيفشل.
+  bool cpuReloadWorks = true;
+
+  @override
   bool gpuFailed = false;
 
   @override
@@ -54,6 +60,7 @@ class FakeDetector implements MoneyDetector {
     loadRequests.add(gpu);
     gpuFailed = gpu == true && !gpuWorks;
     usingGpu = gpu == true && gpuWorks;
+    isLoaded = loads;
     return loads;
   }
 
@@ -76,10 +83,21 @@ class FakeSpeaker implements Speaker {
   int stopCalls = 0;
 
   @override
-  Future<bool> init() async => available;
+  void Function()? onStart;
 
   @override
-  Future<void> say(String text) async => said.add(text);
+  Future<bool> init() async => available;
+
+  /// الوقت الوهمي اللي الصوت بياخده لحد ما يبدأ (بيتزوّد على ساعة الاختبار لو موجودة).
+  Duration startDelay = Duration.zero;
+  void Function(Duration)? advanceClock;
+
+  @override
+  Future<void> say(String text) async {
+    said.add(text);
+    advanceClock?.call(startDelay);
+    onStart?.call();
+  }
 
   @override
   Future<void> stop() async => stopCalls++;
