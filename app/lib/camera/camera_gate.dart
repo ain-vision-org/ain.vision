@@ -39,6 +39,9 @@ class CameraGate extends ChangeNotifier {
   CameraGateState get state => _state;
 
   bool _paused = false;
+
+  /// الشاشة «شوف» مفتوحة (بين [start] و[stop]). برّه «شوف» الكاميرا عمرها ما تفتح (قرار 25).
+  bool _active = false;
   bool _requesting = false;
   bool _disposed = false;
   bool _wasDenied = false;
@@ -46,8 +49,23 @@ class CameraGate extends ChangeNotifier {
   /// بيزيد مع كل عملية جديدة، عشان نتيجة عملية قديمة ماتغيّرش الحالة.
   int _run = 0;
 
-  /// أول ما الشاشة تفتح: لو الإذن موجود الكاميرا بتفتح لوحدها.
-  Future<void> start() => _refresh();
+  /// أول ما «شوف» تفتح: لو الإذن موجود الكاميرا بتفتح لوحدها.
+  Future<void> start() {
+    _active = true;
+    _paused = false;
+    return _refresh();
+  }
+
+  /// المستخدم ساب «شوف» («وقّف»، أو رجوع، أو صفحة تذكير): الكاميرا تقفل،
+  /// وأي عملية لسه شغالة (فتح أو طلب إذن) ماتفتحهاش بعد كده.
+  Future<void> stop() async {
+    _active = false;
+    _paused = false;
+    _run++;
+    // من غير notifyListeners: الشاشة بتتقفل دلوقتي، وأول ما «شوف» تفتح تاني الحالة بتتحدّث.
+    if (_state == CameraGateState.ready) _state = CameraGateState.checking;
+    await camera.close();
+  }
 
   /// زرار «اسمح بالكاميرا».
   Future<void> requestPermission() async {
@@ -59,7 +77,7 @@ class CameraGate extends ChangeNotifier {
     } finally {
       _requesting = false;
     }
-    if (_disposed) return;
+    if (_disposed || !_active) return;
     final run = ++_run;
     if (_paused && result == CameraPermission.granted) {
       // الكاميرا هتفتح لما التطبيق يرجع (resume).
@@ -72,11 +90,11 @@ class CameraGate extends ChangeNotifier {
   Future<void> openSettings() => permission.openSettings();
 
   /// زرار «جرّب تاني» لما الكاميرا تفشل.
-  Future<void> retry() => _refresh();
+  Future<void> retry() => _active ? _refresh() : Future.value();
 
   /// التطبيق راح الخلفية: نقفل الكاميرا.
   Future<void> pause() async {
-    if (_paused) return;
+    if (_paused || !_active) return;
     _paused = true;
     _run++;
     await camera.close();
@@ -84,7 +102,7 @@ class CameraGate extends ChangeNotifier {
 
   /// التطبيق رجع (مثلًا من الإعدادات): نشوف الإذن تاني من غير ما نطلبه.
   Future<void> resume() async {
-    if (!_paused) return;
+    if (!_paused || !_active) return;
     _paused = false;
     // طلب الإذن نفسه ممكن يخلّي التطبيق يروح ويرجع؛ نتيجة الطلب هي اللي تحدد.
     if (_requesting) return;
@@ -127,7 +145,7 @@ class CameraGate extends ChangeNotifier {
     }, run);
   }
 
-  bool _current(int run) => !_disposed && run == _run;
+  bool _current(int run) => !_disposed && _active && run == _run;
 
   void _set(CameraGateState next, int run) {
     if (!_current(run)) return;

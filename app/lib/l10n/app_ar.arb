@@ -68,5 +68,83 @@
   "@moneyModelFailed": {"description": "لو ملف الموديل مااتفتحش"},
 
   "arabicVoiceMissing": "الصوت العربي مش متاح على الموبايل ده، فالكلام هيظهر مكتوب على الشاشة. نزّل الصوت العربي من إعدادات الموبايل.",
-  "@arabicVoiceMissing": {"description": "بتظهر مرة واحدة لو مفيش صوت عربي متنزّل على الموبايل"}
+  "@arabicVoiceMissing": {"description": "بتظهر مرة واحدة لو مفيش صوت عربي متنزّل على الموبايل"},
+
+  "seeButton": "شوف",
+  "@seeButton": {"description": "زرار «شوف» في الرئيسية: الكاميرا والفلوس (قرار 25)"},
+
+  "talkButton": "اتكلم",
+  "@talkButton": {"description": "زرار «اتكلم» في الرئيسية: المساعد بالكلام (قرار 25)"},
+
+  "tabHome": "الرئيسية",
+  "@tabHome": {"description": "الشريط اللي تحت: الرئيسية"},
+
+  "tabReminders": "تذكيراتي",
+  "@tabReminders": {"description": "الشريط اللي تحت: تذكيراتي"},
+
+  "tabSettings": "الإعدادات",
+  "@tabSettings": {"description": "الشريط اللي تحت: الإعدادات"},
+
+  "stopButton": "وقّف",
+  "@stopButton": {"description": "زرار «وقّف» في «شوف»: الكاميرا تقفل ويرجع للرئيسية"},
+
+  "closeButton": "اقفل",
+  "@closeButton": {"description": "زرار «اقفل» في «اتكلم»: الكلام يقف ويرجع للرئيسية"},
+
+  "talkNotReady": "قريبًا",
+  "@talkNotReady": {"description": "الكلمة الوحيدة في «اتكلم» لحد T18 (بعدها «سامعك» أو «بيرد»)"},
+
+  "remindersEmpty": "مفيش مواعيد النهارده",
+  "@remindersEmpty": {"description": "تذكيراتي فاضية (UC-11)"},
+
+  "settingsSpeed": "سرعة الكلام",
+  "@settingsSpeed": {"description": "صف سرعة الكلام في الإعدادات"},
+
+  "speedNormal": "عادي",
+  "@speedNormal": {"description": "قيمة سرعة الكلام: عادي"},
+
+  "settingsVoice": "الصوت",
+  "@settingsVoice": {"description": "صف الصوت في الإعدادات"},
+
+  "voicePhone": "صوت الموبايل",
+  "@voicePhone": {"description": "قيمة الصوت لحد T09: صوت الموبايل"},
+
+  "familySection": "للعيلة",
+  "@familySection": {"description": "عنوان جزء «للعيلة» في الإعدادات"},
+
+  "familyAddReminder": "إضافة تذكير",
+  "@familyAddReminder": {"description": "صف إضافة تذكير بالضغط في «للعيلة» (T13)"},
+
+  "familyPrivacy": "الخصوصية",
+  "@familyPrivacy": {"description": "صف الخصوصية في «للعيلة» (T15)"},
+
+  "familyOnboarding": "أول تشغيل",
+  "@familyOnboarding": {"description": "صف إعادة أول تشغيل في «للعيلة»"},
+
+  "onboardingConsentTitle": "الموافقة",
+  "@onboardingConsentTitle": {"description": "أول تشغيل، خطوة 1"},
+
+  "onboardingConsentText": "أهلًا. قبل ما نبدأ: الصور بتتبعت للتحليل ومابتتحفظش. موافق؟",
+  "@onboardingConsentText": {"description": "أول تشغيل، خطوة 1: جملة الموافقة (UC-01)"},
+
+  "onboardingVoiceTitle": "الصوت",
+  "@onboardingVoiceTitle": {"description": "أول تشغيل، خطوة 2: اختيار الصوت (T15)"},
+
+  "onboardingPermissionsTitle": "الأذونات",
+  "@onboardingPermissionsTitle": {"description": "أول تشغيل، خطوة 3: الأذونات (T15)"},
+
+  "agreeButton": "موافق",
+  "@agreeButton": {"description": "زرار الموافقة في أول تشغيل"},
+
+  "nextButton": "التالي",
+  "@nextButton": {"description": "زرار الخطوة اللي بعدها في أول تشغيل"},
+
+  "doneButton": "خلصت",
+  "@doneButton": {"description": "زرار آخر خطوة في أول تشغيل"},
+
+  "reminderTaken": "خدته",
+  "@reminderTaken": {"description": "زرار «خدته» في صفحة التذكير (UC-08)"},
+
+  "reminderSnooze": "فكّرني بعد ربع ساعة",
+  "@reminderSnooze": {"description": "زرار التأجيل في صفحة التذكير (UC-08)"}
 }

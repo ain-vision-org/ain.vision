@@ -3,34 +3,44 @@ import 'package:flutter/material.dart';
 import '../camera/camera_gate.dart';
 import '../l10n/app_localizations.dart';
 import '../money/money_watcher.dart';
+import '../theme/ain_theme.dart';
+import '../widgets/big_button.dart';
 
-/// الشاشة الوحيدة: الكاميرا مفتوحة (والموديل بيدوّر على فلوس)، أو شرح إذن الكاميرا.
-class CameraScreen extends StatefulWidget {
-  const CameraScreen({super.key, required this.gate, required this.money});
+/// «شوف»: الكاميرا مالية الشاشة من غير نص، والفلوس بتتعرف لوحدها، وزرار كبير «وقّف» (قرار 25).
+///
+/// **الشاشة الوحيدة اللي الكاميرا بتفتح فيها**: بتفتح لما الشاشة تفتح، وبتقفل لما تتقفل
+/// («وقّف»، أو رجوع، أو صفحة تذكير)، ولما التطبيق يروح الخلفية.
+/// الضغطة على الشاشة = «اتكلم» والكاميرا شغالة (قرار 26): لسه فاضية لحد T18.
+class SeeScreen extends StatefulWidget {
+  const SeeScreen({super.key, required this.gate, required this.money, required this.onStop});
 
   final CameraGate gate;
   final MoneyWatcher money;
+  final VoidCallback onStop;
 
   @override
-  State<CameraScreen> createState() => _CameraScreenState();
+  State<SeeScreen> createState() => _SeeScreenState();
 }
 
-class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver {
-  CameraGate get gate => widget.gate;
-  MoneyWatcher get money => widget.money;
+class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
+  late final CameraGate gate = widget.gate;
+  late final MoneyWatcher money = widget.money;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     gate.camera.onFrame = money.onFrame;
-    money.start();
+    money.resume();
     gate.start();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    // ساب «شوف»: الكاميرا تقفل، والفلوس تسكت وتبدأ من الأول المرة الجاية.
+    money.pause();
+    gate.stop();
     super.dispose();
   }
 
@@ -52,14 +62,21 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: Listenable.merge([gate, money]),
-          builder: (context, _) => _body(AppStrings.of(context)),
+    final s = AppStrings.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([gate, money]),
+            builder: (context, _) => _body(s),
+          ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.all(AinSizes.gap),
+          child: BigButton(key: const Key('see-stop'), label: s.stopButton, primary: true, onPressed: widget.onStop),
+        ),
+      ],
     );
   }
 
@@ -82,15 +99,15 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                 child: Container(
                   key: const Key('money-note'),
                   width: double.infinity,
-                  color: Colors.black87,
-                  padding: const EdgeInsets.all(16),
+                  color: AinColors.overlay,
+                  padding: const EdgeInsets.all(AinSizes.gap),
                   // liveRegion: قارئ الشاشة بيقرا الجملة لوحده لما تتغير.
                   child: Semantics(
                     liveRegion: true,
                     child: Text(
                       note,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.yellow, fontSize: 28, height: 1.4),
+                      style: AinText.body.copyWith(color: AinColors.primary, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -147,45 +164,29 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = this.button;
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (busy)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 24),
-              child: Center(child: ExcludeSemantics(child: CircularProgressIndicator())),
-            ),
-          // liveRegion: قارئ الشاشة بيقرا الرسالة لوحده لما تتغير.
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 26, height: 1.5),
-            ),
-          ),
-          if (button != null) ...[
-            const SizedBox(height: 32),
-            Semantics(
-              button: true,
-              label: button,
-              excludeSemantics: true,
-              child: FilledButton(
-                onPressed: onPressed,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(80),
-                  backgroundColor: Colors.yellow,
-                  foregroundColor: Colors.black,
-                  textStyle: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-                ),
-                child: Text(button),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AinSizes.padding),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (busy)
+              const Padding(
+                padding: EdgeInsets.only(bottom: AinSizes.padding),
+                child: Center(child: ExcludeSemantics(child: CircularProgressIndicator())),
               ),
+            // liveRegion: قارئ الشاشة بيقرا الرسالة لوحده لما تتغير.
+            Semantics(
+              liveRegion: true,
+              child: Text(text, textAlign: TextAlign.center, style: AinText.body.copyWith(color: AinColors.text)),
             ),
+            if (button != null) ...[
+              const SizedBox(height: AinSizes.padding),
+              BigButton(label: button, onPressed: onPressed),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

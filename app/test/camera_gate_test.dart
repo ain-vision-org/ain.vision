@@ -178,4 +178,61 @@ void main() {
     await Future.wait([first, second]);
     expect(permission.requestCalls, 1);
   });
+
+  group('«شوف» بس (قرار 25): stop', () {
+    test('قبل start الكاميرا مابتفتحش حتى لو التطبيق راح ورجع', () async {
+      make(CameraPermission.granted);
+      await gate.pause();
+      await gate.resume();
+      await gate.retry();
+      expect(camera.openCalls, 0);
+      expect(permission.statusCalls, 0);
+    });
+
+    test('stop بيقفل الكاميرا، وstart تاني بيفتحها', () async {
+      make(CameraPermission.granted);
+      await gate.start();
+      await gate.stop();
+      expect(camera.isOpen, isFalse);
+      await gate.resume();
+      expect(camera.isOpen, isFalse);
+      await gate.start();
+      expect(camera.isOpen, isTrue);
+      expect(gate.state, CameraGateState.ready);
+    });
+
+    test('ساب «شوف» والكاميرا لسه بتفتح: ماتفضلش مفتوحة', () async {
+      make(CameraPermission.granted);
+      camera.openGate = Completer<void>();
+      final starting = gate.start();
+      await pumpEventQueue();
+      await gate.stop();
+      camera.openGate!.complete();
+      await starting;
+      expect(camera.isOpen, isFalse);
+    });
+
+    test('ساب «شوف» وطلب الإذن ظاهر: لو وافق الكاميرا مابتفتحش برّه «شوف»', () async {
+      make(CameraPermission.denied, onRequest: CameraPermission.granted);
+      await gate.start();
+      permission.requestGate = Completer<void>();
+      final requesting = gate.requestPermission();
+      await pumpEventQueue();
+      await gate.stop();
+      permission.requestGate!.complete();
+      await requesting;
+      expect(camera.openCalls, 0);
+      expect(camera.isOpen, isFalse);
+    });
+
+    test('ساب «شوف» وهو في الخلفية: لما التطبيق يرجع الكاميرا مابتفتحش', () async {
+      make(CameraPermission.granted);
+      await gate.start();
+      await gate.pause();
+      await gate.stop();
+      await gate.resume();
+      expect(camera.isOpen, isFalse);
+      expect(camera.openCalls, 1);
+    });
+  });
 }

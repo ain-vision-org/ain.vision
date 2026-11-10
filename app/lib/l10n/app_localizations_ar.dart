@@ -83,4 +83,83 @@ class AppStringsAr extends AppStrings {
   @override
   String get arabicVoiceMissing =>
       'الصوت العربي مش متاح على الموبايل ده، فالكلام هيظهر مكتوب على الشاشة. نزّل الصوت العربي من إعدادات الموبايل.';
+
+  @override
+  String get seeButton => 'شوف';
+
+  @override
+  String get talkButton => 'اتكلم';
+
+  @override
+  String get tabHome => 'الرئيسية';
+
+  @override
+  String get tabReminders => 'تذكيراتي';
+
+  @override
+  String get tabSettings => 'الإعدادات';
+
+  @override
+  String get stopButton => 'وقّف';
+
+  @override
+  String get closeButton => 'اقفل';
+
+  @override
+  String get talkNotReady => 'قريبًا';
+
+  @override
+  String get remindersEmpty => 'مفيش مواعيد النهارده';
+
+  @override
+  String get settingsSpeed => 'سرعة الكلام';
+
+  @override
+  String get speedNormal => 'عادي';
+
+  @override
+  String get settingsVoice => 'الصوت';
+
+  @override
+  String get voicePhone => 'صوت الموبايل';
+
+  @override
+  String get familySection => 'للعيلة';
+
+  @override
+  String get familyAddReminder => 'إضافة تذكير';
+
+  @override
+  String get familyPrivacy => 'الخصوصية';
+
+  @override
+  String get familyOnboarding => 'أول تشغيل';
+
+  @override
+  String get onboardingConsentTitle => 'الموافقة';
+
+  @override
+  String get onboardingConsentText =>
+      'أهلًا. قبل ما نبدأ: الصور بتتبعت للتحليل ومابتتحفظش. موافق؟';
+
+  @override
+  String get onboardingVoiceTitle => 'الصوت';
+
+  @override
+  String get onboardingPermissionsTitle => 'الأذونات';
+
+  @override
+  String get agreeButton => 'موافق';
+
+  @override
+  String get nextButton => 'التالي';
+
+  @override
+  String get doneButton => 'خلصت';
+
+  @override
+  String get reminderTaken => 'خدته';
+
+  @override
+  String get reminderSnooze => 'فكّرني بعد ربع ساعة';
 }
