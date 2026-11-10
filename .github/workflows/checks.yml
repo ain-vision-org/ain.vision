@@ -135,7 +135,7 @@ jobs:
         with:
           name: ain-debug-apk
           path: ain-debug.apk
-          retention-days: 14
+          retention-days: 1
 
   release:
     name: Publish latest-debug release
