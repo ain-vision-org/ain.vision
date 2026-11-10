@@ -4,7 +4,7 @@
 
 | الملف | الأجزاء اللي جواه |
 |---|---|
-| [01-decisions.md](01-decisions.md) | 1. القرارات (من 1 لـ 24) |
+| [01-decisions.md](01-decisions.md) | 1. القرارات (من 1 لـ 26) |
 | [02-problem-scope.md](02-problem-scope.md) | 2. المشكلة والناس · 3. نطاق التسليم |
 | [03-requirements.md](03-requirements.md) | 4. المتطلبات الوظيفية (FR) · 5. غير الوظيفية (NFR) |
 | [04-use-cases.md](04-use-cases.md) | 6. حالات الاستخدام (UC-01 لـ UC-18) |
