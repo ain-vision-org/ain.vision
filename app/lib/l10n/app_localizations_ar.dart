@@ -162,4 +162,272 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get reminderSnooze => 'فكّرني بعد ربع ساعة';
+
+  @override
+  String moneyScene(String bills, String total) {
+    return 'قدامك $bills، مجموعهم $total جنيه';
+  }
+
+  @override
+  String moneyGroup(String bills, String value) {
+    return '$bills ب$value';
+  }
+
+  @override
+  String andJoin(String first, String second) {
+    return '$first و$second';
+  }
+
+  @override
+  String get moneyUnsureOtherCloser =>
+      'فيه ورقة تانية مش متأكد منها، قرّبها لوحدها';
+
+  @override
+  String get moneyUnsureOtherTip =>
+      'فيه ورقة تانية مش متأكد منها. نوّر شوية أو اقلبها';
+
+  @override
+  String get moneyNothing => 'مش شايف فلوس قدامي';
+
+  @override
+  String get seeRepeatHint => 'دوس عشان أعيد اللي قدامك';
+
+  @override
+  String get billOne => 'ورقة';
+
+  @override
+  String get billTwo => 'ورقتين';
+
+  @override
+  String billsFew(String count) {
+    return '$count ورقات';
+  }
+
+  @override
+  String billsMany(String count) {
+    return '$count ورقة';
+  }
+
+  @override
+  String get count3 => 'تلات';
+
+  @override
+  String get count4 => 'أربع';
+
+  @override
+  String get count5 => 'خمس';
+
+  @override
+  String get count6 => 'ست';
+
+  @override
+  String get count7 => 'سبع';
+
+  @override
+  String get count8 => 'تمن';
+
+  @override
+  String get count9 => 'تسع';
+
+  @override
+  String get count10 => 'عشر';
+
+  @override
+  String get num0 => 'صفر';
+
+  @override
+  String get num1 => 'واحد';
+
+  @override
+  String get num2 => 'اتنين';
+
+  @override
+  String get num3 => 'تلاتة';
+
+  @override
+  String get num4 => 'أربعة';
+
+  @override
+  String get num5 => 'خمسة';
+
+  @override
+  String get num6 => 'ستة';
+
+  @override
+  String get num7 => 'سبعة';
+
+  @override
+  String get num8 => 'تمانية';
+
+  @override
+  String get num9 => 'تسعة';
+
+  @override
+  String get num10 => 'عشرة';
+
+  @override
+  String get num11 => 'حداشر';
+
+  @override
+  String get num12 => 'اتناشر';
+
+  @override
+  String get num13 => 'تلاتاشر';
+
+  @override
+  String get num14 => 'أربعتاشر';
+
+  @override
+  String get num15 => 'خمستاشر';
+
+  @override
+  String get num16 => 'ستاشر';
+
+  @override
+  String get num17 => 'سبعتاشر';
+
+  @override
+  String get num18 => 'تمنتاشر';
+
+  @override
+  String get num19 => 'تسعتاشر';
+
+  @override
+  String get num20 => 'عشرين';
+
+  @override
+  String get num30 => 'تلاتين';
+
+  @override
+  String get num40 => 'أربعين';
+
+  @override
+  String get num50 => 'خمسين';
+
+  @override
+  String get num60 => 'ستين';
+
+  @override
+  String get num70 => 'سبعين';
+
+  @override
+  String get num80 => 'تمانين';
+
+  @override
+  String get num90 => 'تسعين';
+
+  @override
+  String get num100 => 'مية';
+
+  @override
+  String get num200 => 'ميتين';
+
+  @override
+  String get num300 => 'تلتمية';
+
+  @override
+  String get num400 => 'ربعمية';
+
+  @override
+  String get num500 => 'خمسمية';
+
+  @override
+  String get num600 => 'ستمية';
+
+  @override
+  String get num700 => 'سبعمية';
+
+  @override
+  String get num800 => 'تمنمية';
+
+  @override
+  String get num900 => 'تسعمية';
+
+  @override
+  String get numThousand => 'ألف';
+
+  @override
+  String get numTwoThousand => 'ألفين';
+
+  @override
+  String numThousandsFew(String count) {
+    return '$count آلاف';
+  }
+
+  @override
+  String numThousandsMany(String count) {
+    return '$count ألف';
+  }
+
+  @override
+  String get diagTitle => 'تشخيص (نسخة التجربة بس)';
+
+  @override
+  String diagTimes(
+    String prepare,
+    String model,
+    String logic,
+    String speech,
+    String gap,
+  ) {
+    return 'تجهيز $prepare · موديل $model · منطق $logic · صوت $speech · بين اللقطات $gap (مللي ثانية)';
+  }
+
+  @override
+  String diagBackend(String backend, String threads) {
+    return '$backend · $threads threads';
+  }
+
+  @override
+  String get diagGpuFailed => 'الـ GPU مااشتغلش، رجعنا CPU';
+
+  @override
+  String get diagTryGpu => 'جرّب GPU';
+
+  @override
+  String get diagUseCpu => 'ارجع CPU';
+
+  @override
+  String diagQuiet(String reason) {
+    return 'السبب: $reason';
+  }
+
+  @override
+  String diagBill(
+    String id,
+    String label,
+    String confidence,
+    String average,
+    String frames,
+    String needed,
+  ) {
+    return '#$id $label $confidence · متوسط $average ($frames/$needed)';
+  }
+
+  @override
+  String get diagQuietSpoke => 'اتكلم';
+
+  @override
+  String get diagQuietNoBills => 'مفيش ورق فوق حد الدوشة';
+
+  @override
+  String get diagQuietNotMoney => 'مش فلوس مصرية';
+
+  @override
+  String get diagQuietCollecting => 'بيجمّع لقطات';
+
+  @override
+  String get diagQuietSettling => 'مستني باقي الورق';
+
+  @override
+  String get diagQuietAlreadySaid => 'اتقالت ومفيش تغيير';
+
+  @override
+  String get diagQuietCooldown => 'نفس المشهد اتقال من شوية';
+
+  @override
+  String get diagQuietUnsureHold => 'مستني قبل «مش متأكد»';
+
+  @override
+  String get diagQuietUnsureRepeat => '«مش متأكد» اتقالت من شوية';
 }

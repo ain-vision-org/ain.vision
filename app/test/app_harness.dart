@@ -23,6 +23,7 @@ class Harness {
     required this.camera,
     required this.detector,
     required this.speaker,
+    required this.money,
   });
 
   final AppNav nav;
@@ -31,6 +32,7 @@ class Harness {
   final FakeCamera camera;
   final FakeDetector detector;
   final FakeSpeaker speaker;
+  final MoneyWatcher money;
 }
 
 /// شاشة بمقاس موبايل بالطول (زي Honor X7b تقريبًا).
@@ -47,6 +49,8 @@ Future<Harness> pumpAin(
   CameraOpenResult open = CameraOpenResult.opened,
   bool modelLoads = true,
   bool voice = true,
+  bool diagnostics = false,
+  bool gpuWorks = true,
   AinPage start = AinPage.home,
 }) async {
   usePhoneScreen(tester);
@@ -54,9 +58,15 @@ Future<Harness> pumpAin(
   final camera = FakeCamera(open);
   final gate = CameraGate(permission: fakePermission, camera: camera);
   addTearDown(gate.dispose);
-  final detector = FakeDetector(loads: modelLoads);
+  final detector = FakeDetector(loads: modelLoads, gpuWorks: gpuWorks);
   final speaker = FakeSpeaker(available: voice);
-  final money = MoneyWatcher(detector: detector, logic: MoneyLogic(realSettings()), speaker: speaker, strings: s);
+  final money = MoneyWatcher(
+    detector: detector,
+    logic: MoneyLogic(realSettings()),
+    speaker: speaker,
+    strings: s,
+    showDiagnostics: diagnostics,
+  );
   addTearDown(money.dispose);
   final nav = AppNav(start: start);
   addTearDown(nav.dispose);
@@ -69,6 +79,7 @@ Future<Harness> pumpAin(
     camera: camera,
     detector: detector,
     speaker: speaker,
+    money: money,
   );
 }
 

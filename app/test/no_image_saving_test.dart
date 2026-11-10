@@ -1,4 +1,4 @@
-// CLAUDE.md «ممنوع»: حفظ أي صورة. الكاميرا عرض بس.
+// CLAUDE.md «ممنوع»: حفظ أي صورة، وأي محتوى في السجل. الكاميرا عرض بس.
 // الاختبار ده بيقرا كود التطبيق ويتأكد إن مفيش التقاط صور ولا كتابة ملفات.
 import 'dart:io';
 
@@ -25,6 +25,21 @@ void main() {
       final code = f.readAsStringSync();
       for (final word in forbidden) {
         if (code.contains(word)) problems.add('${f.path}: $word');
+      }
+    }
+    expect(problems, isEmpty);
+  });
+
+  test('مفيش أي حاجة بتتكتب في السجل من lib/ (ولا شاشة التشخيص)', () {
+    // CLAUDE.md «ممنوع»: أي محتوى في السجل الفني. التشخيص (قرار 29) على الشاشة بس.
+    final logging = RegExp(r'\bprint\(|debugPrint|dart:developer|\blog\(|stdout|stderr|Logger\(');
+    final problems = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.dart')) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].trimLeft().startsWith('//')) continue;
+        if (logging.hasMatch(lines[i])) problems.add('${f.path}:${i + 1}: ${lines[i].trim()}');
       }
     }
     expect(problems, isEmpty);

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../camera/camera_frame.dart';
+import 'money_logic.dart';
 
 /// بيحوّل لقطة الكاميرا (YUV420) للي الموديل عايزه: مربع size×size، ألوان RGB من 0 لـ 1،
 /// بالترتيب [قناة][صف][عمود] (NCHW، زي ما YOLO اتصدّر في T06).
@@ -50,4 +51,21 @@ Float32List frameToInput(CameraFrame f, int size) {
     }
   }
   return out;
+}
+
+/// بيرجّع مربع من الموديل (في المربع size×size اللي فيه حواف رمادي) لمكانه في اللقطة المعدولة،
+/// من 0 لـ 1. موديل YOLO المصدّر TFLite بيطلّع أرقام من 0 لـ 1؛ لو طلّع بكسلات (أكبر من 1.5) بنقسم على size.
+Box modelBoxToFrame(Box raw, {required int width, required int height, required int rotation, required int size}) {
+  final turned = rotation == 90 || rotation == 270;
+  final w = turned ? height : width;
+  final h = turned ? width : height;
+  final scale = size / (w > h ? w : h);
+  final newW = (w * scale).round();
+  final newH = (h * scale).round();
+  final padX = (size - newW) ~/ 2;
+  final padY = (size - newH) ~/ 2;
+  final unit = raw.right > 1.5 || raw.bottom > 1.5 ? 1.0 : size.toDouble();
+  double x(double v) => ((v * unit - padX) / newW).clamp(0.0, 1.0);
+  double y(double v) => ((v * unit - padY) / newH).clamp(0.0, 1.0);
+  return Box(x(raw.left), y(raw.top), x(raw.right), y(raw.bottom));
 }

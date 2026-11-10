@@ -1,6 +1,7 @@
 import 'package:ain/camera/camera_adapter.dart';
 import 'package:ain/camera/permission_adapter.dart';
 import 'package:ain/money/money_logic.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,6 +14,14 @@ void main() {
   late FakeDetector detector;
   late FakeSpeaker speaker;
 
+  /// الحكم من 3 لقطات (average_frames في money.json).
+  Future<void> sendFrames(WidgetTester tester, [int n = 3]) async {
+    for (var i = 0; i < n; i++) {
+      camera.onFrame!(blankFrame());
+      await tester.pumpAndSettle();
+    }
+  }
+
   /// التطبيق بيفتح على الرئيسية، وبعدين بيدوس «شوف».
   Future<Harness> pumpApp(
     WidgetTester tester,
@@ -21,8 +30,19 @@ void main() {
     CameraOpenResult open = CameraOpenResult.opened,
     bool modelLoads = true,
     bool voice = true,
+    bool diagnostics = false,
+    bool gpuWorks = true,
   }) async {
-    final h = await pumpAin(tester, permission: p, onRequest: onRequest, open: open, modelLoads: modelLoads, voice: voice);
+    final h = await pumpAin(
+      tester,
+      permission: p,
+      onRequest: onRequest,
+      open: open,
+      modelLoads: modelLoads,
+      voice: voice,
+      diagnostics: diagnostics,
+      gpuWorks: gpuWorks,
+    );
     permission = h.permission;
     camera = h.camera;
     detector = h.detector;
@@ -138,8 +158,7 @@ void main() {
     testWidgets('الكاميرا بتبعت لقطاتها للموديل، والصوت شغال: مفيش كلام مكتوب', (tester) async {
       await pumpApp(tester, CameraPermission.granted);
       detector.next = const [Detection(3, 0.95)];
-      camera.onFrame!(blankFrame());
-      await tester.pumpAndSettle();
+      await sendFrames(tester);
       expect(speaker.said, [s.money50]);
       expect(find.byKey(const Key('money-note')), findsNothing);
     });
@@ -148,11 +167,13 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpApp(tester, CameraPermission.granted, voice: false);
       expect(find.text(s.arabicVoiceMissing), findsOneWidget);
-      expect(tester.getSemantics(find.text(s.arabicVoiceMissing)).getSemanticsData().flagsCollection.isLiveRegion, isTrue);
+      expect(
+        tester.getSemantics(find.text(s.arabicVoiceMissing)).getSemanticsData().flagsCollection.isLiveRegion,
+        isTrue,
+      );
 
       detector.next = const [Detection(1, 0.95)];
-      camera.onFrame!(blankFrame());
-      await tester.pumpAndSettle();
+      await sendFrames(tester);
       expect(find.text(s.arabicVoiceMissing), findsNothing);
       expect(find.bySemanticsLabel(s.money10), findsOneWidget);
       expectAllLabelled(tester);
@@ -199,14 +220,89 @@ void main() {
     testWidgets('رجع لـ«شوف» تاني: الكاميرا بتفتح، ونفس الورقة بتتقال تاني', (tester) async {
       await pumpApp(tester, CameraPermission.granted);
       detector.next = const [Detection(3, 0.95)];
-      camera.onFrame!(blankFrame());
-      await tester.pumpAndSettle();
+      await sendFrames(tester);
       await tapKey(tester, 'see-stop');
       await tapKey(tester, 'home-see');
       expect(camera.isOpen, isTrue);
-      camera.onFrame!(blankFrame());
-      await tester.pumpAndSettle();
+      await sendFrames(tester);
       expect(speaker.said, [s.money50, s.money50]);
+    });
+  });
+
+  group('الضغطة على الكاميرا (لحد T23)', () {
+    testWidgets('بتعيد النتيجة على طول، وليها وصف لقارئ الشاشة', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester, CameraPermission.granted);
+      detector.next = const [Detection(3, 0.95)];
+      await sendFrames(tester);
+      await tapKey(tester, 'see-repeat');
+      expect(speaker.said, [s.money50, s.money50]);
+      final data = tester.getSemantics(find.byKey(const Key('camera-preview'))).getSemanticsData();
+      expect(data.label, s.cameraOn);
+      expect(data.hint, s.seeRepeatHint);
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      expectAllLabelled(tester);
+      handle.dispose();
+    });
+
+    testWidgets('مفيش ورق: «مش شايف فلوس قدامي»', (tester) async {
+      await pumpApp(tester, CameraPermission.granted);
+      await tapKey(tester, 'see-repeat');
+      expect(speaker.said, [s.moneyNothing]);
+    });
+
+    testWidgets('«وقّف» مابيعيدش النتيجة', (tester) async {
+      await pumpApp(tester, CameraPermission.granted);
+      await tapKey(tester, 'see-stop');
+      expect(speaker.said, isEmpty);
+    });
+  });
+
+  group('شاشة التشخيص (debug بس)', () {
+    testWidgets('مقفولة: مفيش تشخيص على الكاميرا', (tester) async {
+      await pumpApp(tester, CameraPermission.granted);
+      expect(find.byKey(const Key('debug-panel')), findsNothing);
+    });
+
+    testWidgets('مفتوحة: الأوقات والسبب وكل ورقة، والضغطة لسه بتعيد، وكل حاجة ليها وصف', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester, CameraPermission.granted, diagnostics: true);
+      expect(find.byKey(const Key('debug-panel')), findsOneWidget);
+      expect(find.text(s.diagQuiet(s.diagQuietNoBills)), findsOneWidget);
+
+      detector.next = const [Detection(3, 0.95, Box(0.1, 0.3, 0.4, 0.7))];
+      await sendFrames(tester, 2);
+      expect(find.text(s.diagQuiet(s.diagQuietCollecting)), findsOneWidget);
+      // وقت التجهيز والموديل من الموديل الوهمي (40 و120 مللي)؛ المنطق بيتقاس بجد.
+      final timesPrefix = s.diagTimes('40', '120', '|', '', '').split('|').first;
+      expect(find.textContaining(timesPrefix), findsOneWidget);
+      expect(find.textContaining('egp50_paper 0.95'), findsOneWidget);
+      expect(find.textContaining('(2/3)'), findsOneWidget);
+      expect(find.textContaining(s.diagBackend('CPU', '4')), findsOneWidget);
+
+      await sendFrames(tester, 1);
+      expect(find.text(s.diagQuiet(s.diagQuietSpoke)), findsOneWidget);
+
+      await tapKey(tester, 'see-repeat');
+      expect(speaker.said, [s.money50, s.money50]);
+      expectAllLabelled(tester);
+      handle.dispose();
+    });
+
+    testWidgets('زرار GPU بيجرّبه، ولو فشل بيقول ورجع CPU', (tester) async {
+      await pumpApp(tester, CameraPermission.granted, diagnostics: true, gpuWorks: false);
+      expect(find.text(s.diagTryGpu), findsOneWidget);
+      await tapKey(tester, 'debug-gpu');
+      expect(detector.loadRequests.contains(true), isTrue);
+      expect(find.text(s.diagGpuFailed), findsOneWidget);
+      expect(find.textContaining(s.diagBackend('CPU', '4')), findsOneWidget);
+    });
+
+    testWidgets('الـ GPU اشتغل: الزرار بيبقى «ارجع CPU»', (tester) async {
+      await pumpApp(tester, CameraPermission.granted, diagnostics: true);
+      await tapKey(tester, 'debug-gpu');
+      expect(find.textContaining(s.diagBackend('GPU', '4')), findsOneWidget);
+      expect(find.text(s.diagUseCpu), findsOneWidget);
     });
   });
 }

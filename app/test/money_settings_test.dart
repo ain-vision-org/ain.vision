@@ -25,6 +25,29 @@ void main() {
     expect(settings.unsureRepeat, const Duration(seconds: 5));
   });
 
+  test('أرقام المتابعة وسرعة الموديل (T11a، تقدير لحد القياس)', () {
+    expect(settings.averageFrames, 3);
+    expect(settings.matchIou, 0.3);
+    expect(settings.flipAreaRatio, 0.5);
+    expect(settings.flipMissedFrames, 2);
+    expect(settings.repeatCooldown, const Duration(seconds: 2));
+    expect(settings.sceneSettle, const Duration(milliseconds: 600));
+    expect(settings.threads, 4);
+    expect(settings.gpu, isFalse);
+  });
+
+  test('average_frames أو flip_missed_frames أو threads أقل من 1: الملف بيترفض', () {
+    for (final (section, key) in [
+      ('tracking', 'average_frames'),
+      ('tracking', 'flip_missed_frames'),
+      ('runtime', 'threads'),
+    ]) {
+      final json = rawJson();
+      (json[section] as Map)[key] = 0;
+      expect(() => MoneySettings.fromJson(json), throwsFormatException, reason: key);
+    }
+  });
+
   test('الحد العالي زي temporary_high في model/data_config.yaml', () {
     final yaml = File('../model/data_config.yaml').readAsStringSync();
     final match = RegExp(r'^\s*temporary_high:\s*([0-9.]+)', multiLine: true).firstMatch(yaml);
@@ -50,7 +73,7 @@ void main() {
     for (final c in settings.classes.where((c) => c.value != null)) {
       expect(moneyPhrase(s, MoneySpeech.value(c.value!)), isNotEmpty, reason: c.id);
     }
-    expect(moneyPhrase(s, const MoneySpeech.value(10)), 'دي عشرة جنيه');
+    expect(moneyPhrase(s, MoneySpeech.value(10)), 'دي عشرة جنيه');
   });
 
   test('الحدود بالترتيب الغلط: الملف بيترفض', () {

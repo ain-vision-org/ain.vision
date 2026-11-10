@@ -29,24 +29,39 @@ CameraFrame blankFrame() => CameraFrame(
   rotation: 0,
 );
 
-/// موديل وهمي: بيرجع [next] لكل لقطة.
+/// موديل وهمي: بيرجع [next] لكل لقطة، بأوقات وهمية.
 class FakeDetector implements MoneyDetector {
-  FakeDetector({this.loads = true});
+  FakeDetector({this.loads = true, this.gpuWorks = true});
 
   bool loads;
+
+  /// لو false: طلب الـ GPU بيفشل وبيرجع CPU (زي الموبايل اللي مابيدعموش).
+  bool gpuWorks;
   List<Detection> next = const [];
   Completer<void>? detectGate;
   int detectCalls = 0;
   int closeCalls = 0;
+  final loadRequests = <bool?>[];
 
   @override
-  Future<bool> load() async => loads;
+  bool usingGpu = false;
 
   @override
-  Future<List<Detection>> detect(CameraFrame frame) async {
+  bool gpuFailed = false;
+
+  @override
+  Future<bool> load({bool? gpu}) async {
+    loadRequests.add(gpu);
+    gpuFailed = gpu == true && !gpuWorks;
+    usingGpu = gpu == true && gpuWorks;
+    return loads;
+  }
+
+  @override
+  Future<DetectorResult> detect(CameraFrame frame) async {
     detectCalls++;
     await detectGate?.future;
-    return next;
+    return DetectorResult(next, prepare: const Duration(milliseconds: 40), model: const Duration(milliseconds: 120));
   }
 
   @override
