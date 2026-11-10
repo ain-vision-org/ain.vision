@@ -5,6 +5,7 @@ import 'money_logic.dart';
 /// بيفك نتيجة YOLO: مصفوفة [4 + عدد الفئات][anchors] (cx, cy, w, h، وبعدهم ثقة كل فئة).
 /// لكل anchor بياخد أعلى فئة، ويرمي اللي تحت [minConfidence]، وبعدين بيشيل المربعات المكررة على
 /// نفس الورقة (NMS من غير ما يفرّق بين الفئات، زي التقييم في T06).
+/// المربع زي ما الموديل طلّعه (في المربع اللي داخل الموديل)؛ [modelBoxToFrame] بيرجّعه للقطة.
 List<Detection> decodeYolo(
   Float32List output, {
   required int classCount,
@@ -34,7 +35,7 @@ List<Detection> decodeYolo(
   for (final box in found) {
     if (kept.every((k) => k.iou(box) <= nmsIou)) kept.add(box);
   }
-  return [for (final k in kept) Detection(k.cls, k.score)];
+  return [for (final k in kept) Detection(k.cls, k.score, Box(k.x1, k.y1, k.x2, k.y2))];
 }
 
 class _Box {

@@ -1,5 +1,5 @@
 {
-  "_comment": "إعدادات منطق الفلوس (T07). ده الملف الوحيد اللي فيه الحدود والتوقيتات. الشرح في docs/analysis/06-money-logic.md",
+  "_comment": "إعدادات منطق الفلوس (T07، T11a). ده الملف الوحيد اللي فيه الحدود والتوقيتات. الشرح في docs/analysis/06-money-logic.md",
 
   "thresholds": {
     "_comment": "high مؤقت لحد T10 (لازم يساوي evaluate.temporary_high في model/data_config.yaml). تحت noise التطبيق يسكت.",
@@ -8,11 +8,27 @@
     "noise": 0.40
   },
 
+  "tracking": {
+    "_comment": "متابعة كل ورقة لوحدها (T11a، 06-money-logic.md 9.1). تقدير لحد ما نقيس على الموبايل. flip_missed_frames: الورقة مااتشافتش العدد ده من اللقطات ورا بعض ورجعت = اتقدّمت تاني (اتقلبت أو اتشالت).",
+    "average_frames": 3,
+    "match_iou": 0.3,
+    "flip_missed_frames": 2,
+    "flip_area_ratio": 0.5
+  },
+
   "timing": {
-    "_comment": "بالثواني",
+    "_comment": "بالثواني. gone_after: الورقة تتنسى. repeat_cooldown: نفس المشهد مايتقالش تاني قبلها. scene_settle: أقصى استنى للورق اللي لسه بيتجمّعله لقطات.",
     "gone_after": 1.5,
+    "repeat_cooldown": 2.0,
+    "scene_settle": 0.6,
     "unsure_hold": 1.0,
     "unsure_repeat": 5.0
+  },
+
+  "runtime": {
+    "_comment": "سرعة الموديل (قرار 30). gpu: لو فشل بيرجع CPU لوحده. شاشة التشخيص فيها زرار يجرّبه.",
+    "threads": 4,
+    "gpu": false
   },
 
   "model": {

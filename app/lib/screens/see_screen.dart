@@ -5,12 +5,15 @@ import '../l10n/app_localizations.dart';
 import '../money/money_watcher.dart';
 import '../theme/ain_theme.dart';
 import '../widgets/big_button.dart';
+import 'money_debug_overlay.dart';
 
 /// «شوف»: الكاميرا مالية الشاشة من غير نص، والفلوس بتتعرف لوحدها، وزرار كبير «وقّف» (قرار 25).
 ///
 /// **الشاشة الوحيدة اللي الكاميرا بتفتح فيها**: بتفتح لما الشاشة تفتح، وبتقفل لما تتقفل
 /// («وقّف»، أو رجوع، أو صفحة تذكير)، ولما التطبيق يروح الخلفية.
-/// الضغطة على الشاشة = «اتكلم» والكاميرا شغالة (قرار 26): لسه فاضية لحد T18.
+/// الضغطة على الكاميرا بتعيد نتيجة الفلوس دلوقتي (قرار 28، بدل «كرّر» لحد T23).
+/// قرار 26 (الضغطة = «اتكلم») بيتحسم إزاي يتقسم مع ده في T18.
+/// في نسخة الـ debug: شاشة التشخيص فوق الكاميرا (قرار 29).
 class SeeScreen extends StatefulWidget {
   const SeeScreen({super.key, required this.gate, required this.money, required this.onStop});
 
@@ -86,13 +89,22 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
         final note = _moneyNote(s);
         return Stack(
           children: [
+            // الضغطة على الكاميرا بتعيد النتيجة الحالية (بدل «كرّر» لحد T23، قرار 28).
             Semantics(
               key: const Key('camera-preview'),
               label: s.cameraOn,
-              image: true,
+              hint: s.seeRepeatHint,
+              button: true,
               excludeSemantics: true,
-              child: SizedBox.expand(child: gate.camera.buildPreview()),
+              onTap: money.repeat,
+              child: GestureDetector(
+                key: const Key('see-repeat'),
+                behavior: HitTestBehavior.opaque,
+                onTap: money.repeat,
+                child: SizedBox.expand(child: gate.camera.buildPreview()),
+              ),
             ),
+            if (money.showDiagnostics) MoneyDebugOverlay(money: money),
             if (note != null)
               Align(
                 alignment: Alignment.bottomCenter,

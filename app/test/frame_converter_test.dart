@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:ain/camera/camera_frame.dart';
 import 'package:ain/money/frame_converter.dart';
+import 'package:ain/money/money_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// لقطة [w]×[h] كل بكسل فيها لونه من [luma] (من غير ألوان: u = v = 128).
@@ -88,5 +89,41 @@ void main() {
     expect(out[0], greaterThan(0.95)); // R
     expect(out[4], lessThan(0.05)); // G
     expect(out[8], lessThan(0.05)); // B
+  });
+
+  group('مكان المربع من الموديل للقطة (شاشة التشخيص والمتابعة)', () {
+    // لقطة 640×480 من غير لف: الموديل شايفها 640×480 جوه 640×640، وحواف 80 فوق وتحت.
+    test('أرقام من 0 لـ 1 (زي TFLite): الحواف بتتشال', () {
+      final box = modelBoxToFrame(
+        const Box(0, 80 / 640, 1, 560 / 640),
+        width: 640,
+        height: 480,
+        rotation: 0,
+        size: 640,
+      );
+      expect([box.left, box.top, box.right, box.bottom], [0, 0, 1, 1]);
+    });
+
+    test('أرقام بالبكسل: نفس النتيجة', () {
+      final box = modelBoxToFrame(const Box(160, 240, 480, 400), width: 640, height: 480, rotation: 0, size: 640);
+      expect([box.left, box.top, box.right, box.bottom], [0.25, 1 / 3, 0.75, 2 / 3]);
+    });
+
+    test('لقطة ملفوفة 90: الحواف على الجنب', () {
+      // معدولة: 480×640، فالحواف 80 شمال ويمين.
+      final box = modelBoxToFrame(
+        const Box(80 / 640, 0, 560 / 640, 0.5),
+        width: 640,
+        height: 480,
+        rotation: 90,
+        size: 640,
+      );
+      expect([box.left, box.top, box.right, box.bottom], [0, 0, 1, 0.5]);
+    });
+
+    test('مربع طالع برّه الصورة: بيتقص على الأطراف', () {
+      final box = modelBoxToFrame(const Box(0, 0, 1, 1), width: 640, height: 480, rotation: 0, size: 640);
+      expect([box.top, box.bottom], [0, 1]);
+    });
   });
 }

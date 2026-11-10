@@ -68,6 +68,9 @@ abstract final class AinText {
 
   /// الشريط اللي تحت.
   static const bar = TextStyle(fontSize: 20, fontWeight: FontWeight.w700, height: 1.2);
+
+  /// شاشة التشخيص المؤقتة (نسخة debug بس، قرار 29): صغير عشان مايغطّيش الكاميرا.
+  static const debug = TextStyle(fontSize: 13, fontWeight: FontWeight.w400, height: 1.3);
 }
 
 ThemeData buildAinTheme() {

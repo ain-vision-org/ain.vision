@@ -29,24 +29,46 @@ CameraFrame blankFrame() => CameraFrame(
   rotation: 0,
 );
 
-/// موديل وهمي: بيرجع [next] لكل لقطة.
+/// موديل وهمي: بيرجع [next] لكل لقطة، بأوقات وهمية.
 class FakeDetector implements MoneyDetector {
-  FakeDetector({this.loads = true});
+  FakeDetector({this.loads = true, this.gpuWorks = true});
 
   bool loads;
+
+  /// لو false: طلب الـ GPU بيفشل وبيرجع CPU (زي الموبايل اللي مابيدعموش).
+  bool gpuWorks;
   List<Detection> next = const [];
   Completer<void>? detectGate;
   int detectCalls = 0;
   int closeCalls = 0;
+  final loadRequests = <bool?>[];
 
   @override
-  Future<bool> load() async => loads;
+  bool usingGpu = false;
 
   @override
-  Future<List<Detection>> detect(CameraFrame frame) async {
+  bool isLoaded = false;
+
+  /// لو false: الرجوع للـ CPU بعد ما الـ GPU يقع وهو شغال بيفشل.
+  bool cpuReloadWorks = true;
+
+  @override
+  bool gpuFailed = false;
+
+  @override
+  Future<bool> load({bool? gpu}) async {
+    loadRequests.add(gpu);
+    gpuFailed = gpu == true && !gpuWorks;
+    usingGpu = gpu == true && gpuWorks;
+    isLoaded = loads;
+    return loads;
+  }
+
+  @override
+  Future<DetectorResult> detect(CameraFrame frame) async {
     detectCalls++;
     await detectGate?.future;
-    return next;
+    return DetectorResult(next, prepare: const Duration(milliseconds: 40), model: const Duration(milliseconds: 120));
   }
 
   @override
@@ -61,10 +83,21 @@ class FakeSpeaker implements Speaker {
   int stopCalls = 0;
 
   @override
-  Future<bool> init() async => available;
+  void Function()? onStart;
 
   @override
-  Future<void> say(String text) async => said.add(text);
+  Future<bool> init() async => available;
+
+  /// الوقت الوهمي اللي الصوت بياخده لحد ما يبدأ (بيتزوّد على ساعة الاختبار لو موجودة).
+  Duration startDelay = Duration.zero;
+  void Function(Duration)? advanceClock;
+
+  @override
+  Future<void> say(String text) async {
+    said.add(text);
+    advanceClock?.call(startDelay);
+    onStart?.call();
+  }
 
   @override
   Future<void> stop() async => stopCalls++;

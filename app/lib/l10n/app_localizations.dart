@@ -387,6 +387,481 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'فكّرني بعد ربع ساعة'**
   String get reminderSnooze;
+
+  /// كذا ورقة قدام الكاميرا (T11a). bills زي «ورقتين بعشرين»، وtotal المجموع بالكلام
+  ///
+  /// In ar, this message translates to:
+  /// **'قدامك {bills}، مجموعهم {total} جنيه'**
+  String moneyScene(String bills, String total);
+
+  /// ورق من نفس القيمة جوه جملة المشهد: «ورقتين بعشرين»
+  ///
+  /// In ar, this message translates to:
+  /// **'{bills} ب{value}'**
+  String moneyGroup(String bills, String value);
+
+  /// بيوصل حاجتين بـ«و»: «ورقة بخمسين وورقتين بعشرين»، و«خمسة وعشرين»
+  ///
+  /// In ar, this message translates to:
+  /// **'{first} و{second}'**
+  String andJoin(String first, String second);
+
+  /// «مش متأكد» على ورقة، وفيه ورقة تانية اتقالت (المتوسط بين الحدّين)
+  ///
+  /// In ar, this message translates to:
+  /// **'فيه ورقة تانية مش متأكد منها، قرّبها لوحدها'**
+  String get moneyUnsureOtherCloser;
+
+  /// «مش متأكد» على ورقة، وفيه ورقة تانية اتقالت (المتوسط تحت الحد الواطي)
+  ///
+  /// In ar, this message translates to:
+  /// **'فيه ورقة تانية مش متأكد منها. نوّر شوية أو اقلبها'**
+  String get moneyUnsureOtherTip;
+
+  /// الضغطة على «شوف» ومفيش ورق قدام الكاميرا
+  ///
+  /// In ar, this message translates to:
+  /// **'مش شايف فلوس قدامي'**
+  String get moneyNothing;
+
+  /// وصف الضغطة على الكاميرا في «شوف» لقارئ الشاشة (لحد T23)
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس عشان أعيد اللي قدامك'**
+  String get seeRepeatHint;
+
+  /// ورقة واحدة جوه جملة المشهد
+  ///
+  /// In ar, this message translates to:
+  /// **'ورقة'**
+  String get billOne;
+
+  /// ورقتين جوه جملة المشهد
+  ///
+  /// In ar, this message translates to:
+  /// **'ورقتين'**
+  String get billTwo;
+
+  /// من 3 لـ 10 ورقات: «تلات ورقات»
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} ورقات'**
+  String billsFew(String count);
+
+  /// 11 ورقة أو أكتر: «حداشر ورقة»
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} ورقة'**
+  String billsMany(String count);
+
+  /// العدد 3 قبل «ورقات» أو «آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'تلات'**
+  String get count3;
+
+  /// العدد 4 قبل «ورقات» أو «آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'أربع'**
+  String get count4;
+
+  /// العدد 5 قبل «ورقات» أو «آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'خمس'**
+  String get count5;
+
+  /// العدد 6 قبل «ورقات» أو «آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'ست'**
+  String get count6;
+
+  /// العدد 7 قبل «ورقات» أو «آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'سبع'**
+  String get count7;
+
+  /// العدد 8 قبل «ورقات» أو «آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'تمن'**
+  String get count8;
+
+  /// العدد 9 قبل «ورقات» أو «آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'تسع'**
+  String get count9;
+
+  /// العدد 10 قبل «ورقات» أو «آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'عشر'**
+  String get count10;
+
+  /// الرقم 0 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'صفر'**
+  String get num0;
+
+  /// الرقم 1 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'واحد'**
+  String get num1;
+
+  /// الرقم 2 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'اتنين'**
+  String get num2;
+
+  /// الرقم 3 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاتة'**
+  String get num3;
+
+  /// الرقم 4 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'أربعة'**
+  String get num4;
+
+  /// الرقم 5 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'خمسة'**
+  String get num5;
+
+  /// الرقم 6 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'ستة'**
+  String get num6;
+
+  /// الرقم 7 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'سبعة'**
+  String get num7;
+
+  /// الرقم 8 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تمانية'**
+  String get num8;
+
+  /// الرقم 9 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تسعة'**
+  String get num9;
+
+  /// الرقم 10 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'عشرة'**
+  String get num10;
+
+  /// الرقم 11 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'حداشر'**
+  String get num11;
+
+  /// الرقم 12 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'اتناشر'**
+  String get num12;
+
+  /// الرقم 13 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاتاشر'**
+  String get num13;
+
+  /// الرقم 14 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'أربعتاشر'**
+  String get num14;
+
+  /// الرقم 15 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'خمستاشر'**
+  String get num15;
+
+  /// الرقم 16 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'ستاشر'**
+  String get num16;
+
+  /// الرقم 17 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'سبعتاشر'**
+  String get num17;
+
+  /// الرقم 18 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تمنتاشر'**
+  String get num18;
+
+  /// الرقم 19 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تسعتاشر'**
+  String get num19;
+
+  /// الرقم 20 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'عشرين'**
+  String get num20;
+
+  /// الرقم 30 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاتين'**
+  String get num30;
+
+  /// الرقم 40 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'أربعين'**
+  String get num40;
+
+  /// الرقم 50 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'خمسين'**
+  String get num50;
+
+  /// الرقم 60 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'ستين'**
+  String get num60;
+
+  /// الرقم 70 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'سبعين'**
+  String get num70;
+
+  /// الرقم 80 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تمانين'**
+  String get num80;
+
+  /// الرقم 90 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تسعين'**
+  String get num90;
+
+  /// الرقم 100 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'مية'**
+  String get num100;
+
+  /// الرقم 200 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'ميتين'**
+  String get num200;
+
+  /// الرقم 300 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تلتمية'**
+  String get num300;
+
+  /// الرقم 400 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'ربعمية'**
+  String get num400;
+
+  /// الرقم 500 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'خمسمية'**
+  String get num500;
+
+  /// الرقم 600 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'ستمية'**
+  String get num600;
+
+  /// الرقم 700 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'سبعمية'**
+  String get num700;
+
+  /// الرقم 800 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تمنمية'**
+  String get num800;
+
+  /// الرقم 900 في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'تسعمية'**
+  String get num900;
+
+  /// ألف في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'ألف'**
+  String get numThousand;
+
+  /// ألفين في المجموع
+  ///
+  /// In ar, this message translates to:
+  /// **'ألفين'**
+  String get numTwoThousand;
+
+  /// من 3 لـ 10 آلاف: «تلات آلاف»
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} آلاف'**
+  String numThousandsFew(String count);
+
+  /// 11 ألف أو أكتر: «حداشر ألف»
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} ألف'**
+  String numThousandsMany(String count);
+
+  /// عنوان شاشة التشخيص فوق الكاميرا (debug بس، T11a)
+  ///
+  /// In ar, this message translates to:
+  /// **'تشخيص (نسخة التجربة بس)'**
+  String get diagTitle;
+
+  /// التشخيص: وقت كل جزء
+  ///
+  /// In ar, this message translates to:
+  /// **'تجهيز {prepare} · موديل {model} · منطق {logic} · صوت {speech} · بين اللقطات {gap} (مللي ثانية)'**
+  String diagTimes(
+    String prepare,
+    String model,
+    String logic,
+    String speech,
+    String gap,
+  );
+
+  /// التشخيص: الموديل شغال على CPU ولا GPU
+  ///
+  /// In ar, this message translates to:
+  /// **'{backend} · {threads} threads'**
+  String diagBackend(String backend, String threads);
+
+  /// التشخيص: الـ GPU فشل
+  ///
+  /// In ar, this message translates to:
+  /// **'الـ GPU مااشتغلش، رجعنا CPU'**
+  String get diagGpuFailed;
+
+  /// التشخيص: زرار تجربة الـ GPU
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب GPU'**
+  String get diagTryGpu;
+
+  /// التشخيص: زرار الرجوع للـ CPU
+  ///
+  /// In ar, this message translates to:
+  /// **'ارجع CPU'**
+  String get diagUseCpu;
+
+  /// التشخيص: ليه ساكت
+  ///
+  /// In ar, this message translates to:
+  /// **'السبب: {reason}'**
+  String diagQuiet(String reason);
+
+  /// التشخيص: كل ورقة
+  ///
+  /// In ar, this message translates to:
+  /// **'#{id} {label} {confidence} · متوسط {average} ({frames}/{needed})'**
+  String diagBill(
+    String id,
+    String label,
+    String confidence,
+    String average,
+    String frames,
+    String needed,
+  );
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'اتكلم'**
+  String get diagQuietSpoke;
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش ورق فوق حد الدوشة'**
+  String get diagQuietNoBills;
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'مش فلوس مصرية'**
+  String get diagQuietNotMoney;
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'بيجمّع لقطات'**
+  String get diagQuietCollecting;
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'مستني باقي الورق'**
+  String get diagQuietSettling;
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'اتقالت ومفيش تغيير'**
+  String get diagQuietAlreadySaid;
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'نفس المشهد اتقال من شوية'**
+  String get diagQuietCooldown;
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'مستني قبل «مش متأكد»'**
+  String get diagQuietUnsureHold;
+
+  /// التشخيص: سبب السكوت
+  ///
+  /// In ar, this message translates to:
+  /// **'«مش متأكد» اتقالت من شوية'**
+  String get diagQuietUnsureRepeat;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

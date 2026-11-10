@@ -5,25 +5,36 @@ import '../l10n/app_localizations.dart';
 import '../speech/speaker.dart';
 import 'money_detector.dart';
 import 'money_logic.dart';
+import 'money_phrases.dart';
 
-/// الجملة اللي بتتقال لكل نتيجة من منطق الفلوس (من ملف الجمل).
-String moneyPhrase(AppStrings s, MoneySpeech speech) {
-  switch (speech.kind) {
-    case MoneySpeechKind.unsureCloser:
-      return s.moneyUnsureCloser;
-    case MoneySpeechKind.unsureTip:
-      return s.moneyUnsureTip;
-    case MoneySpeechKind.value:
-      return switch (speech.value) {
-        5 => s.money5,
-        10 => s.money10,
-        20 => s.money20,
-        50 => s.money50,
-        100 => s.money100,
-        200 => s.money200,
-        _ => throw ArgumentError('مفيش جملة للفئة ${speech.value}'),
-      };
-  }
+export 'money_phrases.dart' show moneyPhrase;
+
+/// أرقام شاشة التشخيص (قرار 29). **في الذاكرة بس**: مابتتحفظش ومابتتكتبش في السجل.
+class MoneyDiagnostics extends ChangeNotifier {
+  /// الورق زي ما المنطق شايفه في آخر لقطة.
+  List<BillView> bills = const [];
+
+  /// ليه ساكت في آخر لقطة.
+  MoneyQuiet quiet = MoneyQuiet.noBills;
+
+  /// تجهيز اللقطة، والموديل، والمنطق في آخر لقطة.
+  Duration prepare = Duration.zero;
+  Duration model = Duration.zero;
+  Duration logic = Duration.zero;
+
+  /// آخر جملة: من ساعة ما طلبناها لحد ما الصوت بدأ فعلًا (فيه الاستنى ورا الجملة اللي قبلها).
+  Duration? speech;
+
+  /// الوقت بين آخر لقطتين اتحللوا.
+  Duration? frameGap;
+
+  bool usingGpu = false;
+  bool gpuFailed = false;
+
+  /// بيتغيّر وإحنا بنبدّل CPU وGPU.
+  bool switching = false;
+
+  void changed() => notifyListeners();
 }
 
 /// بيربط: لقطة الكاميرا ← الموديل ← منطق الفلوس ← الصوت.
@@ -35,13 +46,20 @@ class MoneyWatcher extends ChangeNotifier {
     required this.speaker,
     required this.strings,
     Duration Function()? clock,
-  }) : _clock = clock ?? _stopwatchClock();
+    bool? showDiagnostics,
+  }) : _clock = clock ?? _stopwatchClock(),
+       showDiagnostics = showDiagnostics ?? kDebugMode;
 
   final MoneyDetector detector;
   final MoneyLogic logic;
   final Speaker speaker;
   final AppStrings strings;
   final Duration Function() _clock;
+
+  /// شاشة التشخيص فوق الكاميرا: في نسخة الـ debug بس (قرار 29).
+  final bool showDiagnostics;
+
+  final MoneyDiagnostics diagnostics = MoneyDiagnostics();
 
   static Duration Function() _stopwatchClock() {
     final watch = Stopwatch()..start();
@@ -52,6 +70,7 @@ class MoneyWatcher extends ChangeNotifier {
   bool _busy = false;
   bool _paused = false;
   bool _disposed = false;
+  Duration? _lastFrameAt;
 
   /// الموديل مااشتغلش.
   bool get modelFailed => _modelFailed;
@@ -67,6 +86,7 @@ class MoneyWatcher extends ChangeNotifier {
 
   /// بيحمّل الموديل والصوت. مرة واحدة أول ما الشاشة تفتح.
   Future<void> start() async {
+    speaker.onStart = _onSpeechStart;
     final results = await Future.wait([detector.load(), speaker.init()]);
     if (_disposed) {
       detector.close();
@@ -75,6 +95,7 @@ class MoneyWatcher extends ChangeNotifier {
     _modelFailed = !results[0];
     _voiceAvailable = results[1];
     _ready = !_modelFailed;
+    _updateBackend();
     notifyListeners();
     if (_modelFailed) await speaker.say(strings.moneyModelFailed);
   }
@@ -84,15 +105,32 @@ class MoneyWatcher extends ChangeNotifier {
     if (!_ready || _busy || _paused || _disposed) return;
     _busy = true;
     try {
-      final detections = await detector.detect(frame);
+      final result = await detector.detect(frame);
       // لو التطبيق راح الخلفية والموديل شغال: النتيجة دي قديمة.
       if (_paused || _disposed) return;
-      for (final speech in logic.update(detections, _clock())) {
-        final text = moneyPhrase(strings, speech);
-        _lastPhrase = text;
+      // الموديل وقع ومارجعش (الـ GPU فشل والـ CPU كمان): نقول بدل ما نسكت.
+      if (!detector.isLoaded) {
+        _ready = false;
+        _modelFailed = true;
         notifyListeners();
-        await speaker.say(text);
+        await speaker.say(strings.moneyModelFailed);
+        return;
       }
+      final now = _clock();
+      final logicWatch = Stopwatch()..start();
+      final speech = logic.update(result.detections, now);
+      logicWatch.stop();
+      final d = diagnostics
+        ..prepare = result.prepare
+        ..model = result.model
+        ..logic = logicWatch.elapsed
+        ..frameGap = _lastFrameAt == null ? null : now - _lastFrameAt!
+        ..bills = logic.bills
+        ..quiet = logic.quiet;
+      _lastFrameAt = now;
+      _updateBackend();
+      await _say(speech);
+      if (showDiagnostics && !_disposed) d.changed();
     } catch (_) {
       // لقطة باظت: نكمّل باللي بعدها.
     } finally {
@@ -101,9 +139,75 @@ class MoneyWatcher extends ChangeNotifier {
     }
   }
 
+  /// الضغطة على «شوف»: يعيد النتيجة الحالية على طول (بدل «كرّر» لحد T23، قرار 28).
+  Future<void> repeat() async {
+    if (!_ready || _paused || _disposed) return;
+    await speaker.stop();
+    await _say(logic.repeat(_clock()));
+    if (showDiagnostics && !_disposed) {
+      diagnostics
+        ..quiet = logic.quiet
+        ..changed();
+    }
+  }
+
+  /// شاشة التشخيص: يبدّل بين CPU وGPU عشان نقارن الوقت على الموبايل (قرار 30).
+  Future<void> switchBackend() async {
+    if (!_ready || _disposed || diagnostics.switching) return;
+    final wantGpu = !detector.usingGpu;
+    diagnostics
+      ..switching = true
+      ..changed();
+    _ready = false;
+    // نستنى اللقطة اللي شغالة تخلص قبل ما نقفل الموديل.
+    while (_busy) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    if (_disposed) return;
+    var ok = await detector.load(gpu: wantGpu);
+    if (!ok) ok = await detector.load(gpu: false);
+    if (_disposed) {
+      detector.close();
+      return;
+    }
+    _modelFailed = !ok;
+    _ready = ok;
+    diagnostics.switching = false;
+    _updateBackend();
+    diagnostics.changed();
+    notifyListeners();
+  }
+
+  Future<void> _say(List<MoneySpeech> speech) async {
+    for (final s in speech) {
+      final text = moneyPhrase(strings, s);
+      _lastPhrase = text;
+      notifyListeners();
+      _speechAskedAt = _clock();
+      await speaker.say(text);
+    }
+  }
+
+  Duration? _speechAskedAt;
+
+  void _onSpeechStart() {
+    final asked = _speechAskedAt;
+    if (asked == null || _disposed) return;
+    _speechAskedAt = null;
+    diagnostics.speech = _clock() - asked;
+    if (showDiagnostics) diagnostics.changed();
+  }
+
+  void _updateBackend() {
+    diagnostics
+      ..usingGpu = detector.usingGpu
+      ..gpuFailed = detector.gpuFailed;
+  }
+
   /// التطبيق راح الخلفية: نسكت ونبدأ من الأول لما يرجع.
   void pause() {
     _paused = true;
+    _lastFrameAt = null;
     logic.reset();
     speaker.stop();
   }
@@ -113,8 +217,10 @@ class MoneyWatcher extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    speaker.onStart = null;
     if (!_busy) detector.close();
     speaker.stop();
+    diagnostics.dispose();
     super.dispose();
   }
 }

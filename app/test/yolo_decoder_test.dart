@@ -24,16 +24,21 @@ Float32List output(int classes, List<(double, double, double, double, List<doubl
 void main() {
   // الثقة متقرّبة لرقمين عشر (Float32).
   List<(int, double)> decode(Float32List out) => [
-    for (final d in decodeYolo(out, classCount: 3, minConfidence: 0.4, nmsIou: 0.7)) (d.classIndex, (d.confidence * 100).round() / 100),
+    for (final d in decodeYolo(out, classCount: 3, minConfidence: 0.4, nmsIou: 0.7))
+      (d.classIndex, (d.confidence * 100).round() / 100),
   ];
 
   test('بياخد أعلى فئة لكل مربع', () {
-    final out = output(3, [(100, 100, 50, 50, [0.1, 0.9, 0.3])]);
+    final out = output(3, [
+      (100, 100, 50, 50, [0.1, 0.9, 0.3]),
+    ]);
     expect(decode(out), [(1, 0.9)]);
   });
 
   test('بيرمي اللي تحت أقل ثقة', () {
-    final out = output(3, [(100, 100, 50, 50, [0.1, 0.39, 0.3])]);
+    final out = output(3, [
+      (100, 100, 50, 50, [0.1, 0.39, 0.3]),
+    ]);
     expect(decode(out), isEmpty);
   });
 
@@ -63,5 +68,13 @@ void main() {
 
   test('نتيجة فاضية', () {
     expect(decode(Float32List(0)), isEmpty);
+  });
+
+  test('بيرجّع مكان المربع (من cx, cy, w, h لأطراف)', () {
+    final out = output(3, [
+      (100, 200, 50, 80, [0.1, 0.9, 0.3]),
+    ]);
+    final box = decodeYolo(out, classCount: 3, minConfidence: 0.4, nmsIou: 0.7).single.box;
+    expect([box.left, box.top, box.right, box.bottom], [75, 160, 125, 240]);
   });
 }

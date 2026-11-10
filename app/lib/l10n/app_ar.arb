@@ -146,5 +146,236 @@
   "@reminderTaken": {"description": "زرار «خدته» في صفحة التذكير (UC-08)"},
 
   "reminderSnooze": "فكّرني بعد ربع ساعة",
-  "@reminderSnooze": {"description": "زرار التأجيل في صفحة التذكير (UC-08)"}
+  "@reminderSnooze": {"description": "زرار التأجيل في صفحة التذكير (UC-08)"},
+
+  "moneyScene": "قدامك {bills}، مجموعهم {total} جنيه",
+  "@moneyScene": {"description": "كذا ورقة قدام الكاميرا (T11a). bills زي «ورقتين بعشرين»، وtotal المجموع بالكلام", "placeholders": {"bills": {"type": "String"}, "total": {"type": "String"}}},
+
+  "moneyGroup": "{bills} ب{value}",
+  "@moneyGroup": {"description": "ورق من نفس القيمة جوه جملة المشهد: «ورقتين بعشرين»", "placeholders": {"bills": {"type": "String"}, "value": {"type": "String"}}},
+
+  "andJoin": "{first} و{second}",
+  "@andJoin": {"description": "بيوصل حاجتين بـ«و»: «ورقة بخمسين وورقتين بعشرين»، و«خمسة وعشرين»", "placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
+
+  "moneyUnsureOtherCloser": "فيه ورقة تانية مش متأكد منها، قرّبها لوحدها",
+  "@moneyUnsureOtherCloser": {"description": "«مش متأكد» على ورقة، وفيه ورقة تانية اتقالت (المتوسط بين الحدّين)"},
+
+  "moneyUnsureOtherTip": "فيه ورقة تانية مش متأكد منها. نوّر شوية أو اقلبها",
+  "@moneyUnsureOtherTip": {"description": "«مش متأكد» على ورقة، وفيه ورقة تانية اتقالت (المتوسط تحت الحد الواطي)"},
+
+  "moneyNothing": "مش شايف فلوس قدامي",
+  "@moneyNothing": {"description": "الضغطة على «شوف» ومفيش ورق قدام الكاميرا"},
+
+  "seeRepeatHint": "دوس عشان أعيد اللي قدامك",
+  "@seeRepeatHint": {"description": "وصف الضغطة على الكاميرا في «شوف» لقارئ الشاشة (لحد T23)"},
+
+  "billOne": "ورقة",
+  "@billOne": {"description": "ورقة واحدة جوه جملة المشهد"},
+
+  "billTwo": "ورقتين",
+  "@billTwo": {"description": "ورقتين جوه جملة المشهد"},
+
+  "billsFew": "{count} ورقات",
+  "@billsFew": {"description": "من 3 لـ 10 ورقات: «تلات ورقات»", "placeholders": {"count": {"type": "String"}}},
+
+  "billsMany": "{count} ورقة",
+  "@billsMany": {"description": "11 ورقة أو أكتر: «حداشر ورقة»", "placeholders": {"count": {"type": "String"}}},
+
+  "count3": "تلات",
+  "@count3": {"description": "العدد 3 قبل «ورقات» أو «آلاف»"},
+
+  "count4": "أربع",
+  "@count4": {"description": "العدد 4 قبل «ورقات» أو «آلاف»"},
+
+  "count5": "خمس",
+  "@count5": {"description": "العدد 5 قبل «ورقات» أو «آلاف»"},
+
+  "count6": "ست",
+  "@count6": {"description": "العدد 6 قبل «ورقات» أو «آلاف»"},
+
+  "count7": "سبع",
+  "@count7": {"description": "العدد 7 قبل «ورقات» أو «آلاف»"},
+
+  "count8": "تمن",
+  "@count8": {"description": "العدد 8 قبل «ورقات» أو «آلاف»"},
+
+  "count9": "تسع",
+  "@count9": {"description": "العدد 9 قبل «ورقات» أو «آلاف»"},
+
+  "count10": "عشر",
+  "@count10": {"description": "العدد 10 قبل «ورقات» أو «آلاف»"},
+
+  "num0": "صفر",
+  "@num0": {"description": "الرقم 0 في المجموع"},
+
+  "num1": "واحد",
+  "@num1": {"description": "الرقم 1 في المجموع"},
+
+  "num2": "اتنين",
+  "@num2": {"description": "الرقم 2 في المجموع"},
+
+  "num3": "تلاتة",
+  "@num3": {"description": "الرقم 3 في المجموع"},
+
+  "num4": "أربعة",
+  "@num4": {"description": "الرقم 4 في المجموع"},
+
+  "num5": "خمسة",
+  "@num5": {"description": "الرقم 5 في المجموع"},
+
+  "num6": "ستة",
+  "@num6": {"description": "الرقم 6 في المجموع"},
+
+  "num7": "سبعة",
+  "@num7": {"description": "الرقم 7 في المجموع"},
+
+  "num8": "تمانية",
+  "@num8": {"description": "الرقم 8 في المجموع"},
+
+  "num9": "تسعة",
+  "@num9": {"description": "الرقم 9 في المجموع"},
+
+  "num10": "عشرة",
+  "@num10": {"description": "الرقم 10 في المجموع"},
+
+  "num11": "حداشر",
+  "@num11": {"description": "الرقم 11 في المجموع"},
+
+  "num12": "اتناشر",
+  "@num12": {"description": "الرقم 12 في المجموع"},
+
+  "num13": "تلاتاشر",
+  "@num13": {"description": "الرقم 13 في المجموع"},
+
+  "num14": "أربعتاشر",
+  "@num14": {"description": "الرقم 14 في المجموع"},
+
+  "num15": "خمستاشر",
+  "@num15": {"description": "الرقم 15 في المجموع"},
+
+  "num16": "ستاشر",
+  "@num16": {"description": "الرقم 16 في المجموع"},
+
+  "num17": "سبعتاشر",
+  "@num17": {"description": "الرقم 17 في المجموع"},
+
+  "num18": "تمنتاشر",
+  "@num18": {"description": "الرقم 18 في المجموع"},
+
+  "num19": "تسعتاشر",
+  "@num19": {"description": "الرقم 19 في المجموع"},
+
+  "num20": "عشرين",
+  "@num20": {"description": "الرقم 20 في المجموع"},
+
+  "num30": "تلاتين",
+  "@num30": {"description": "الرقم 30 في المجموع"},
+
+  "num40": "أربعين",
+  "@num40": {"description": "الرقم 40 في المجموع"},
+
+  "num50": "خمسين",
+  "@num50": {"description": "الرقم 50 في المجموع"},
+
+  "num60": "ستين",
+  "@num60": {"description": "الرقم 60 في المجموع"},
+
+  "num70": "سبعين",
+  "@num70": {"description": "الرقم 70 في المجموع"},
+
+  "num80": "تمانين",
+  "@num80": {"description": "الرقم 80 في المجموع"},
+
+  "num90": "تسعين",
+  "@num90": {"description": "الرقم 90 في المجموع"},
+
+  "num100": "مية",
+  "@num100": {"description": "الرقم 100 في المجموع"},
+
+  "num200": "ميتين",
+  "@num200": {"description": "الرقم 200 في المجموع"},
+
+  "num300": "تلتمية",
+  "@num300": {"description": "الرقم 300 في المجموع"},
+
+  "num400": "ربعمية",
+  "@num400": {"description": "الرقم 400 في المجموع"},
+
+  "num500": "خمسمية",
+  "@num500": {"description": "الرقم 500 في المجموع"},
+
+  "num600": "ستمية",
+  "@num600": {"description": "الرقم 600 في المجموع"},
+
+  "num700": "سبعمية",
+  "@num700": {"description": "الرقم 700 في المجموع"},
+
+  "num800": "تمنمية",
+  "@num800": {"description": "الرقم 800 في المجموع"},
+
+  "num900": "تسعمية",
+  "@num900": {"description": "الرقم 900 في المجموع"},
+
+  "numThousand": "ألف",
+  "@numThousand": {"description": "ألف في المجموع"},
+
+  "numTwoThousand": "ألفين",
+  "@numTwoThousand": {"description": "ألفين في المجموع"},
+
+  "numThousandsFew": "{count} آلاف",
+  "@numThousandsFew": {"description": "من 3 لـ 10 آلاف: «تلات آلاف»", "placeholders": {"count": {"type": "String"}}},
+
+  "numThousandsMany": "{count} ألف",
+  "@numThousandsMany": {"description": "11 ألف أو أكتر: «حداشر ألف»", "placeholders": {"count": {"type": "String"}}},
+
+  "diagTitle": "تشخيص (نسخة التجربة بس)",
+  "@diagTitle": {"description": "عنوان شاشة التشخيص فوق الكاميرا (debug بس، T11a)"},
+
+  "diagTimes": "تجهيز {prepare} · موديل {model} · منطق {logic} · صوت {speech} · بين اللقطات {gap} (مللي ثانية)",
+  "@diagTimes": {"description": "التشخيص: وقت كل جزء", "placeholders": {"prepare": {"type": "String"}, "model": {"type": "String"}, "logic": {"type": "String"}, "speech": {"type": "String"}, "gap": {"type": "String"}}},
+
+  "diagBackend": "{backend} · {threads} threads",
+  "@diagBackend": {"description": "التشخيص: الموديل شغال على CPU ولا GPU", "placeholders": {"backend": {"type": "String"}, "threads": {"type": "String"}}},
+
+  "diagGpuFailed": "الـ GPU مااشتغلش، رجعنا CPU",
+  "@diagGpuFailed": {"description": "التشخيص: الـ GPU فشل"},
+
+  "diagTryGpu": "جرّب GPU",
+  "@diagTryGpu": {"description": "التشخيص: زرار تجربة الـ GPU"},
+
+  "diagUseCpu": "ارجع CPU",
+  "@diagUseCpu": {"description": "التشخيص: زرار الرجوع للـ CPU"},
+
+  "diagQuiet": "السبب: {reason}",
+  "@diagQuiet": {"description": "التشخيص: ليه ساكت", "placeholders": {"reason": {"type": "String"}}},
+
+  "diagBill": "#{id} {label} {confidence} · متوسط {average} ({frames}/{needed})",
+  "@diagBill": {"description": "التشخيص: كل ورقة", "placeholders": {"id": {"type": "String"}, "label": {"type": "String"}, "confidence": {"type": "String"}, "average": {"type": "String"}, "frames": {"type": "String"}, "needed": {"type": "String"}}},
+
+  "diagQuietSpoke": "اتكلم",
+  "@diagQuietSpoke": {"description": "التشخيص: سبب السكوت"},
+
+  "diagQuietNoBills": "مفيش ورق فوق حد الدوشة",
+  "@diagQuietNoBills": {"description": "التشخيص: سبب السكوت"},
+
+  "diagQuietNotMoney": "مش فلوس مصرية",
+  "@diagQuietNotMoney": {"description": "التشخيص: سبب السكوت"},
+
+  "diagQuietCollecting": "بيجمّع لقطات",
+  "@diagQuietCollecting": {"description": "التشخيص: سبب السكوت"},
+
+  "diagQuietSettling": "مستني باقي الورق",
+  "@diagQuietSettling": {"description": "التشخيص: سبب السكوت"},
+
+  "diagQuietAlreadySaid": "اتقالت ومفيش تغيير",
+  "@diagQuietAlreadySaid": {"description": "التشخيص: سبب السكوت"},
+
+  "diagQuietCooldown": "نفس المشهد اتقال من شوية",
+  "@diagQuietCooldown": {"description": "التشخيص: سبب السكوت"},
+
+  "diagQuietUnsureHold": "مستني قبل «مش متأكد»",
+  "@diagQuietUnsureHold": {"description": "التشخيص: سبب السكوت"},
+
+  "diagQuietUnsureRepeat": "«مش متأكد» اتقالت من شوية",
+  "@diagQuietUnsureRepeat": {"description": "التشخيص: سبب السكوت"}
 }
