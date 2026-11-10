@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'camera/camera_gate.dart';
 import 'l10n/app_localizations.dart';
 import 'money/money_watcher.dart';
-import 'screens/camera_screen.dart';
+import 'navigation/app_nav.dart';
+import 'screens/ain_shell.dart';
+import 'theme/ain_theme.dart';
 
 /// التطبيق بالعربي المصري ومن اليمين للشمال.
 class AinApp extends StatelessWidget {
-  const AinApp({super.key, required this.gate, required this.money});
+  const AinApp({super.key, required this.nav, required this.gate, required this.money});
 
+  final AppNav nav;
   final CameraGate gate;
   final MoneyWatcher money;
 
@@ -22,8 +25,8 @@ class AinApp extends StatelessWidget {
       locale: locale,
       supportedLocales: AppStrings.supportedLocales,
       localizationsDelegates: AppStrings.localizationsDelegates,
-      theme: ThemeData(brightness: Brightness.dark, colorSchemeSeed: Colors.yellow),
-      home: CameraScreen(gate: gate, money: money),
+      theme: buildAinTheme(),
+      home: AinShell(nav: nav, gate: gate, money: money),
     );
   }
 }

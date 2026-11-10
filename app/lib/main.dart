@@ -10,6 +10,7 @@ import 'money/money_detector.dart';
 import 'money/money_logic.dart';
 import 'money/money_settings.dart';
 import 'money/money_watcher.dart';
+import 'navigation/app_nav.dart';
 import 'speech/speaker.dart';
 
 Future<void> main() async {
@@ -27,5 +28,6 @@ Future<void> main() async {
     speaker: PhoneSpeaker(),
     strings: lookupAppStrings(AinApp.locale),
   );
-  runApp(AinApp(gate: gate, money: money));
+  // الرئيسية هي أول شاشة. أول تشغيل بيفتح لوحده أول مرة في T15.
+  runApp(AinApp(nav: AppNav(), gate: gate, money: money));
 }

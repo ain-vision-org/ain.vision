@@ -1,0 +1,112 @@
+import 'package:ain/app.dart';
+import 'package:ain/camera/camera_adapter.dart';
+import 'package:ain/camera/camera_gate.dart';
+import 'package:ain/camera/permission_adapter.dart';
+import 'package:ain/l10n/app_localizations_ar.dart';
+import 'package:ain/money/money_logic.dart';
+import 'package:ain/money/money_watcher.dart';
+import 'package:ain/navigation/app_nav.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes.dart';
+
+final s = AppStringsAr();
+
+/// التطبيق كله بنسخ وهمية من الكاميرا والإذن والموديل والصوت.
+class Harness {
+  Harness({
+    required this.nav,
+    required this.gate,
+    required this.permission,
+    required this.camera,
+    required this.detector,
+    required this.speaker,
+  });
+
+  final AppNav nav;
+  final CameraGate gate;
+  final FakePermission permission;
+  final FakeCamera camera;
+  final FakeDetector detector;
+  final FakeSpeaker speaker;
+}
+
+/// شاشة بمقاس موبايل بالطول (زي Honor X7b تقريبًا).
+void usePhoneScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 2.75;
+  addTearDown(tester.view.reset);
+}
+
+Future<Harness> pumpAin(
+  WidgetTester tester, {
+  CameraPermission permission = CameraPermission.granted,
+  CameraPermission? onRequest,
+  CameraOpenResult open = CameraOpenResult.opened,
+  bool modelLoads = true,
+  bool voice = true,
+  AinPage start = AinPage.home,
+}) async {
+  usePhoneScreen(tester);
+  final fakePermission = FakePermission(permission, onRequest: onRequest);
+  final camera = FakeCamera(open);
+  final gate = CameraGate(permission: fakePermission, camera: camera);
+  addTearDown(gate.dispose);
+  final detector = FakeDetector(loads: modelLoads);
+  final speaker = FakeSpeaker(available: voice);
+  final money = MoneyWatcher(detector: detector, logic: MoneyLogic(realSettings()), speaker: speaker, strings: s);
+  addTearDown(money.dispose);
+  final nav = AppNav(start: start);
+  addTearDown(nav.dispose);
+  await tester.pumpWidget(AinApp(nav: nav, gate: gate, money: money));
+  await tester.pumpAndSettle();
+  return Harness(
+    nav: nav,
+    gate: gate,
+    permission: fakePermission,
+    camera: camera,
+    detector: detector,
+    speaker: speaker,
+  );
+}
+
+/// يدوس على حاجة ويستنى الشاشة تهدى.
+Future<void> tapKey(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+/// زرار الرجوع في الموبايل.
+Future<void> pressBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
+/// كل زرار ظاهر لقارئ الشاشة ليه كلام (مفيش زرار صامت).
+void expectAllLabelled(WidgetTester tester) {
+  final root = tester.getSemantics(find.byType(Scaffold));
+  final unlabelled = <SemanticsNode>[];
+  var buttons = 0;
+  void visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    final interactive = data.flagsCollection.isButton || data.hasAction(SemanticsAction.tap);
+    if (interactive) {
+      buttons++;
+      if (data.label.trim().isEmpty) unlabelled.add(node);
+    }
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(root);
+  expect(unlabelled, isEmpty, reason: 'زراير من غير وصف لقارئ الشاشة');
+  expect(buttons, greaterThan(0), reason: 'الشاشة لازم يبقى فيها زرار واحد على الأقل');
+}
+
+/// الكلام اللي قارئ الشاشة بيقوله لزرار (عشان نتأكد إنه كلمة قصيرة).
+String semanticsLabelOf(WidgetTester tester, String key) =>
+    tester.getSemantics(find.byKey(Key(key))).getSemanticsData().label;

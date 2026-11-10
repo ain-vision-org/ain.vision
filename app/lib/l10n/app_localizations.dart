@@ -231,6 +231,162 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'الصوت العربي مش متاح على الموبايل ده، فالكلام هيظهر مكتوب على الشاشة. نزّل الصوت العربي من إعدادات الموبايل.'**
   String get arabicVoiceMissing;
+
+  /// زرار «شوف» في الرئيسية: الكاميرا والفلوس (قرار 25)
+  ///
+  /// In ar, this message translates to:
+  /// **'شوف'**
+  String get seeButton;
+
+  /// زرار «اتكلم» في الرئيسية: المساعد بالكلام (قرار 25)
+  ///
+  /// In ar, this message translates to:
+  /// **'اتكلم'**
+  String get talkButton;
+
+  /// الشريط اللي تحت: الرئيسية
+  ///
+  /// In ar, this message translates to:
+  /// **'الرئيسية'**
+  String get tabHome;
+
+  /// الشريط اللي تحت: تذكيراتي
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكيراتي'**
+  String get tabReminders;
+
+  /// الشريط اللي تحت: الإعدادات
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعدادات'**
+  String get tabSettings;
+
+  /// زرار «وقّف» في «شوف»: الكاميرا تقفل ويرجع للرئيسية
+  ///
+  /// In ar, this message translates to:
+  /// **'وقّف'**
+  String get stopButton;
+
+  /// زرار «اقفل» في «اتكلم»: الكلام يقف ويرجع للرئيسية
+  ///
+  /// In ar, this message translates to:
+  /// **'اقفل'**
+  String get closeButton;
+
+  /// الكلمة الوحيدة في «اتكلم» لحد T18 (بعدها «سامعك» أو «بيرد»)
+  ///
+  /// In ar, this message translates to:
+  /// **'قريبًا'**
+  String get talkNotReady;
+
+  /// تذكيراتي فاضية (UC-11)
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش مواعيد النهارده'**
+  String get remindersEmpty;
+
+  /// صف سرعة الكلام في الإعدادات
+  ///
+  /// In ar, this message translates to:
+  /// **'سرعة الكلام'**
+  String get settingsSpeed;
+
+  /// قيمة سرعة الكلام: عادي
+  ///
+  /// In ar, this message translates to:
+  /// **'عادي'**
+  String get speedNormal;
+
+  /// صف الصوت في الإعدادات
+  ///
+  /// In ar, this message translates to:
+  /// **'الصوت'**
+  String get settingsVoice;
+
+  /// قيمة الصوت لحد T09: صوت الموبايل
+  ///
+  /// In ar, this message translates to:
+  /// **'صوت الموبايل'**
+  String get voicePhone;
+
+  /// عنوان جزء «للعيلة» في الإعدادات
+  ///
+  /// In ar, this message translates to:
+  /// **'للعيلة'**
+  String get familySection;
+
+  /// صف إضافة تذكير بالضغط في «للعيلة» (T13)
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة تذكير'**
+  String get familyAddReminder;
+
+  /// صف الخصوصية في «للعيلة» (T15)
+  ///
+  /// In ar, this message translates to:
+  /// **'الخصوصية'**
+  String get familyPrivacy;
+
+  /// صف إعادة أول تشغيل في «للعيلة»
+  ///
+  /// In ar, this message translates to:
+  /// **'أول تشغيل'**
+  String get familyOnboarding;
+
+  /// أول تشغيل، خطوة 1
+  ///
+  /// In ar, this message translates to:
+  /// **'الموافقة'**
+  String get onboardingConsentTitle;
+
+  /// أول تشغيل، خطوة 1: جملة الموافقة (UC-01)
+  ///
+  /// In ar, this message translates to:
+  /// **'أهلًا. قبل ما نبدأ: الصور بتتبعت للتحليل ومابتتحفظش. موافق؟'**
+  String get onboardingConsentText;
+
+  /// أول تشغيل، خطوة 2: اختيار الصوت (T15)
+  ///
+  /// In ar, this message translates to:
+  /// **'الصوت'**
+  String get onboardingVoiceTitle;
+
+  /// أول تشغيل، خطوة 3: الأذونات (T15)
+  ///
+  /// In ar, this message translates to:
+  /// **'الأذونات'**
+  String get onboardingPermissionsTitle;
+
+  /// زرار الموافقة في أول تشغيل
+  ///
+  /// In ar, this message translates to:
+  /// **'موافق'**
+  String get agreeButton;
+
+  /// زرار الخطوة اللي بعدها في أول تشغيل
+  ///
+  /// In ar, this message translates to:
+  /// **'التالي'**
+  String get nextButton;
+
+  /// زرار آخر خطوة في أول تشغيل
+  ///
+  /// In ar, this message translates to:
+  /// **'خلصت'**
+  String get doneButton;
+
+  /// زرار «خدته» في صفحة التذكير (UC-08)
+  ///
+  /// In ar, this message translates to:
+  /// **'خدته'**
+  String get reminderTaken;
+
+  /// زرار التأجيل في صفحة التذكير (UC-08)
+  ///
+  /// In ar, this message translates to:
+  /// **'فكّرني بعد ربع ساعة'**
+  String get reminderSnooze;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

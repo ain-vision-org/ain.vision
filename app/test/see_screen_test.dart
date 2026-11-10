@@ -1,24 +1,20 @@
-import 'package:ain/app.dart';
 import 'package:ain/camera/camera_adapter.dart';
-import 'package:ain/camera/camera_gate.dart';
 import 'package:ain/camera/permission_adapter.dart';
-import 'package:ain/l10n/app_localizations_ar.dart';
 import 'package:ain/money/money_logic.dart';
-import 'package:ain/money/money_watcher.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'app_harness.dart';
 import 'fakes.dart';
 
 void main() {
-  final s = AppStringsAr();
   late FakePermission permission;
   late FakeCamera camera;
   late FakeDetector detector;
   late FakeSpeaker speaker;
 
-  Future<CameraGate> pumpApp(
+  /// التطبيق بيفتح على الرئيسية، وبعدين بيدوس «شوف».
+  Future<Harness> pumpApp(
     WidgetTester tester,
     CameraPermission p, {
     CameraPermission? onRequest,
@@ -26,40 +22,13 @@ void main() {
     bool modelLoads = true,
     bool voice = true,
   }) async {
-    permission = FakePermission(p, onRequest: onRequest);
-    camera = FakeCamera(open);
-    final gate = CameraGate(permission: permission, camera: camera);
-    addTearDown(gate.dispose);
-    detector = FakeDetector(loads: modelLoads);
-    speaker = FakeSpeaker(available: voice);
-    final money = MoneyWatcher(
-      detector: detector,
-      logic: MoneyLogic(realSettings()),
-      speaker: speaker,
-      strings: s,
-    );
-    addTearDown(money.dispose);
-    await tester.pumpWidget(AinApp(gate: gate, money: money));
-    await tester.pumpAndSettle();
-    return gate;
-  }
-
-  /// كل عنصر ظاهر لقارئ الشاشة ليه كلام (مفيش عنصر صامت).
-  void expectAllLabelled(WidgetTester tester) {
-    final root = tester.getSemantics(find.byType(Scaffold));
-    final unlabelled = <SemanticsNode>[];
-    void visit(SemanticsNode node) {
-      final data = node.getSemanticsData();
-      final interactive = data.flagsCollection.isButton || data.hasAction(SemanticsAction.tap);
-      if (interactive && data.label.isEmpty) unlabelled.add(node);
-      node.visitChildren((child) {
-        visit(child);
-        return true;
-      });
-    }
-
-    visit(root);
-    expect(unlabelled, isEmpty);
+    final h = await pumpAin(tester, permission: p, onRequest: onRequest, open: open, modelLoads: modelLoads, voice: voice);
+    permission = h.permission;
+    camera = h.camera;
+    detector = h.detector;
+    speaker = h.speaker;
+    await tapKey(tester, 'home-see');
+    return h;
   }
 
   testWidgets('الإذن موجود: الكاميرا بتفتح لوحدها وليها وصف لقارئ الشاشة', (tester) async {
@@ -195,6 +164,49 @@ void main() {
       await pumpApp(tester, CameraPermission.granted, modelLoads: false);
       expect(find.bySemanticsLabel(s.moneyModelFailed), findsOneWidget);
       handle.dispose();
+    });
+  });
+
+  group('«وقّف»', () {
+    testWidgets('زرار كبير بكلمة «وقّف»، وبيقفل الكاميرا ويرجع للرئيسية', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester, CameraPermission.granted);
+      expect(camera.isOpen, isTrue);
+      expect(semanticsLabelOf(tester, 'see-stop'), s.stopButton);
+      expectAllLabelled(tester);
+
+      await tapKey(tester, 'see-stop');
+      expect(camera.isOpen, isFalse);
+      expect(find.byKey(const Key('home-see')), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('«وقّف» ظاهر حتى وهو بيشرح إذن الكاميرا', (tester) async {
+      await pumpApp(tester, CameraPermission.denied);
+      expect(find.text(s.permissionExplain), findsOneWidget);
+      await tapKey(tester, 'see-stop');
+      expect(find.byKey(const Key('home-see')), findsOneWidget);
+      expect(permission.requestCalls, 0);
+    });
+
+    testWidgets('زرار الرجوع في الموبايل زي «وقّف»', (tester) async {
+      await pumpApp(tester, CameraPermission.granted);
+      await pressBack(tester);
+      expect(camera.isOpen, isFalse);
+      expect(find.byKey(const Key('home-talk')), findsOneWidget);
+    });
+
+    testWidgets('رجع لـ«شوف» تاني: الكاميرا بتفتح، ونفس الورقة بتتقال تاني', (tester) async {
+      await pumpApp(tester, CameraPermission.granted);
+      detector.next = const [Detection(3, 0.95)];
+      camera.onFrame!(blankFrame());
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'see-stop');
+      await tapKey(tester, 'home-see');
+      expect(camera.isOpen, isTrue);
+      camera.onFrame!(blankFrame());
+      await tester.pumpAndSettle();
+      expect(speaker.said, [s.money50, s.money50]);
     });
   });
 }

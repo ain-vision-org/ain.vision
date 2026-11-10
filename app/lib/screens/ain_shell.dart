@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+
+import '../camera/camera_gate.dart';
+import '../money/money_watcher.dart';
+import '../navigation/app_nav.dart';
+import '../widgets/bottom_bar.dart';
+import 'home_screen.dart';
+import 'onboarding_screen.dart';
+import 'reminder_alert_screen.dart';
+import 'reminders_screen.dart';
+import 'see_screen.dart';
+import 'settings_screen.dart';
+import 'talk_screen.dart';
+
+/// بيعرض الشاشة اللي [AppNav] بيقول عليها، والشريط اللي تحت في الرئيسية وتذكيراتي والإعدادات.
+/// زرار الرجوع في الموبايل بيمشي بـ [AppNav.back]، ومن الرئيسية بيقفل التطبيق.
+class AinShell extends StatefulWidget {
+  const AinShell({super.key, required this.nav, required this.gate, required this.money});
+
+  final AppNav nav;
+  final CameraGate gate;
+  final MoneyWatcher money;
+
+  @override
+  State<AinShell> createState() => _AinShellState();
+}
+
+class _AinShellState extends State<AinShell> {
+  AppNav get nav => widget.nav;
+
+  @override
+  void initState() {
+    super.initState();
+    // الموديل والصوت بيتحمّلوا مرة واحدة أول ما التطبيق يفتح (من غير نت).
+    widget.money.start();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: nav,
+      builder: (context, _) {
+        final tab = nav.tab;
+        return PopScope(
+          canPop: nav.page == AinPage.home,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) nav.back();
+          },
+          child: Scaffold(
+            body: SafeArea(
+              // KeyedSubtree: كل شاشة ليها حالتها، و«شوف» بتتقفل (والكاميرا معاها) لما تسيبها.
+              child: KeyedSubtree(key: ValueKey(nav.page), child: _page()),
+            ),
+            bottomNavigationBar: tab == null
+                ? null
+                : SafeArea(child: AinBottomBar(current: tab, onSelect: nav.openTab)),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _page() {
+    switch (nav.page) {
+      case AinPage.home:
+        return HomeScreen(onSee: nav.openSee, onTalk: nav.openTalk);
+      case AinPage.see:
+        return SeeScreen(gate: widget.gate, money: widget.money, onStop: nav.goHome);
+      case AinPage.talk:
+        return TalkScreen(onClose: nav.goHome);
+      case AinPage.reminders:
+        return const RemindersScreen();
+      case AinPage.settings:
+        return SettingsScreen(onOnboarding: nav.startOnboarding);
+      case AinPage.onboarding:
+        return OnboardingScreen(
+          key: ValueKey(nav.onboardingStep),
+          step: nav.onboardingStep,
+          onNext: nav.nextOnboardingStep,
+        );
+      case AinPage.reminderAlert:
+        final alert = nav.alert!;
+        return ReminderAlertScreen(alert: alert, onTaken: nav.closeReminder, onSnooze: nav.closeReminder);
+    }
+  }
+}
