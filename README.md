@@ -6,11 +6,11 @@ Ain is a computer vision project built as part of the DEPI AI & ML track.
 
 ## What it is
 
-A Flutter app for blind and low-vision people in Egypt: one always-on camera and one voice assistant (Egyptian Arabic).
+A Flutter app for blind and low-vision people in Egypt: two big buttons: «شوف» (camera) and «اتكلم» (voice assistant, Egyptian Arabic).
 Our own YOLO model recognizes Egyptian money on the phone with no internet; reading, describing and free questions go
 through our server to ready-made services (Gemini, speech-to-text, text-to-speech). Reminders work offline.
 
-تطبيق للمكفوفين وضعاف البصر في مصر: كاميرا واحدة مفتوحة ومساعد صوتي واحد بالعامية المصرية.
+تطبيق للمكفوفين وضعاف البصر في مصر: زرارين: «شوف» (الكاميرا) و«اتكلم» (مساعد صوتي بالعامية المصرية).
 
 ## Documentation
 
