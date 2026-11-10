@@ -32,11 +32,11 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpAin(tester);
       SemanticsNode node(String key) => tester.getSemantics(find.byKey(Key(key)));
-      expect(node('tab-home'), containsSemantics(isButton: true, isSelected: true));
-      expect(node('tab-settings'), containsSemantics(isButton: true, isSelected: false));
+      expect(node('tab-home'), isSemantics(isButton: true, isSelected: true));
+      expect(node('tab-settings'), isSemantics(isButton: true, isSelected: false));
       await tapKey(tester, 'tab-settings');
-      expect(node('tab-settings'), containsSemantics(isSelected: true));
-      expect(node('tab-home'), containsSemantics(isSelected: false));
+      expect(node('tab-settings'), isSemantics(isSelected: true));
+      expect(node('tab-home'), isSemantics(isSelected: false));
       handle.dispose();
     });
 
@@ -202,9 +202,9 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpAin(tester, start: AinPage.settings);
       SemanticsNode node(String key) => tester.getSemantics(find.byKey(Key(key)));
-      expect(node('settings-speed'), containsSemantics(isButton: true, hasEnabledState: true, isEnabled: false));
-      expect(node('family-privacy'), containsSemantics(hasEnabledState: true, isEnabled: false));
-      expect(node('family-onboarding'), containsSemantics(hasEnabledState: true, isEnabled: true));
+      expect(node('settings-speed'), isSemantics(isButton: true, hasEnabledState: true, isEnabled: false));
+      expect(node('family-privacy'), isSemantics(hasEnabledState: true, isEnabled: false));
+      expect(node('family-onboarding'), isSemantics(hasEnabledState: true, isEnabled: true));
       handle.dispose();
     });
   });
