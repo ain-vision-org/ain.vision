@@ -149,6 +149,7 @@ void main() {
       expect(h.alarms.scheduled, isEmpty);
       expect(h.nav.page, AinPage.manageReminders);
       expect(find.text(s.noReminders), findsOneWidget);
+      expect(h.speaker.said.last, s.reminderDeleted);
       handle.dispose();
     });
   });

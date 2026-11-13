@@ -194,6 +194,9 @@ class ReminderService extends ChangeNotifier {
     await alarms.cancel(id);
     await alarms.cancel(id + snoozeOffset);
     notifyListeners();
+    // «يتنفّذ ويقول النتيجة» (UC-11): الشاشة بترجع للقايمة، فالنتيجة بتتقال بالصوت.
+    await speaker.stop();
+    await speaker.say(strings.reminderDeleted);
   }
 
   /// صفحة التذكير اتقفلت.
