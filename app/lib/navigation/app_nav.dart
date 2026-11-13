@@ -54,6 +54,9 @@ class ReminderAlert {
   final TimeOfDay time;
 }
 
+/// أول شاشة لما التطبيق يفتح: أول تشغيل لحد ما يخلص مرة (UC-01)، وبعد كده الرئيسية.
+AinPage firstPage({required bool onboarded}) => onboarded ? AinPage.home : AinPage.onboarding;
+
 /// منطق التنقّل بين الشاشات، منفصل عن الشاشة والكاميرا عشان يتختبر لوحده.
 class AppNav extends ChangeNotifier {
   AppNav({AinPage start = AinPage.home}) : _page = start;

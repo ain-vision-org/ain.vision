@@ -38,6 +38,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   CameraPermission? _camera;
   AlarmPermissions? _alarms;
 
+  /// شرح لو إذن اترفض (UC-01، 11-edge-cases)، وزرار يفتح إعدادات الموبايل لو محتاج.
+  String? _note;
+  bool _noteNeedsSettings = false;
+
   @override
   void initState() {
     super.initState();
@@ -65,14 +69,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _requestCamera() async {
+    final s = AppStrings.of(context);
     final status = await widget.permission.request();
-    if (status == CameraPermission.permanentlyDenied) await widget.permission.openSettings();
     await _refreshPermissions();
+    if (!mounted) return;
+    final (String? note, bool needsSettings) = switch (status) {
+      CameraPermission.granted => (null, false),
+      CameraPermission.denied => (s.permissionDeniedExplain, false),
+      CameraPermission.permanentlyDenied => (s.permissionSettingsExplain, true),
+      CameraPermission.restricted => (s.permissionRestrictedExplain, false),
+    };
+    setState(() {
+      _note = note;
+      _noteNeedsSettings = needsSettings;
+    });
   }
 
   Future<void> _requestNotifications() async {
-    await widget.alarms.requestPermissions();
+    final s = AppStrings.of(context);
+    final result = await widget.alarms.requestPermissions();
     await _refreshPermissions();
+    if (!mounted) return;
+    // لو لسه مقفول (اترفض، أو أندرويد مابقاش بيسأل): الشرح وزرار الإعدادات.
+    final String? note = !result.notifications
+        ? s.notificationsDenied
+        : !result.exactAlarms
+        ? s.exactAlarmsDenied
+        : null;
+    setState(() {
+      _note = note;
+      _noteNeedsSettings = note != null;
+    });
   }
 
   @override
@@ -170,6 +197,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         title: s.permissionFullScreenRow,
         onTap: widget.alarms.requestFullScreen,
       ),
+      if (_note != null) ...[
+        const SizedBox(height: AinSizes.gap),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            _note!,
+            key: const Key('onboarding-perm-note'),
+            textAlign: TextAlign.center,
+            style: AinText.body.copyWith(color: AinColors.primary),
+          ),
+        ),
+        if (_noteNeedsSettings) ...[
+          const SizedBox(height: AinSizes.gap),
+          BigButton(
+            key: const Key('onboarding-open-settings'),
+            label: s.openSettingsButton,
+            onPressed: widget.alarms.openSettings,
+          ),
+        ],
+      ],
       const SizedBox(height: AinSizes.padding),
       BigButton(key: const Key('onboarding-next'), label: s.doneButton, primary: true, onPressed: widget.onNext),
     ];

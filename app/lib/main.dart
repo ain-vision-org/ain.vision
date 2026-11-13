@@ -54,7 +54,7 @@ Future<void> main() async {
   await speaker.init();
   await appSettings.load();
   // أول مرة: أول تشغيل (UC-01). بعد كده: الرئيسية.
-  final nav = AppNav(start: appSettings.onboarded ? AinPage.home : AinPage.onboarding);
+  final nav = AppNav(start: firstPage(onboarded: appSettings.onboarded));
   runApp(AinApp(nav: nav, gate: gate, money: money, reminders: reminders, settings: appSettings));
   // بعد ما الشاشة تظهر: التذكيرات تتجدول تاني، ولو التطبيق اتفتح من تذكير صفحته تظهر.
   await reminders.start(onAlert: nav.showReminder);

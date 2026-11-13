@@ -1,6 +1,7 @@
 // T15: أول تشغيل (الموافقة، والصوت، والأذونات) والإعدادات (السرعة، والصوت، والخصوصية).
 import 'package:ain/camera/permission_adapter.dart';
 import 'package:ain/navigation/app_nav.dart';
+import 'package:ain/reminders/alarm_adapter.dart';
 import 'package:ain/settings/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,5 +128,38 @@ void main() {
       expect(h.nav.page, AinPage.settings);
       handle.dispose();
     });
+  });
+
+  test('أول شاشة: أول تشغيل لحد ما يخلص، وبعد كده الرئيسية', () {
+    expect(firstPage(onboarded: false), AinPage.onboarding);
+    expect(firstPage(onboarded: true), AinPage.home);
+  });
+
+  testWidgets('أول تشغيل: رفض الكاميرا أو الإشعارات بيشرح، والرفض النهائي فيه زرار للإعدادات', (tester) async {
+    final handle = tester.ensureSemantics();
+    final h = await pumpAin(
+      tester,
+      start: AinPage.onboarding,
+      permission: CameraPermission.denied,
+      alarms: FakeAlarms(granted: const AlarmPermissions(notifications: false, exactAlarms: true)),
+    );
+    await tapVisible(tester, 'onboarding-next');
+    await tapVisible(tester, 'onboarding-next');
+    await tapKey(tester, 'onboarding-perm-camera');
+    await tester.scrollUntilVisible(find.byKey(const Key('onboarding-perm-note')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text(s.permissionDeniedExplain), findsOneWidget);
+
+    h.permission.onRequest = CameraPermission.permanentlyDenied;
+    await tapVisible(tester, 'onboarding-perm-camera');
+    await tester.scrollUntilVisible(find.byKey(const Key('onboarding-perm-note')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text(s.permissionSettingsExplain), findsOneWidget);
+
+    await tapVisible(tester, 'onboarding-perm-notifications');
+    await tester.scrollUntilVisible(find.byKey(const Key('onboarding-perm-note')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text(s.notificationsDenied), findsOneWidget);
+    await tapVisible(tester, 'onboarding-open-settings');
+    expect(h.alarms.settingsCalls, 1);
+    expectAllLabelled(tester);
+    handle.dispose();
   });
 }

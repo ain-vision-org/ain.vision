@@ -52,10 +52,15 @@ class PhoneSpeaker implements Speaker {
   @override
   void Function()? onStart;
 
-  /// مرة واحدة بس: الفلوس والإعدادات والتذكيرات بيشاركوا نفس الصوت، والنداء التاني
-  /// مايرجّعش الصوت اللي المستخدم اختاره للافتراضي.
+  /// مرة واحدة بس لو نجحت: الفلوس والإعدادات والتذكيرات بيشاركوا نفس الصوت، والنداء التاني
+  /// مايرجّعش الصوت اللي المستخدم اختاره للافتراضي. لو فشلت (مفيش صوت عربي، أو المحرّك لسه ماربطش)
+  /// النداء الجاي بيجرّب تاني.
   @override
-  Future<bool> init() => _init ??= _initOnce();
+  Future<bool> init() async {
+    final ok = await (_init ??= _initOnce());
+    if (!ok) _init = null;
+    return ok;
+  }
 
   Future<bool> _initOnce() async {
     try {
