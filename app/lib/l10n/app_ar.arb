@@ -425,5 +425,68 @@
   "@exactAlarmsDenied": {"description": "إذن المنبّهات في وقتها بالظبط اترفض (11-edge-cases)"},
 
   "reminderChannelName": "التذكيرات",
-  "@reminderChannelName": {"description": "اسم قناة الإشعارات في إعدادات الموبايل"}
+  "@reminderChannelName": {"description": "اسم قناة الإشعارات في إعدادات الموبايل"},
+
+  "reminderUpcoming": "ميعاد {name} الساعة {time}. الساعة دلوقتي {now}، فاضل {left}",
+  "@reminderUpcoming": {"description": "صف في «تذكيراتي» بيتقري لما يدوس عليه (UC-11، 08-voice)", "placeholders": {"name": {"type": "String"}, "time": {"type": "String"}, "now": {"type": "String"}, "left": {"type": "String"}}},
+
+  "reminderPassed": "ميعاد {name} كان الساعة {time}، وعدّى من {ago}",
+  "@reminderPassed": {"description": "صف تذكير ميعاده عدّى النهارده (UC-11)", "placeholders": {"name": {"type": "String"}, "time": {"type": "String"}, "ago": {"type": "String"}}},
+
+  "clockTime": "{time} {period}",
+  "@clockTime": {"description": "الساعة بالكلام: «9 بالليل»", "placeholders": {"time": {"type": "String"}, "period": {"type": "String"}}},
+
+  "periodMorning": "الصبح",
+  "@periodMorning": {"description": "من 4 الفجر لـ 11"},
+
+  "periodNoon": "الضهر",
+  "@periodNoon": {"description": "من 12 لـ 3"},
+
+  "periodAfternoon": "العصر",
+  "@periodAfternoon": {"description": "من 4 لـ 6"},
+
+  "periodNight": "بالليل",
+  "@periodNight": {"description": "من 7 بالليل لـ 3 الفجر"},
+
+  "durationMinutes": "{m} دقيقة",
+  "@durationMinutes": {"description": "مدة بالدقايق", "placeholders": {"m": {"type": "String"}}},
+
+  "durationHours": "{h} ساعة",
+  "@durationHours": {"description": "مدة بالساعات", "placeholders": {"h": {"type": "String"}}},
+
+  "durationHoursMinutes": "{h} ساعة و{m} دقيقة",
+  "@durationHoursMinutes": {"description": "مدة بالساعات والدقايق", "placeholders": {"h": {"type": "String"}, "m": {"type": "String"}}},
+
+  "familyManageReminders": "تعديل أو مسح تذكير",
+  "@familyManageReminders": {"description": "صف في «للعيلة» (T14)"},
+
+  "manageRemindersTitle": "التذكيرات",
+  "@manageRemindersTitle": {"description": "عنوان شاشة تعديل ومسح التذكيرات"},
+
+  "noReminders": "مفيش تذكيرات",
+  "@noReminders": {"description": "مفيش ولا تذكير محفوظ"},
+
+  "editReminderTitle": "تعديل التذكير",
+  "@editReminderTitle": {"description": "عنوان شاشة تعديل تذكير"},
+
+  "deleteButton": "امسح",
+  "@deleteButton": {"description": "زرار مسح تذكير"},
+
+  "deleteConfirm": "أمسح تذكير {name}؟",
+  "@deleteConfirm": {"description": "تأكيد المسح (UC-11)", "placeholders": {"name": {"type": "String"}}},
+
+  "confirmDeleteYes": "أيوه، امسح",
+  "@confirmDeleteYes": {"description": "تأكيد المسح"},
+
+  "confirmDeleteNo": "لأ",
+  "@confirmDeleteNo": {"description": "إلغاء المسح"},
+
+  "reminderDeleted": "اتمسح التذكير",
+  "@reminderDeleted": {"description": "بعد المسح"},
+
+  "reminderDetails": "{time}، {repeat}",
+  "@reminderDetails": {"description": "تفاصيل التذكير في قايمة التعديل: «9 بالليل، كل يوم»", "placeholders": {"time": {"type": "String"}, "repeat": {"type": "String"}}},
+
+  "reminderDetailsOff": "{time}، {repeat}، مقفول",
+  "@reminderDetailsOff": {"description": "تفاصيل تذكير مقفول في قايمة التعديل", "placeholders": {"time": {"type": "String"}, "repeat": {"type": "String"}}}
 }

@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../reminders/reminder_phrases.dart';
 import '../theme/ain_theme.dart';
 import '../widgets/ain_row.dart';
 
-/// تذكيراتي: قايمة النهارده، والصف كله زرار بيتقري لما يدوس عليه (قرار 25، UC-11).
-///
-/// لسه فاضية: التذكيرات نفسها في T13، والقراية لما يدوس على الصف في T14.
-/// [items] نص كل صف زي ما هيتقري.
+/// تذكيراتي: قايمة النهارده بالترتيب، والصف كله زرار (قرار 25، UC-11). لما يدوس عليه بيتقري:
+/// «ميعاد X الساعة Y. الساعة دلوقتي Z، فاضل W» (T14). مفيش زرار قراية لوحده.
 class RemindersScreen extends StatelessWidget {
   const RemindersScreen({super.key, this.items = const [], this.onRead});
 
-  final List<String> items;
+  final List<TodayReminder> items;
 
-  /// لما يدوس على صف (T14).
-  final ValueChanged<int>? onRead;
+  /// لما يدوس على صف.
+  final ValueChanged<TodayReminder>? onRead;
 
   @override
   Widget build(BuildContext context) {
@@ -39,8 +38,9 @@ class RemindersScreen extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: AinSizes.gap),
       itemBuilder: (context, i) => AinRow(
         key: Key('reminder-$i'),
-        title: items[i],
-        onTap: onRead == null ? null : () => onRead(i),
+        title: items[i].reminder.name,
+        value: clockText(s, items[i].at.hour, items[i].at.minute),
+        onTap: onRead == null ? null : () => onRead(items[i]),
       ),
     );
   }

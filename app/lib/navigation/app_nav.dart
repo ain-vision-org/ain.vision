@@ -26,6 +26,12 @@ enum AinPage {
 
   /// إضافة تذكير بالضغط، من جزء «للعيلة» في الإعدادات (T13).
   addReminder,
+
+  /// كل التذكيرات للتعديل أو المسح، من «للعيلة» (T14).
+  manageReminders,
+
+  /// تعديل تذكير واحد أو مسحه (T14).
+  editReminder,
 }
 
 /// الشاشات اللي في الشريط اللي تحت.
@@ -93,6 +99,19 @@ class AppNav extends ChangeNotifier {
   /// «إضافة تذكير» من جزء «للعيلة»، والرجوع منها للإعدادات.
   void openAddReminder() => _go(AinPage.addReminder);
 
+  /// «تعديل أو مسح تذكير» من «للعيلة».
+  void openManageReminders() => _go(AinPage.manageReminders);
+
+  /// التذكير اللي بيتعدّل دلوقتي.
+  int? get editingId => _editingId;
+  int? _editingId;
+
+  void openEditReminder(int id) {
+    if (_page == AinPage.reminderAlert) return;
+    _editingId = id;
+    _go(AinPage.editReminder);
+  }
+
   /// «أول تشغيل» من جزء «للعيلة» (وفي T15: أول مرة التطبيق يفتح).
   void startOnboarding() {
     if (_page == AinPage.reminderAlert) return;
@@ -141,7 +160,10 @@ class AppNav extends ChangeNotifier {
       case AinPage.settings:
         goHome();
       case AinPage.addReminder:
+      case AinPage.manageReminders:
         _go(AinPage.settings);
+      case AinPage.editReminder:
+        _go(AinPage.manageReminders);
       case AinPage.onboarding:
         if (_step.index > 0) {
           _step = OnboardingStep.values[_step.index - 1];

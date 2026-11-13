@@ -8,6 +8,7 @@ import '../navigation/app_nav.dart';
 import '../speech/speaker.dart';
 import 'alarm_adapter.dart';
 import 'reminder.dart';
+import 'reminder_phrases.dart';
 import 'reminder_settings.dart';
 import 'reminder_store.dart';
 
@@ -151,6 +152,51 @@ class ReminderService extends ChangeNotifier {
     repository.snoozes[id] = at;
     await repository.persist();
     await _scheduleSnooze(reminder, at);
+  }
+
+  /// تذكيرات النهارده بالترتيب، لـ«تذكيراتي» (T14).
+  List<TodayReminder> today() => todayReminders(repository.reminders, _clock());
+
+  /// الصف في «تذكيراتي» اتداس: يقرا الميعاد، والساعة دلوقتي، وفاضل أد إيه أو عدّى من أد إيه (UC-11).
+  Future<void> readAloud(TodayReminder item) async {
+    await speaker.stop();
+    await speaker.say(reminderSentence(strings, item, _clock()));
+  }
+
+  /// تعديل من «للعيلة» (T14): الرنّات القديمة بتتلغي وتتجدول من الأول.
+  Future<void> update({
+    required int id,
+    required String name,
+    required int hour,
+    required int minute,
+    required ReminderRepeat repeat,
+  }) async {
+    final old = repository.byId(id);
+    if (old == null) return;
+    final draft = Reminder(id: id, name: name.trim(), hour: hour, minute: minute, repeat: repeat);
+    final updated = repeat == ReminderRepeat.once
+        ? Reminder(id: id, name: draft.name, hour: hour, minute: minute, repeat: repeat, onceAt: draft.nextAt(_clock()))
+        : draft;
+    repository.reminders = [for (final r in repository.reminders) r.id == id ? updated : r];
+    repository.snoozes.remove(id);
+    await repository.persist();
+    await alarms.cancel(id);
+    await alarms.cancel(id + snoozeOffset);
+    await _schedule(updated);
+    notifyListeners();
+  }
+
+  /// مسح بعد التأكيد (UC-11). سجل «خدته» القديم بيفضل زي ما هو.
+  Future<void> delete(int id) async {
+    repository.reminders = [for (final r in repository.reminders) if (r.id != id) r];
+    repository.snoozes.remove(id);
+    await repository.persist();
+    await alarms.cancel(id);
+    await alarms.cancel(id + snoozeOffset);
+    notifyListeners();
+    // «يتنفّذ ويقول النتيجة» (UC-11): الشاشة بترجع للقايمة، فالنتيجة بتتقال بالصوت.
+    await speaker.stop();
+    await speaker.say(strings.reminderDeleted);
   }
 
   /// صفحة التذكير اتقفلت.
