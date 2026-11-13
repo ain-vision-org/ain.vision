@@ -488,5 +488,29 @@
   "@reminderDetails": {"description": "تفاصيل التذكير في قايمة التعديل: «9 بالليل، كل يوم»", "placeholders": {"time": {"type": "String"}, "repeat": {"type": "String"}}},
 
   "reminderDetailsOff": "{time}، {repeat}، مقفول",
-  "@reminderDetailsOff": {"description": "تفاصيل تذكير مقفول في قايمة التعديل", "placeholders": {"time": {"type": "String"}, "repeat": {"type": "String"}}}
+  "@reminderDetailsOff": {"description": "تفاصيل تذكير مقفول في قايمة التعديل", "placeholders": {"time": {"type": "String"}, "repeat": {"type": "String"}}},
+
+  "qualityDark": "النور ضعيف، أشغّل الكشاف؟",
+  "@qualityDark": {"description": "اللقطة ضلمة (UC-13، 11-edge-cases)"},
+
+  "qualityCovered": "الكاميرا متغطية",
+  "@qualityCovered": {"description": "الكاميرا متغطية أو بتبص في حاجة ضلمة خالص (11-edge-cases)"},
+
+  "qualityBlurry": "ثبّت الموبايل",
+  "@qualityBlurry": {"description": "اللقطة مهزوزة (UC-13)"},
+
+  "qualityMoveLeft": "حرّك الموبايل شوية لشمال",
+  "@qualityMoveLeft": {"description": "الحاجة مقصوصة من الشمال (UC-13)"},
+
+  "qualityMoveRight": "حرّك الموبايل شوية ليمين",
+  "@qualityMoveRight": {"description": "الحاجة مقصوصة من اليمين (UC-13)"},
+
+  "qualityMoveUp": "حرّك الموبايل شوية لفوق",
+  "@qualityMoveUp": {"description": "الحاجة مقصوصة من فوق (UC-13)"},
+
+  "qualityMoveDown": "حرّك الموبايل شوية لتحت",
+  "@qualityMoveDown": {"description": "الحاجة مقصوصة من تحت (UC-13)"},
+
+  "qualityMoveBack": "بعّد الموبايل شوية",
+  "@qualityMoveBack": {"description": "الحاجة أكبر من اللقطة: مقصوصة من الناحيتين (UC-13)"}
 }

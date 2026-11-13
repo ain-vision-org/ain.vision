@@ -31,5 +31,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/config/money.json
+    - assets/config/quality.json
     - assets/config/reminders.json
     - assets/model/money.tflite

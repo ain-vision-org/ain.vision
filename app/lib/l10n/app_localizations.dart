@@ -1084,6 +1084,54 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'{time}، {repeat}، مقفول'**
   String reminderDetailsOff(String time, String repeat);
+
+  /// اللقطة ضلمة (UC-13، 11-edge-cases)
+  ///
+  /// In ar, this message translates to:
+  /// **'النور ضعيف، أشغّل الكشاف؟'**
+  String get qualityDark;
+
+  /// الكاميرا متغطية أو بتبص في حاجة ضلمة خالص (11-edge-cases)
+  ///
+  /// In ar, this message translates to:
+  /// **'الكاميرا متغطية'**
+  String get qualityCovered;
+
+  /// اللقطة مهزوزة (UC-13)
+  ///
+  /// In ar, this message translates to:
+  /// **'ثبّت الموبايل'**
+  String get qualityBlurry;
+
+  /// الحاجة مقصوصة من الشمال (UC-13)
+  ///
+  /// In ar, this message translates to:
+  /// **'حرّك الموبايل شوية لشمال'**
+  String get qualityMoveLeft;
+
+  /// الحاجة مقصوصة من اليمين (UC-13)
+  ///
+  /// In ar, this message translates to:
+  /// **'حرّك الموبايل شوية ليمين'**
+  String get qualityMoveRight;
+
+  /// الحاجة مقصوصة من فوق (UC-13)
+  ///
+  /// In ar, this message translates to:
+  /// **'حرّك الموبايل شوية لفوق'**
+  String get qualityMoveUp;
+
+  /// الحاجة مقصوصة من تحت (UC-13)
+  ///
+  /// In ar, this message translates to:
+  /// **'حرّك الموبايل شوية لتحت'**
+  String get qualityMoveDown;
+
+  /// الحاجة أكبر من اللقطة: مقصوصة من الناحيتين (UC-13)
+  ///
+  /// In ar, this message translates to:
+  /// **'بعّد الموبايل شوية'**
+  String get qualityMoveBack;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
