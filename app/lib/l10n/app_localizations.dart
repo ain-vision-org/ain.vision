@@ -862,6 +862,102 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'«مش متأكد» اتقالت من شوية'**
   String get diagQuietUnsureRepeat;
+
+  /// بيتقال لما التذكير يرن (صفحة التذكير، UC-08)
+  ///
+  /// In ar, this message translates to:
+  /// **'ميعاد {name}'**
+  String reminderNow(String name);
+
+  /// عنوان شاشة إضافة تذكير بالضغط في «للعيلة» (T13)
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير جديد'**
+  String get addReminderTitle;
+
+  /// خانة كتابة اسم التذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم التذكير'**
+  String get reminderNameLabel;
+
+  /// اسم جاهز للتذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'دوا الضغط'**
+  String get reminderPresetPressure;
+
+  /// اسم جاهز للتذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'دوا السكر'**
+  String get reminderPresetSugar;
+
+  /// اسم جاهز للتذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'ميعاد الدكتور'**
+  String get reminderPresetDoctor;
+
+  /// صف ميعاد التذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'الميعاد'**
+  String get reminderTimeLabel;
+
+  /// صف تكرار التذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'التكرار'**
+  String get reminderRepeatLabel;
+
+  /// التذكير بيرن مرة واحدة
+  ///
+  /// In ar, this message translates to:
+  /// **'مرة واحدة'**
+  String get repeatOnce;
+
+  /// التذكير بيرن كل يوم
+  ///
+  /// In ar, this message translates to:
+  /// **'كل يوم'**
+  String get repeatDaily;
+
+  /// زرار حفظ التذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'احفظ'**
+  String get saveButton;
+
+  /// حفظ من غير اسم
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب اسم التذكير أو اختار واحد من اللي فوق'**
+  String get reminderNameMissing;
+
+  /// بعد حفظ التذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'اتحفظ التذكير'**
+  String get reminderSaved;
+
+  /// إذن الإشعارات اترفض (11-edge-cases)
+  ///
+  /// In ar, this message translates to:
+  /// **'إذن الإشعارات مقفول، فالتذكيرات مش هترن. دوس الزرار، وبعدين الإشعارات، واسمح بيها.'**
+  String get notificationsDenied;
+
+  /// إذن المنبّهات في وقتها بالظبط اترفض (11-edge-cases)
+  ///
+  /// In ar, this message translates to:
+  /// **'إذن المنبّهات مقفول، فالتذكير ممكن يتأخر شوية. دوس الزرار واسمح بالمنبّهات والتذكيرات.'**
+  String get exactAlarmsDenied;
+
+  /// اسم قناة الإشعارات في إعدادات الموبايل
+  ///
+  /// In ar, this message translates to:
+  /// **'التذكيرات'**
+  String get reminderChannelName;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

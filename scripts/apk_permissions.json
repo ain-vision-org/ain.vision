@@ -1,8 +1,14 @@
 {
   "_comment": "الأذونات المسموحة في الـ APK النهائي. أي إذن حساس جديد لازم يتزوّد هنا صراحةً برقم التاسك اللي محتاجه، ويتقال عليه في خطة التاسك. الفحص: scripts/check_apk.py",
-  "required": ["android.permission.CAMERA"],
+  "required": [
+    "android.permission.CAMERA"
+  ],
   "allowed": {
     "android.permission.CAMERA": "T02",
-    "android.permission.INTERNET": "T03"
+    "android.permission.INTERNET": "T03",
+    "android.permission.POST_NOTIFICATIONS": "T13",
+    "android.permission.USE_EXACT_ALARM": "T13",
+    "android.permission.SCHEDULE_EXACT_ALARM": "T13",
+    "android.permission.USE_FULL_SCREEN_INTENT": "T13"
   }
 }

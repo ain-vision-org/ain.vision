@@ -430,4 +430,57 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get diagQuietUnsureRepeat => '«مش متأكد» اتقالت من شوية';
+
+  @override
+  String reminderNow(String name) {
+    return 'ميعاد $name';
+  }
+
+  @override
+  String get addReminderTitle => 'تذكير جديد';
+
+  @override
+  String get reminderNameLabel => 'اسم التذكير';
+
+  @override
+  String get reminderPresetPressure => 'دوا الضغط';
+
+  @override
+  String get reminderPresetSugar => 'دوا السكر';
+
+  @override
+  String get reminderPresetDoctor => 'ميعاد الدكتور';
+
+  @override
+  String get reminderTimeLabel => 'الميعاد';
+
+  @override
+  String get reminderRepeatLabel => 'التكرار';
+
+  @override
+  String get repeatOnce => 'مرة واحدة';
+
+  @override
+  String get repeatDaily => 'كل يوم';
+
+  @override
+  String get saveButton => 'احفظ';
+
+  @override
+  String get reminderNameMissing =>
+      'اكتب اسم التذكير أو اختار واحد من اللي فوق';
+
+  @override
+  String get reminderSaved => 'اتحفظ التذكير';
+
+  @override
+  String get notificationsDenied =>
+      'إذن الإشعارات مقفول، فالتذكيرات مش هترن. دوس الزرار، وبعدين الإشعارات، واسمح بيها.';
+
+  @override
+  String get exactAlarmsDenied =>
+      'إذن المنبّهات مقفول، فالتذكير ممكن يتأخر شوية. دوس الزرار واسمح بالمنبّهات والتذكيرات.';
+
+  @override
+  String get reminderChannelName => 'التذكيرات';
 }

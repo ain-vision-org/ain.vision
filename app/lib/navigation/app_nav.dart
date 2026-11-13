@@ -23,6 +23,9 @@ enum AinPage {
 
   /// صفحة التذكير الكاملة (زي المنبّه).
   reminderAlert,
+
+  /// إضافة تذكير بالضغط، من جزء «للعيلة» في الإعدادات (T13).
+  addReminder,
 }
 
 /// الشاشات اللي في الشريط اللي تحت.
@@ -34,8 +37,10 @@ enum OnboardingStep { consent, voice, permissions }
 /// تذكير جه ميعاده، بيظهر في صفحة التذكير.
 @immutable
 class ReminderAlert {
-  const ReminderAlert({required this.name, required this.time});
+  const ReminderAlert({required this.name, required this.time, this.id});
 
+  /// رقم التذكير المحفوظ (عشان «خدته» و«فكّرني بعد ربع ساعة»).
+  final int? id;
   final String name;
   final TimeOfDay time;
 }
@@ -85,6 +90,9 @@ class AppNav extends ChangeNotifier {
   /// «وقّف» في «شوف» و«اقفل» في «اتكلم»: يرجع للرئيسية.
   void goHome() => _go(AinPage.home);
 
+  /// «إضافة تذكير» من جزء «للعيلة»، والرجوع منها للإعدادات.
+  void openAddReminder() => _go(AinPage.addReminder);
+
   /// «أول تشغيل» من جزء «للعيلة» (وفي T15: أول مرة التطبيق يفتح).
   void startOnboarding() {
     if (_page == AinPage.reminderAlert) return;
@@ -132,6 +140,8 @@ class AppNav extends ChangeNotifier {
       case AinPage.reminders:
       case AinPage.settings:
         goHome();
+      case AinPage.addReminder:
+        _go(AinPage.settings);
       case AinPage.onboarding:
         if (_step.index > 0) {
           _step = OnboardingStep.values[_step.index - 1];

@@ -1,0 +1,8 @@
+{
+  "_comment": "إعدادات التذكيرات (T13). ده الملف الوحيد اللي فيه توقيتاتها. الشرح في docs/analysis/04-use-cases.md (UC-08).",
+  "snooze_minutes": 15,
+  "_comment_log": "سجل «خدته» على الموبايل بس (09-data-privacy 12.3). أقصى عدد بنحتفظ بيه.",
+  "max_log_entries": 200,
+  "default_hour": 9,
+  "default_minute": 0
+}

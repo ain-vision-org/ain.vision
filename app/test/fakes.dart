@@ -9,6 +9,9 @@ import 'package:ain/camera/permission_adapter.dart';
 import 'package:ain/money/money_detector.dart';
 import 'package:ain/money/money_logic.dart';
 import 'package:ain/money/money_settings.dart';
+import 'package:ain/reminders/alarm_adapter.dart';
+import 'package:ain/reminders/reminder_settings.dart';
+import 'package:ain/reminders/reminder_store.dart';
 import 'package:ain/speech/speaker.dart';
 import 'package:flutter/widgets.dart';
 
@@ -166,3 +169,88 @@ class FakeCamera implements CameraAdapter {
     isOpen = false;
   }
 }
+
+/// تخزين في الذاكرة بدل SharedPreferences.
+class MemoryStore implements KeyValueStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> save(String key, String value) async {
+    values[key] = value;
+  }
+}
+
+/// رنّة اتجدولت في [FakeAlarms].
+class ScheduledAlarm {
+  ScheduledAlarm({required this.id, required this.title, required this.at, required this.daily, required this.payload});
+
+  final int id;
+  final String title;
+  final DateTime at;
+  final bool daily;
+  final String payload;
+}
+
+/// رنّات وهمية: بتسجّل اللي اتجدول، ومن غير موبايل.
+class FakeAlarms implements AlarmScheduler {
+  FakeAlarms({this.granted = AlarmPermissions.granted, this.launch});
+
+  AlarmPermissions granted;
+  AlarmTap? launch;
+  void Function(AlarmTap tap)? onTap;
+  final scheduled = <int, ScheduledAlarm>{};
+  int requestCalls = 0;
+  int settingsCalls = 0;
+  int cancelAllCalls = 0;
+
+  @override
+  Future<void> init(void Function(AlarmTap tap) onTap) async {
+    this.onTap = onTap;
+  }
+
+  @override
+  Future<AlarmTap?> launchTap() async => launch;
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime at,
+    required bool daily,
+    required String payload,
+  }) async {
+    scheduled[id] = ScheduledAlarm(id: id, title: title, at: at, daily: daily, payload: payload);
+  }
+
+  @override
+  Future<void> cancel(int id) async {
+    scheduled.remove(id);
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
+    scheduled.clear();
+  }
+
+  @override
+  Future<AlarmPermissions> permissions() async => granted;
+
+  @override
+  Future<AlarmPermissions> requestPermissions() async {
+    requestCalls++;
+    return granted;
+  }
+
+  @override
+  Future<void> openSettings() async => settingsCalls++;
+}
+
+/// الإعدادات الحقيقية من assets/config/reminders.json.
+ReminderSettings realReminderSettings() => ReminderSettings.fromJson(
+  jsonDecode(File('assets/config/reminders.json').readAsStringSync()) as Map<String, dynamic>,
+);

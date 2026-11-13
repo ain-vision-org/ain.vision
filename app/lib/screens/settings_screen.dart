@@ -6,12 +6,15 @@ import '../widgets/ain_row.dart';
 
 /// الإعدادات: سرعة الكلام والصوت (الصف بيتغيّر لما يدوس عليه)، وتحت جزء «للعيلة» (قرار 25، UC-12).
 ///
-/// لسه فاضية: تغيير السرعة والصوت وحفظهم والخصوصية في T15، وإضافة تذكير بالضغط في T13.
-/// «أول تشغيل» بس اللي شغال دلوقتي.
+/// لسه فاضية: تغيير السرعة والصوت وحفظهم والخصوصية في T15.
+/// «إضافة تذكير» (T13) و«أول تشغيل» شغالين.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.onOnboarding});
+  const SettingsScreen({super.key, required this.onOnboarding, required this.onAddReminder});
 
   final VoidCallback onOnboarding;
+
+  /// «إضافة تذكير» بالضغط (T13).
+  final VoidCallback onAddReminder;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +36,7 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         gap,
-        AinRow(key: const Key('family-add-reminder'), title: s.familyAddReminder, onTap: null),
+        AinRow(key: const Key('family-add-reminder'), title: s.familyAddReminder, onTap: onAddReminder),
         gap,
         AinRow(key: const Key('family-privacy'), title: s.familyPrivacy, onTap: null),
         gap,

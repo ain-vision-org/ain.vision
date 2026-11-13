@@ -90,8 +90,16 @@ def test_real_policy_file_is_valid():
     allowed, required = check_apk.load_policy()
     assert check_apk.check_policy(allowed, required) == []
     assert "android.permission.CAMERA" in required
-    # الإذن الحساس الوحيد المسموح دلوقتي هو الكاميرا.
-    assert {p for p in allowed if p in check_apk.SENSITIVE} == {"android.permission.CAMERA"}
+    # الأذونات الحساسة المسموحة دلوقتي: الكاميرا (T02) والتذكيرات (T13).
+    assert {p for p in allowed if p in check_apk.SENSITIVE} == {
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+    }
+    # المايك لسه ممنوع لحد T18.
+    assert "android.permission.RECORD_AUDIO" not in allowed
 
 
 def apksigner_output(sha1: str) -> str:
