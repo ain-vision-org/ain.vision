@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
@@ -66,6 +67,9 @@ abstract class AlarmScheduler {
 
   /// بيفتح إعدادات التطبيق في الموبايل.
   Future<void> openSettings();
+
+  /// صفحة التذكير اتقفلت: التطبيق مايفضلش يظهر فوق قفل الشاشة (MainActivity.kt).
+  Future<void> releaseLockScreen();
 }
 
 /// الرنّة الحقيقية: flutter_local_notifications. صفحة كاملة زي المنبّه (full-screen intent)، ولو إذنها
@@ -167,5 +171,16 @@ class LocalNotificationsAlarms implements AlarmScheduler {
   @override
   Future<void> openSettings() async {
     await ph.openAppSettings();
+  }
+
+  static const _lockScreen = MethodChannel('com.ainvision.ain/lock_screen');
+
+  @override
+  Future<void> releaseLockScreen() async {
+    try {
+      await _lockScreen.invokeMethod<void>('release');
+    } on Object {
+      // مش أندرويد أو القناة مش موجودة: مفيش حاجة تتعمل.
+    }
   }
 }

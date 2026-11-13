@@ -39,11 +39,26 @@ class ReminderService extends ChangeNotifier {
   List<Reminder> get reminders => List.unmodifiable(repository.reminders);
   List<ReminderConfirmation> get log => List.unmodifiable(repository.log);
 
+  /// حالة الأذونات من آخر مرة اتشافت (أول ما التطبيق يفتح، وبعد كل إضافة).
+  AlarmPermissions? get permissions => _permissions;
+  AlarmPermissions? _permissions;
+
+  /// التحذير اللي يظهر في «للعيلة» لو فيه تذكيرات شغالة والإذن مقفول (11-edge-cases).
+  /// null لو مفيش مشكلة.
+  String? get permissionWarning {
+    final p = _permissions;
+    if (p == null || !repository.reminders.any((r) => r.enabled)) return null;
+    if (!p.notifications) return strings.notificationsDenied;
+    if (!p.exactAlarms) return strings.exactAlarmsDenied;
+    return null;
+  }
+
   /// أول ما التطبيق يفتح: يحمّل التذكيرات ويجدولها تاني، ولو التطبيق اتفتح من تذكير يعرض صفحته.
   Future<void> start({required void Function(ReminderAlert alert) onAlert}) async {
     _onAlert = onAlert;
     await alarms.init(handleTap);
     await repository.load();
+    _permissions = await alarms.permissions();
     await reschedule();
     final tap = await alarms.launchTap();
     if (tap != null) await handleTap(tap);
@@ -53,8 +68,14 @@ class ReminderService extends ChangeNotifier {
   /// بيلغي كل الرنّات ويجدول كل تذكير شغال من الأول (FR-29).
   Future<void> reschedule() async {
     await alarms.cancelAll();
+    final now = _clock();
     for (final r in repository.reminders) {
       await _schedule(r);
+    }
+    // التأجيلات اللي لسه مارنّتش ترجع، واللي عدّت تتشال.
+    repository.snoozes.removeWhere((id, at) => !at.isAfter(now) || repository.byId(id) == null);
+    for (final e in repository.snoozes.entries) {
+      await _scheduleSnooze(repository.byId(e.key)!, e.value);
     }
   }
 
@@ -80,8 +101,9 @@ class ReminderService extends ChangeNotifier {
     await repository.persist();
     notifyListeners();
     // طلب الإذن هنا بعد ضغطة «احفظ» (مش لوحده)، والجدولة بعده.
-    final permissions = await alarms.requestPermissions();
+    final permissions = _permissions = await alarms.requestPermissions();
     await _schedule(reminder);
+    notifyListeners();
     return permissions;
   }
 
@@ -109,6 +131,7 @@ class ReminderService extends ChangeNotifier {
     final reminder = repository.byId(id);
     if (reminder == null) return;
     await alarms.cancel(id + snoozeOffset);
+    repository.snoozes.remove(id);
     repository.log = [...repository.log, ReminderConfirmation(reminderId: id, at: _clock())];
     if (reminder.repeat == ReminderRepeat.once) {
       repository.reminders = [
@@ -124,15 +147,23 @@ class ReminderService extends ChangeNotifier {
   Future<void> snooze(int id) async {
     final reminder = repository.byId(id);
     if (reminder == null) return;
-    await alarms.schedule(
-      id: id + snoozeOffset,
-      title: reminder.name,
-      body: strings.reminderNow(reminder.name),
-      at: _clock().add(settings.snooze),
-      daily: false,
-      payload: _payload(id),
-    );
+    final at = _clock().add(settings.snooze);
+    repository.snoozes[id] = at;
+    await repository.persist();
+    await _scheduleSnooze(reminder, at);
   }
+
+  /// صفحة التذكير اتقفلت.
+  Future<void> alertClosed() => alarms.releaseLockScreen();
+
+  Future<void> _scheduleSnooze(Reminder reminder, DateTime at) => alarms.schedule(
+    id: reminder.id + snoozeOffset,
+    title: reminder.name,
+    body: strings.reminderNow(reminder.name),
+    at: at,
+    daily: false,
+    payload: _payload(reminder.id),
+  );
 
   Future<void> _schedule(Reminder r) async {
     final at = r.nextRing(_clock());

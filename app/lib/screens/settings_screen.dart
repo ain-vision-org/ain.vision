@@ -3,18 +3,29 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/ain_theme.dart';
 import '../widgets/ain_row.dart';
+import '../widgets/big_button.dart';
 
 /// الإعدادات: سرعة الكلام والصوت (الصف بيتغيّر لما يدوس عليه)، وتحت جزء «للعيلة» (قرار 25، UC-12).
 ///
 /// لسه فاضية: تغيير السرعة والصوت وحفظهم والخصوصية في T15.
 /// «إضافة تذكير» (T13) و«أول تشغيل» شغالين.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.onOnboarding, required this.onAddReminder});
+  const SettingsScreen({
+    super.key,
+    required this.onOnboarding,
+    required this.onAddReminder,
+    this.reminderWarning,
+    this.onOpenAppSettings,
+  });
 
   final VoidCallback onOnboarding;
 
   /// «إضافة تذكير» بالضغط (T13).
   final VoidCallback onAddReminder;
+
+  /// لو إذن الإشعارات أو المنبّهات مقفول والتذكيرات مش هترن: الشرح، وزرار يفتح إعدادات الموبايل.
+  final String? reminderWarning;
+  final VoidCallback? onOpenAppSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +47,23 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         gap,
+        if (reminderWarning != null) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              reminderWarning!,
+              key: const Key('settings-reminder-warning'),
+              style: AinText.body.copyWith(color: AinColors.primary),
+            ),
+          ),
+          gap,
+          BigButton(
+            key: const Key('settings-open-app-settings'),
+            label: s.openSettingsButton,
+            onPressed: onOpenAppSettings,
+          ),
+          gap,
+        ],
         AinRow(key: const Key('family-add-reminder'), title: s.familyAddReminder, onTap: onAddReminder),
         gap,
         AinRow(key: const Key('family-privacy'), title: s.familyPrivacy, onTap: null),

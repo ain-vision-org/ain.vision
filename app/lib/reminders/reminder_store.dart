@@ -33,6 +33,10 @@ class ReminderRepository {
   List<Reminder> reminders = [];
   List<ReminderConfirmation> log = [];
 
+  /// «فكّرني بعد ربع ساعة» اللي لسه مارنّتش: رقم التذكير ← الميعاد. محفوظة عشان ماتضيعش لو التطبيق
+  /// اتفتح تاني (إعادة الجدولة بتلغي كل الرنّات وتجدولها من الأول).
+  Map<int, DateTime> snoozes = {};
+
   Future<void> load() async {
     final raw = await store.read(key);
     if (raw == null) return;
@@ -40,10 +44,15 @@ class ReminderRepository {
       final json = jsonDecode(raw) as Map<String, dynamic>;
       reminders = [for (final r in json['reminders'] as List? ?? const []) Reminder.fromJson(r as Map<String, dynamic>)];
       log = [for (final c in json['log'] as List? ?? const []) ReminderConfirmation.fromJson(c as Map<String, dynamic>)];
+      snoozes = {
+        for (final e in (json['snoozes'] as Map<String, dynamic>? ?? const {}).entries)
+          int.parse(e.key): DateTime.parse(e.value as String),
+      };
     } on Object {
       // ملف بايظ: نبدأ فاضي بدل ما التطبيق يقع.
       reminders = [];
       log = [];
+      snoozes = {};
     }
   }
 
@@ -54,6 +63,7 @@ class ReminderRepository {
       jsonEncode({
         'reminders': [for (final r in reminders) r.toJson()],
         'log': [for (final c in log) c.toJson()],
+        'snoozes': {for (final e in snoozes.entries) '${e.key}': e.value.toIso8601String()},
       }),
     );
   }

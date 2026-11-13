@@ -12,6 +12,10 @@ import 'fakes.dart';
 void main() {
   DateTime clock() => DateTime(2026, 11, 10, 8, 0);
 
+  /// الرسالة بتظهر تحت «احفظ»، والقايمة مابتبنيش اللي برّه الشاشة: ننزل لحد ما تبان.
+  Future<void> scrollTo(WidgetTester tester, Finder finder) =>
+      tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+
   Future<Harness> openAdd(WidgetTester tester, {FakeAlarms? alarms}) async {
     final h = await pumpAin(tester, start: AinPage.settings, alarms: alarms, clock: clock);
     await tapKey(tester, 'family-add-reminder');
@@ -46,6 +50,7 @@ void main() {
     expect(saved.hour, realReminderSettings().defaultHour);
     expect(saved.repeat, ReminderRepeat.daily);
     expect(h.alarms.scheduled, contains(saved.id));
+    await scrollTo(tester, find.text(s.reminderSaved));
     expect(find.text(s.reminderSaved), findsOneWidget);
     expect(find.byKey(const Key('add-warning')), findsNothing);
   });
@@ -70,6 +75,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('add-save')));
     await tapKey(tester, 'add-save');
     expect(h.reminders.reminders, isEmpty);
+    await scrollTo(tester, find.text(s.reminderNameMissing));
     expect(find.text(s.reminderNameMissing), findsOneWidget);
     expect(h.alarms.requestCalls, 0);
   });
@@ -83,8 +89,9 @@ void main() {
     await tapKey(tester, 'add-preset-sugar');
     await tester.ensureVisible(find.byKey(const Key('add-save')));
     await tapKey(tester, 'add-save');
+    await scrollTo(tester, find.text(s.notificationsDenied));
     expect(find.text(s.notificationsDenied), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('add-open-settings')));
+    await scrollTo(tester, find.byKey(const Key('add-open-settings')));
     await tapKey(tester, 'add-open-settings');
     expect(h.alarms.settingsCalls, 1);
     expectAllLabelled(tester);
@@ -96,6 +103,7 @@ void main() {
     await tapKey(tester, 'add-preset-doctor');
     await tester.ensureVisible(find.byKey(const Key('add-save')));
     await tapKey(tester, 'add-save');
+    await scrollTo(tester, find.text(s.exactAlarmsDenied));
     expect(find.text(s.exactAlarmsDenied), findsOneWidget);
   });
 
@@ -121,6 +129,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.nav.page, AinPage.home);
       expect(h.reminders.log.single.reminderId, 1);
+      // التطبيق مايفضلش يظهر فوق قفل الشاشة.
+      expect(h.alarms.releaseCalls, 1);
     });
 
     testWidgets('«فكّرني بعد ربع ساعة» بيجدول رنّة تانية ويقفل الصفحة', (tester) async {
@@ -131,5 +141,37 @@ void main() {
       expect(h.alarms.scheduled, contains(1 + ReminderService.snoozeOffset));
       expect(h.reminders.log, isEmpty);
     });
+  });
+
+  testWidgets('فيه تذكيرات والإشعارات اتقفلت بعدين: «للعيلة» بيقول إنها مش هترن', (tester) async {
+    final handle = tester.ensureSemantics();
+    final store = MemoryStore();
+    final first = await pumpAin(tester, store: store, clock: clock);
+    await first.reminders.add(name: 'a', hour: 9, minute: 0, repeat: ReminderRepeat.daily);
+    await tester.pumpWidget(const SizedBox());
+
+    final h = await pumpAin(
+      tester,
+      start: AinPage.settings,
+      store: store,
+      clock: clock,
+      alarms: FakeAlarms(granted: const AlarmPermissions(notifications: false, exactAlarms: true)),
+    );
+    await scrollTo(tester, find.byKey(const Key('settings-reminder-warning')));
+    expect(find.text(s.notificationsDenied), findsOneWidget);
+    await scrollTo(tester, find.byKey(const Key('settings-open-app-settings')));
+    await tapKey(tester, 'settings-open-app-settings');
+    expect(h.alarms.settingsCalls, 1);
+    expectAllLabelled(tester);
+    handle.dispose();
+  });
+
+  testWidgets('مفيش تذكيرات: مفيش تحذير حتى لو الإذن مقفول', (tester) async {
+    await pumpAin(
+      tester,
+      start: AinPage.settings,
+      alarms: FakeAlarms(granted: const AlarmPermissions(notifications: false, exactAlarms: false)),
+    );
+    expect(find.byKey(const Key('settings-reminder-warning')), findsNothing);
   });
 }

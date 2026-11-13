@@ -248,6 +248,11 @@ class FakeAlarms implements AlarmScheduler {
 
   @override
   Future<void> openSettings() async => settingsCalls++;
+
+  int releaseCalls = 0;
+
+  @override
+  Future<void> releaseLockScreen() async => releaseCalls++;
 }
 
 /// الإعدادات الحقيقية من assets/config/reminders.json.

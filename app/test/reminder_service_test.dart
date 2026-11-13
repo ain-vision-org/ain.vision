@@ -230,6 +230,30 @@ void main() {
       expect(alarms.scheduled, isNot(contains(1 + ReminderService.snoozeOffset)));
     });
 
+    test('التأجيل محفوظ: لو التطبيق اتفتح تاني قبل ما يرن، بيتجدول تاني', () async {
+      final service = await started();
+      await service.add(name: 'a', hour: 9, minute: 0, repeat: ReminderRepeat.once);
+      now = DateTime(2026, 11, 10, 9, 0);
+      await service.snooze(1);
+
+      now = DateTime(2026, 11, 10, 9, 5);
+      await started();
+      final snooze = alarms.scheduled[1 + ReminderService.snoozeOffset]!;
+      expect(snooze.at, DateTime(2026, 11, 10, 9, 15));
+
+      // بعد ميعاده: مابيتجدولش تاني.
+      now = DateTime(2026, 11, 10, 9, 20);
+      await started();
+      expect(alarms.scheduled, isEmpty);
+    });
+
+    test('تحذير الإذن: بس لو فيه تذكيرات شغالة', () async {
+      final service = await started(granted: const AlarmPermissions(notifications: false, exactAlarms: true));
+      expect(service.permissionWarning, isNull);
+      await service.add(name: 'a', hour: 9, minute: 0, repeat: ReminderRepeat.daily);
+      expect(service.permissionWarning, s.notificationsDenied);
+    });
+
     test('ضغطة على تذكير اتمسح أو payload غريب: مفيش حاجة', () async {
       final service = await started();
       await service.handleTap(const AlarmTap(payload: '{"id": 99}'));

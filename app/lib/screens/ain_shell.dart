@@ -41,7 +41,7 @@ class _AinShellState extends State<AinShell> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: nav,
+      listenable: Listenable.merge([nav, widget.reminders]),
       builder: (context, _) {
         final tab = nav.tab;
         return PopScope(
@@ -74,7 +74,12 @@ class _AinShellState extends State<AinShell> {
       case AinPage.reminders:
         return const RemindersScreen();
       case AinPage.settings:
-        return SettingsScreen(onOnboarding: nav.startOnboarding, onAddReminder: nav.openAddReminder);
+        return SettingsScreen(
+          onOnboarding: nav.startOnboarding,
+          onAddReminder: nav.openAddReminder,
+          reminderWarning: widget.reminders.permissionWarning,
+          onOpenAppSettings: widget.reminders.alarms.openSettings,
+        );
       case AinPage.addReminder:
         return AddReminderScreen(service: widget.reminders);
       case AinPage.onboarding:
@@ -97,6 +102,7 @@ class _AinShellState extends State<AinShell> {
   void _closeAlert(ReminderAlert alert, Future<void> Function(int id) action) {
     final id = alert.id;
     nav.closeReminder();
+    widget.reminders.alertClosed();
     if (id != null) action(id);
   }
 }
