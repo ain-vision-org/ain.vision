@@ -32,4 +32,5 @@ flutter:
   assets:
     - assets/config/money.json
     - assets/config/reminders.json
+    - assets/config/speech.json
     - assets/model/money.tflite

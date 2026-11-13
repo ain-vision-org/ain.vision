@@ -8,6 +8,7 @@ import 'package:ain/money/money_watcher.dart';
 import 'package:ain/navigation/app_nav.dart';
 import 'package:ain/reminders/reminder_service.dart';
 import 'package:ain/reminders/reminder_store.dart';
+import 'package:ain/settings/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,7 @@ class Harness {
     required this.reminders,
     required this.alarms,
     required this.store,
+    required this.settings,
   });
 
   final AppNav nav;
@@ -41,6 +43,7 @@ class Harness {
   final ReminderService reminders;
   final FakeAlarms alarms;
   final MemoryStore store;
+  final AppSettings settings;
 }
 
 /// شاشة بمقاس موبايل بالطول (زي Honor X7b تقريبًا).
@@ -92,7 +95,10 @@ Future<Harness> pumpAin(
     clock: clock,
   );
   addTearDown(reminders.dispose);
-  await tester.pumpWidget(AinApp(nav: nav, gate: gate, money: money, reminders: reminders));
+  final settings = AppSettings(store: memory, speaker: speaker, config: realSpeechConfig(), strings: s);
+  addTearDown(settings.dispose);
+  await settings.load();
+  await tester.pumpWidget(AinApp(nav: nav, gate: gate, money: money, reminders: reminders, settings: settings));
   await reminders.start(onAlert: nav.showReminder);
   await tester.pumpAndSettle();
   return Harness(
@@ -106,6 +112,7 @@ Future<Harness> pumpAin(
     reminders: reminders,
     alarms: fakeAlarms,
     store: memory,
+    settings: settings,
   );
 }
 
@@ -113,6 +120,15 @@ Future<Harness> pumpAin(
 Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
+}
+
+/// زي [tapKey] بس بينزل لحد الزرار الأول لو مش باين (في القوايم الطويلة).
+Future<void> tapVisible(WidgetTester tester, String key) async {
+  final finder = find.byKey(Key(key));
+  await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tapKey(tester, key);
 }
 
 /// زرار الرجوع في الموبايل.

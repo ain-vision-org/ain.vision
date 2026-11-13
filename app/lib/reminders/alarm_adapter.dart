@@ -68,6 +68,9 @@ abstract class AlarmScheduler {
   /// بيفتح إعدادات التطبيق في الموبايل.
   Future<void> openSettings();
 
+  /// إذن صفحة التذكير الكاملة (أندرويد 14 وأحدث ممكن يكون مقفول): بيفتح صفحته في الإعدادات (T15).
+  Future<void> requestFullScreen();
+
   /// صفحة التذكير اتقفلت: التطبيق مايفضلش يظهر فوق قفل الشاشة (MainActivity.kt).
   Future<void> releaseLockScreen();
 }
@@ -171,6 +174,11 @@ class LocalNotificationsAlarms implements AlarmScheduler {
   @override
   Future<void> openSettings() async {
     await ph.openAppSettings();
+  }
+
+  @override
+  Future<void> requestFullScreen() async {
+    await _android?.requestFullScreenIntentPermission();
   }
 
   static const _lockScreen = MethodChannel('com.ainvision.ain/lock_screen');

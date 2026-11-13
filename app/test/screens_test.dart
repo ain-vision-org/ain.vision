@@ -91,7 +91,7 @@ void main() {
         expect(semanticsLabelOf(tester, 'onboarding-next'), buttons[i]);
         expect(find.byKey(const Key('tab-home')), findsNothing);
         expectAllLabelled(tester);
-        await tapKey(tester, 'onboarding-next');
+        await tapVisible(tester, 'onboarding-next');
       }
       expect(h.nav.page, AinPage.home);
       expect(find.byKey(const Key('home-see')), findsOneWidget);
@@ -112,9 +112,9 @@ void main() {
       await tapKey(tester, 'tab-reminders');
       await tapKey(tester, 'tab-settings');
       await tapKey(tester, 'family-onboarding');
-      await tapKey(tester, 'onboarding-next');
-      await tapKey(tester, 'onboarding-next');
-      await tapKey(tester, 'onboarding-next');
+      await tapVisible(tester, 'onboarding-next');
+      await tapVisible(tester, 'onboarding-next');
+      await tapVisible(tester, 'onboarding-next');
       await tapKey(tester, 'home-talk');
       await tapKey(tester, 'talk-close');
       h.nav.showReminder(alert);
@@ -122,7 +122,7 @@ void main() {
       h.nav.closeReminder();
       await tester.pumpAndSettle();
       expect(h.camera.openCalls, 0);
-      expect(h.permission.statusCalls, 0);
+      // خطوة الأذونات في أول تشغيل بتشوف حالة الإذن بس (من غير طلب ومن غير ما تفتح الكاميرا).
       expect(h.permission.requestCalls, 0);
 
       await tapKey(tester, 'home-see');
@@ -188,7 +188,7 @@ void main() {
       expect(speed.value, s.speedNormal);
       final voice = tester.getSemantics(find.byKey(const Key('settings-voice'))).getSemanticsData();
       expect(voice.label, s.settingsVoice);
-      expect(voice.value, s.voicePhone);
+      expect(voice.value, s.voiceNumber('1'));
 
       expect(find.text(s.familySection), findsOneWidget);
       expect(semanticsLabelOf(tester, 'family-add-reminder'), s.familyAddReminder);
@@ -198,12 +198,13 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('الصفوف اللي لسه ماتوصّلتش قارئ الشاشة بيقول إنها مش شغالة', (tester) async {
+    testWidgets('كل صفوف الإعدادات شغالة (T15)', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpAin(tester, start: AinPage.settings);
       SemanticsNode node(String key) => tester.getSemantics(find.byKey(Key(key)));
-      expect(node('settings-speed'), isSemantics(isButton: true, hasEnabledState: true, isEnabled: false));
-      expect(node('family-privacy'), isSemantics(hasEnabledState: true, isEnabled: false));
+      expect(node('settings-speed'), isSemantics(isButton: true, hasEnabledState: true, isEnabled: true));
+      expect(node('settings-voice'), isSemantics(hasEnabledState: true, isEnabled: true));
+      expect(node('family-privacy'), isSemantics(hasEnabledState: true, isEnabled: true));
       expect(node('family-onboarding'), isSemantics(hasEnabledState: true, isEnabled: true));
       handle.dispose();
     });

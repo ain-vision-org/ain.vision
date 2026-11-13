@@ -15,6 +15,7 @@ import 'reminders/alarm_adapter.dart';
 import 'reminders/reminder_service.dart';
 import 'reminders/reminder_settings.dart';
 import 'reminders/reminder_store.dart';
+import 'settings/app_settings.dart';
 import 'speech/speaker.dart';
 
 Future<void> main() async {
@@ -43,9 +44,18 @@ Future<void> main() async {
     strings: strings,
     speaker: speaker,
   );
-  // الرئيسية هي أول شاشة. أول تشغيل بيفتح لوحده أول مرة في T15.
-  final nav = AppNav();
-  runApp(AinApp(nav: nav, gate: gate, money: money, reminders: reminders));
+  final appSettings = AppSettings(
+    store: SharedPrefsStore(),
+    speaker: speaker,
+    config: await SpeechConfig.load(),
+    strings: strings,
+  );
+  // الصوت الأول (مرة واحدة)، وبعدين السرعة والصوت اللي المستخدم اختارهم.
+  await speaker.init();
+  await appSettings.load();
+  // أول مرة: أول تشغيل (UC-01). بعد كده: الرئيسية.
+  final nav = AppNav(start: appSettings.onboarded ? AinPage.home : AinPage.onboarding);
+  runApp(AinApp(nav: nav, gate: gate, money: money, reminders: reminders, settings: appSettings));
   // بعد ما الشاشة تظهر: التذكيرات تتجدول تاني، ولو التطبيق اتفتح من تذكير صفحته تظهر.
   await reminders.start(onAlert: nav.showReminder);
 }

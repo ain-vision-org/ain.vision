@@ -1,57 +1,177 @@
 import 'package:flutter/material.dart';
 
+import '../camera/permission_adapter.dart';
 import '../l10n/app_localizations.dart';
 import '../navigation/app_nav.dart';
+import '../reminders/alarm_adapter.dart';
+import '../settings/app_settings.dart';
 import '../theme/ain_theme.dart';
+import '../widgets/ain_row.dart';
 import '../widgets/big_button.dart';
 
-/// أول تشغيل: 3 خطوات (الموافقة، والصوت، والأذونات)، وحد من العيلة بيعمله (قرار 25، UC-01).
-///
-/// لسه فاضية: حفظ الموافقة، واختيار الصوت، وطلب الأذونات، وإنه يفتح لوحده أول مرة في T15.
-/// دلوقتي بيتفتح من «أول تشغيل» في جزء «للعيلة».
-class OnboardingScreen extends StatelessWidget {
-  const OnboardingScreen({super.key, required this.step, required this.onNext});
+/// أول تشغيل: 3 خطوات، وحد من العيلة بيعمله، وكله بالضغط مع TalkBack ومن غير نت (قرار 25، UC-01، T15).
+/// 1. الموافقة (موافق / مش موافق). 2. الصوت (يسمع ويختار). 3. الأذونات (اللي في scripts/apk_permissions.json بس:
+/// الكاميرا وأذونات التذكيرات؛ المايك بيتزوّد هنا في T18).
+class OnboardingScreen extends StatefulWidget {
+  const OnboardingScreen({
+    super.key,
+    required this.step,
+    required this.settings,
+    required this.permission,
+    required this.alarms,
+    required this.onNext,
+  });
 
   final OnboardingStep step;
+  final AppSettings settings;
+  final PermissionAdapter permission;
+  final AlarmScheduler alarms;
+
+  /// الخطوة اللي بعدها (وبعد آخر خطوة: الرئيسية).
   final VoidCallback onNext;
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  CameraPermission? _camera;
+  AlarmPermissions? _alarms;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.step == OnboardingStep.permissions) _refreshPermissions();
+  }
+
+  Future<void> _refreshPermissions() async {
+    final camera = await widget.permission.status();
+    final alarms = await widget.alarms.permissions();
+    if (!mounted) return;
+    setState(() {
+      _camera = camera;
+      _alarms = alarms;
+    });
+  }
+
+  Future<void> _consent(bool agreed) async {
+    final note = AppStrings.of(context).consentRefusedNote;
+    await widget.settings.setConsent(agreed);
+    if (!agreed) {
+      await widget.settings.speaker.stop();
+      await widget.settings.speaker.say(note);
+    }
+    widget.onNext();
+  }
+
+  Future<void> _requestCamera() async {
+    final status = await widget.permission.request();
+    if (status == CameraPermission.permanentlyDenied) await widget.permission.openSettings();
+    await _refreshPermissions();
+  }
+
+  Future<void> _requestNotifications() async {
+    await widget.alarms.requestPermissions();
+    await _refreshPermissions();
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    final (title, text, button) = switch (step) {
-      OnboardingStep.consent => (s.onboardingConsentTitle, s.onboardingConsentText, s.agreeButton),
-      OnboardingStep.voice => (s.onboardingVoiceTitle, null, s.nextButton),
-      OnboardingStep.permissions => (s.onboardingPermissionsTitle, null, s.doneButton),
+    final (title, children) = switch (widget.step) {
+      OnboardingStep.consent => (s.onboardingConsentTitle, _consentStep(s)),
+      OnboardingStep.voice => (s.onboardingVoiceTitle, _voiceStep(s)),
+      OnboardingStep.permissions => (s.onboardingPermissionsTitle, _permissionsStep(s)),
     };
-    return Padding(
+    return ListView(
       padding: const EdgeInsets.all(AinSizes.gap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: AinSizes.padding),
-              children: [
-                Semantics(
-                  header: true,
-                  liveRegion: true,
-                  child: Text(
-                    title,
-                    key: const Key('onboarding-title'),
-                    textAlign: TextAlign.center,
-                    style: AinText.title.copyWith(color: AinColors.primary),
-                  ),
-                ),
-                if (text != null) ...[
-                  const SizedBox(height: AinSizes.padding),
-                  Text(text, textAlign: TextAlign.center, style: AinText.body.copyWith(color: AinColors.text)),
-                ],
-              ],
-            ),
+      children: [
+        Semantics(
+          header: true,
+          liveRegion: true,
+          child: Text(
+            title,
+            key: const Key('onboarding-title'),
+            textAlign: TextAlign.center,
+            style: AinText.title.copyWith(color: AinColors.primary),
           ),
-          BigButton(key: const Key('onboarding-next'), label: button, primary: true, onPressed: onNext),
-        ],
-      ),
+        ),
+        const SizedBox(height: AinSizes.padding),
+        ...children,
+      ],
     );
+  }
+
+  List<Widget> _consentStep(AppStrings s) => [
+    Text(s.onboardingConsentText, textAlign: TextAlign.center, style: AinText.body.copyWith(color: AinColors.text)),
+    const SizedBox(height: AinSizes.gap),
+    Text(s.privacyText, textAlign: TextAlign.center, style: AinText.body.copyWith(color: AinColors.textSecondary)),
+    const SizedBox(height: AinSizes.padding),
+    BigButton(key: const Key('onboarding-next'), label: s.agreeButton, primary: true, onPressed: () => _consent(true)),
+    const SizedBox(height: AinSizes.gap),
+    BigButton(key: const Key('onboarding-disagree'), label: s.disagreeButton, onPressed: () => _consent(false)),
+  ];
+
+  List<Widget> _voiceStep(AppStrings s) {
+    final settings = widget.settings;
+    return [
+      ListenableBuilder(
+        listenable: settings,
+        builder: (context, _) {
+          if (settings.voices.isEmpty) {
+            return Text(
+              s.arabicVoiceMissing,
+              key: const Key('onboarding-no-voice'),
+              textAlign: TextAlign.center,
+              style: AinText.body.copyWith(color: AinColors.text),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < settings.voices.length; i++) ...[
+                AinRow(
+                  key: Key('onboarding-voice-$i'),
+                  title: s.voiceNumber('${i + 1}'),
+                  selected: settings.voiceNumber == i + 1,
+                  onTap: () => settings.chooseVoice(settings.voices[i]),
+                ),
+                const SizedBox(height: AinSizes.gap),
+              ],
+            ],
+          );
+        },
+      ),
+      const SizedBox(height: AinSizes.padding),
+      BigButton(key: const Key('onboarding-next'), label: s.nextButton, primary: true, onPressed: widget.onNext),
+    ];
+  }
+
+  List<Widget> _permissionsStep(AppStrings s) {
+    String value(bool? allowed) => allowed == true ? s.permissionAllowed : s.permissionNotYet;
+    final alarms = _alarms;
+    return [
+      AinRow(
+        key: const Key('onboarding-perm-camera'),
+        title: s.permissionCameraRow,
+        value: value(_camera == null ? null : _camera == CameraPermission.granted),
+        onTap: _requestCamera,
+      ),
+      const SizedBox(height: AinSizes.gap),
+      AinRow(
+        key: const Key('onboarding-perm-notifications'),
+        title: s.permissionNotificationsRow,
+        value: value(alarms == null ? null : alarms.notifications && alarms.exactAlarms),
+        onTap: _requestNotifications,
+      ),
+      const SizedBox(height: AinSizes.gap),
+      AinRow(
+        key: const Key('onboarding-perm-fullscreen'),
+        title: s.permissionFullScreenRow,
+        onTap: widget.alarms.requestFullScreen,
+      ),
+      const SizedBox(height: AinSizes.padding),
+      BigButton(key: const Key('onboarding-next'), label: s.doneButton, primary: true, onPressed: widget.onNext),
+    ];
   }
 }

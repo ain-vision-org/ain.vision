@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../settings/app_settings.dart';
 import '../theme/ain_theme.dart';
 import '../widgets/ain_row.dart';
 import '../widgets/big_button.dart';
 
 /// الإعدادات: سرعة الكلام والصوت (الصف بيتغيّر لما يدوس عليه)، وتحت جزء «للعيلة» (قرار 25، UC-12).
 ///
-/// لسه فاضية: تغيير السرعة والصوت وحفظهم والخصوصية في T15.
-/// «إضافة تذكير» (T13) و«أول تشغيل» شغالين.
+/// كل صف بيتغيّر للي بعده ويسمع مثال، والإعداد بيتحفظ على طول (T15). مصري بس، فمفيش صف لغة.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
+    required this.settings,
+    required this.onPrivacy,
     required this.onOnboarding,
     required this.onAddReminder,
     required this.onManageReminders,
@@ -19,6 +21,10 @@ class SettingsScreen extends StatelessWidget {
     this.onOpenAppSettings,
   });
 
+  final AppSettings settings;
+
+  /// «الخصوصية» (T15).
+  final VoidCallback onPrivacy;
   final VoidCallback onOnboarding;
 
   /// «إضافة تذكير» بالضغط (T13).
@@ -38,9 +44,24 @@ class SettingsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AinSizes.gap),
       children: [
-        AinRow(key: const Key('settings-speed'), title: s.settingsSpeed, value: s.speedNormal, onTap: null),
+        AinRow(
+          key: const Key('settings-speed'),
+          title: s.settingsSpeed,
+          value: switch (settings.speed) {
+            SpeechSpeed.normal => s.speedNormal,
+            SpeechSpeed.faster => s.speedFaster,
+            SpeechSpeed.slower => s.speedSlower,
+          },
+          onTap: settings.nextSpeed,
+        ),
         gap,
-        AinRow(key: const Key('settings-voice'), title: s.settingsVoice, value: s.voicePhone, onTap: null),
+        AinRow(
+          key: const Key('settings-voice'),
+          title: s.settingsVoice,
+          value: settings.voiceNumber == null ? s.voicePhone : s.voiceNumber('${settings.voiceNumber}'),
+          // صوت واحد بس: مفيش حاجة تتغيّر.
+          onTap: settings.voices.length > 1 ? settings.nextVoice : null,
+        ),
         const SizedBox(height: AinSizes.padding * 2),
         Semantics(
           header: true,
@@ -72,7 +93,7 @@ class SettingsScreen extends StatelessWidget {
         gap,
         AinRow(key: const Key('family-manage-reminders'), title: s.familyManageReminders, onTap: onManageReminders),
         gap,
-        AinRow(key: const Key('family-privacy'), title: s.familyPrivacy, onTap: null),
+        AinRow(key: const Key('family-privacy'), title: s.familyPrivacy, onTap: onPrivacy),
         gap,
         AinRow(key: const Key('family-onboarding'), title: s.familyOnboarding, onTap: onOnboarding),
       ],

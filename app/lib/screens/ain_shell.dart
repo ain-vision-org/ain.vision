@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../camera/camera_gate.dart';
+import '../l10n/app_localizations.dart';
 import '../money/money_watcher.dart';
 import '../navigation/app_nav.dart';
 import '../reminders/reminder_service.dart';
+import '../settings/app_settings.dart';
 import '../widgets/bottom_bar.dart';
 import 'add_reminder_screen.dart';
 import 'home_screen.dart';
 import 'manage_reminders_screen.dart';
 import 'onboarding_screen.dart';
+import 'privacy_screen.dart';
 import 'reminder_alert_screen.dart';
 import 'reminders_screen.dart';
 import 'see_screen.dart';
@@ -18,12 +21,20 @@ import 'talk_screen.dart';
 /// بيعرض الشاشة اللي [AppNav] بيقول عليها، والشريط اللي تحت في الرئيسية وتذكيراتي والإعدادات.
 /// زرار الرجوع في الموبايل بيمشي بـ [AppNav.back]، ومن الرئيسية بيقفل التطبيق.
 class AinShell extends StatefulWidget {
-  const AinShell({super.key, required this.nav, required this.gate, required this.money, required this.reminders});
+  const AinShell({
+    super.key,
+    required this.nav,
+    required this.gate,
+    required this.money,
+    required this.reminders,
+    required this.settings,
+  });
 
   final AppNav nav;
   final CameraGate gate;
   final MoneyWatcher money;
   final ReminderService reminders;
+  final AppSettings settings;
 
   @override
   State<AinShell> createState() => _AinShellState();
@@ -42,7 +53,7 @@ class _AinShellState extends State<AinShell> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([nav, widget.reminders]),
+      listenable: Listenable.merge([nav, widget.reminders, widget.settings]),
       builder: (context, _) {
         final tab = nav.tab;
         return PopScope(
@@ -76,6 +87,8 @@ class _AinShellState extends State<AinShell> {
         return RemindersScreen(items: widget.reminders.today(), onRead: widget.reminders.readAloud);
       case AinPage.settings:
         return SettingsScreen(
+          settings: widget.settings,
+          onPrivacy: nav.openPrivacy,
           onOnboarding: nav.startOnboarding,
           onAddReminder: nav.openAddReminder,
           onManageReminders: nav.openManageReminders,
@@ -99,8 +112,13 @@ class _AinShellState extends State<AinShell> {
         return OnboardingScreen(
           key: ValueKey(nav.onboardingStep),
           step: nav.onboardingStep,
-          onNext: nav.nextOnboardingStep,
+          settings: widget.settings,
+          permission: widget.gate.permission,
+          alarms: widget.reminders.alarms,
+          onNext: _onboardingNext,
         );
+      case AinPage.privacy:
+        return PrivacyScreen(settings: widget.settings);
       case AinPage.reminderAlert:
         final alert = nav.alert!;
         return ReminderAlertScreen(
@@ -117,5 +135,16 @@ class _AinShellState extends State<AinShell> {
     nav.closeReminder();
     widget.reminders.alertClosed();
     if (id != null) action(id);
+  }
+
+  /// الخطوة اللي بعدها. بعد آخر خطوة: أول تشغيل بيتحفظ إنه خلص، والرئيسية، وشرح صوتي قصير (UC-01).
+  Future<void> _onboardingNext() async {
+    final last = nav.onboardingStep == OnboardingStep.permissions;
+    final intro = last ? AppStrings.of(context).onboardingIntro : null;
+    nav.nextOnboardingStep();
+    if (intro == null) return;
+    await widget.settings.finishOnboarding();
+    await widget.settings.speaker.stop();
+    await widget.settings.speaker.say(intro);
   }
 }

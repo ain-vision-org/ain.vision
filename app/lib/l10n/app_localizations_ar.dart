@@ -564,4 +564,57 @@ class AppStringsAr extends AppStrings {
   String reminderDetailsOff(String time, String repeat) {
     return '$time، $repeat، مقفول';
   }
+
+  @override
+  String get privacyText =>
+      'الصور بتتبعت للتحليل ومابتتحفظش. لما تضيف تذكير بالكلام، الجملة بتتبعت لخدمة الصوت وGemini عشان تتفهم، والتذكيرات نفسها بتتحفظ على الموبايل بس. المايك مابيفتحش غير بعد ما تدوس. والتطبيق مابيكشفش الفلوس المزوّرة.';
+
+  @override
+  String get disagreeButton => 'مش موافق';
+
+  @override
+  String get consentRefusedNote =>
+      'تمام. هتشتغل الفلوس والتذكيرات بس، وتقدر توافق بعدين من «للعيلة».';
+
+  @override
+  String get voiceSample => 'أهلًا، أنا عين. ده صوتي.';
+
+  @override
+  String voiceNumber(String n) {
+    return 'صوت $n';
+  }
+
+  @override
+  String get speedFaster => 'أسرع';
+
+  @override
+  String get speedSlower => 'أبطأ';
+
+  @override
+  String get permissionCameraRow => 'الكاميرا';
+
+  @override
+  String get permissionNotificationsRow => 'الإشعارات والتذكيرات';
+
+  @override
+  String get permissionFullScreenRow => 'صفحة التذكير الكاملة';
+
+  @override
+  String get permissionAllowed => 'مسموح';
+
+  @override
+  String get permissionNotYet => 'دوس عشان تسمح';
+
+  @override
+  String get onboardingIntro =>
+      'دوس شوف عشان الفلوس واللي قدامك، واتكلم عشان المساعد';
+
+  @override
+  String get consentAgreed => 'موافق';
+
+  @override
+  String get consentRefused => 'مش موافق';
+
+  @override
+  String get consentRow => 'الموافقة';
 }
