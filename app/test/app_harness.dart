@@ -122,12 +122,17 @@ Future<void> tapKey(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
-/// زي [tapKey] بس بينزل لحد الزرار الأول لو مش باين (في القوايم الطويلة).
-Future<void> tapVisible(WidgetTester tester, String key) async {
+/// بينزل في القايمة لحد ما الحاجة دي تبان كلها (القوايم مابتبنيش اللي برّه الشاشة).
+Future<void> showKey(WidgetTester tester, String key) async {
   final finder = find.byKey(Key(key));
   await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
+}
+
+/// زي [tapKey] بس بينزل لحد الزرار الأول لو مش باين (في القوايم الطويلة).
+Future<void> tapVisible(WidgetTester tester, String key) async {
+  await showKey(tester, key);
   await tapKey(tester, key);
 }
 

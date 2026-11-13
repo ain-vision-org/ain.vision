@@ -88,6 +88,7 @@ void main() {
       final buttons = [s.agreeButton, s.nextButton, s.doneButton];
       for (var i = 0; i < 3; i++) {
         expect(find.text(titles[i]), findsOneWidget);
+        await showKey(tester, 'onboarding-next');
         expect(semanticsLabelOf(tester, 'onboarding-next'), buttons[i]);
         expect(find.byKey(const Key('tab-home')), findsNothing);
         expectAllLabelled(tester);

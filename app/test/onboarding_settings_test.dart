@@ -16,6 +16,7 @@ void main() {
       final h = await pumpAin(tester, start: AinPage.onboarding, onRequest: CameraPermission.granted, permission: CameraPermission.denied);
       expect(find.text(s.onboardingConsentTitle), findsOneWidget);
       expect(find.text(s.privacyText), findsOneWidget);
+      await showKey(tester, 'onboarding-disagree');
       expect(semanticsLabelOf(tester, 'onboarding-disagree'), s.disagreeButton);
       expectAllLabelled(tester);
       await tapVisible(tester, 'onboarding-next');
@@ -120,6 +121,7 @@ void main() {
       expect(find.text(s.privacyText), findsOneWidget);
       expectAllLabelled(tester);
       String value() => tester.getSemantics(find.byKey(const Key('privacy-consent'))).getSemanticsData().value;
+      await showKey(tester, 'privacy-consent');
       expect(value(), s.consentRefused);
       await tapVisible(tester, 'privacy-consent');
       expect(value(), s.consentAgreed);
