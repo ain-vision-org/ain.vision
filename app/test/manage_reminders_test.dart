@@ -131,6 +131,9 @@ void main() {
       await tapKey(tester, 'manage-1');
       Future<void> tapScrolled(String key) async {
         await tester.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.byType(Scrollable).first);
+        // لازم الزرار كله يبان، مش طرفه بس، عشان الضغطة تيجي في نصه.
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
         await tapKey(tester, key);
       }
 
