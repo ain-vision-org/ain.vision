@@ -483,4 +483,85 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get reminderChannelName => 'التذكيرات';
+
+  @override
+  String reminderUpcoming(String name, String time, String now, String left) {
+    return 'ميعاد $name الساعة $time. الساعة دلوقتي $now، فاضل $left';
+  }
+
+  @override
+  String reminderPassed(String name, String time, String ago) {
+    return 'ميعاد $name كان الساعة $time، وعدّى من $ago';
+  }
+
+  @override
+  String clockTime(String time, String period) {
+    return '$time $period';
+  }
+
+  @override
+  String get periodMorning => 'الصبح';
+
+  @override
+  String get periodNoon => 'الضهر';
+
+  @override
+  String get periodAfternoon => 'العصر';
+
+  @override
+  String get periodNight => 'بالليل';
+
+  @override
+  String durationMinutes(String m) {
+    return '$m دقيقة';
+  }
+
+  @override
+  String durationHours(String h) {
+    return '$h ساعة';
+  }
+
+  @override
+  String durationHoursMinutes(String h, String m) {
+    return '$h ساعة و$m دقيقة';
+  }
+
+  @override
+  String get familyManageReminders => 'تعديل أو مسح تذكير';
+
+  @override
+  String get manageRemindersTitle => 'التذكيرات';
+
+  @override
+  String get noReminders => 'مفيش تذكيرات';
+
+  @override
+  String get editReminderTitle => 'تعديل التذكير';
+
+  @override
+  String get deleteButton => 'امسح';
+
+  @override
+  String deleteConfirm(String name) {
+    return 'أمسح تذكير $name؟';
+  }
+
+  @override
+  String get confirmDeleteYes => 'أيوه، امسح';
+
+  @override
+  String get confirmDeleteNo => 'لأ';
+
+  @override
+  String get reminderDeleted => 'اتمسح التذكير';
+
+  @override
+  String reminderDetails(String time, String repeat) {
+    return '$time، $repeat';
+  }
+
+  @override
+  String reminderDetailsOff(String time, String repeat) {
+    return '$time، $repeat، مقفول';
+  }
 }

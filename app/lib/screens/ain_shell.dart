@@ -7,6 +7,7 @@ import '../reminders/reminder_service.dart';
 import '../widgets/bottom_bar.dart';
 import 'add_reminder_screen.dart';
 import 'home_screen.dart';
+import 'manage_reminders_screen.dart';
 import 'onboarding_screen.dart';
 import 'reminder_alert_screen.dart';
 import 'reminders_screen.dart';
@@ -72,16 +73,28 @@ class _AinShellState extends State<AinShell> {
       case AinPage.talk:
         return TalkScreen(onClose: nav.goHome);
       case AinPage.reminders:
-        return const RemindersScreen();
+        return RemindersScreen(items: widget.reminders.today(), onRead: widget.reminders.readAloud);
       case AinPage.settings:
         return SettingsScreen(
           onOnboarding: nav.startOnboarding,
           onAddReminder: nav.openAddReminder,
+          onManageReminders: nav.openManageReminders,
           reminderWarning: widget.reminders.permissionWarning,
           onOpenAppSettings: widget.reminders.alarms.openSettings,
         );
       case AinPage.addReminder:
         return AddReminderScreen(service: widget.reminders);
+      case AinPage.manageReminders:
+        return ManageRemindersScreen(reminders: widget.reminders.reminders, onEdit: nav.openEditReminder);
+      case AinPage.editReminder:
+        final editing = widget.reminders.repository.byId(nav.editingId ?? -1);
+        if (editing == null) return ManageRemindersScreen(reminders: widget.reminders.reminders, onEdit: nav.openEditReminder);
+        return AddReminderScreen(
+          key: ValueKey('edit-${editing.id}'),
+          service: widget.reminders,
+          editing: editing,
+          onDeleted: nav.openManageReminders,
+        );
       case AinPage.onboarding:
         return OnboardingScreen(
           key: ValueKey(nav.onboardingStep),

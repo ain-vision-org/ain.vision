@@ -958,6 +958,132 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'التذكيرات'**
   String get reminderChannelName;
+
+  /// صف في «تذكيراتي» بيتقري لما يدوس عليه (UC-11، 08-voice)
+  ///
+  /// In ar, this message translates to:
+  /// **'ميعاد {name} الساعة {time}. الساعة دلوقتي {now}، فاضل {left}'**
+  String reminderUpcoming(String name, String time, String now, String left);
+
+  /// صف تذكير ميعاده عدّى النهارده (UC-11)
+  ///
+  /// In ar, this message translates to:
+  /// **'ميعاد {name} كان الساعة {time}، وعدّى من {ago}'**
+  String reminderPassed(String name, String time, String ago);
+
+  /// الساعة بالكلام: «9 بالليل»
+  ///
+  /// In ar, this message translates to:
+  /// **'{time} {period}'**
+  String clockTime(String time, String period);
+
+  /// من 4 الفجر لـ 11
+  ///
+  /// In ar, this message translates to:
+  /// **'الصبح'**
+  String get periodMorning;
+
+  /// من 12 لـ 3
+  ///
+  /// In ar, this message translates to:
+  /// **'الضهر'**
+  String get periodNoon;
+
+  /// من 4 لـ 6
+  ///
+  /// In ar, this message translates to:
+  /// **'العصر'**
+  String get periodAfternoon;
+
+  /// من 7 بالليل لـ 3 الفجر
+  ///
+  /// In ar, this message translates to:
+  /// **'بالليل'**
+  String get periodNight;
+
+  /// مدة بالدقايق
+  ///
+  /// In ar, this message translates to:
+  /// **'{m} دقيقة'**
+  String durationMinutes(String m);
+
+  /// مدة بالساعات
+  ///
+  /// In ar, this message translates to:
+  /// **'{h} ساعة'**
+  String durationHours(String h);
+
+  /// مدة بالساعات والدقايق
+  ///
+  /// In ar, this message translates to:
+  /// **'{h} ساعة و{m} دقيقة'**
+  String durationHoursMinutes(String h, String m);
+
+  /// صف في «للعيلة» (T14)
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل أو مسح تذكير'**
+  String get familyManageReminders;
+
+  /// عنوان شاشة تعديل ومسح التذكيرات
+  ///
+  /// In ar, this message translates to:
+  /// **'التذكيرات'**
+  String get manageRemindersTitle;
+
+  /// مفيش ولا تذكير محفوظ
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش تذكيرات'**
+  String get noReminders;
+
+  /// عنوان شاشة تعديل تذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل التذكير'**
+  String get editReminderTitle;
+
+  /// زرار مسح تذكير
+  ///
+  /// In ar, this message translates to:
+  /// **'امسح'**
+  String get deleteButton;
+
+  /// تأكيد المسح (UC-11)
+  ///
+  /// In ar, this message translates to:
+  /// **'أمسح تذكير {name}؟'**
+  String deleteConfirm(String name);
+
+  /// تأكيد المسح
+  ///
+  /// In ar, this message translates to:
+  /// **'أيوه، امسح'**
+  String get confirmDeleteYes;
+
+  /// إلغاء المسح
+  ///
+  /// In ar, this message translates to:
+  /// **'لأ'**
+  String get confirmDeleteNo;
+
+  /// بعد المسح
+  ///
+  /// In ar, this message translates to:
+  /// **'اتمسح التذكير'**
+  String get reminderDeleted;
+
+  /// تفاصيل التذكير في قايمة التعديل: «9 بالليل، كل يوم»
+  ///
+  /// In ar, this message translates to:
+  /// **'{time}، {repeat}'**
+  String reminderDetails(String time, String repeat);
+
+  /// تفاصيل تذكير مقفول في قايمة التعديل
+  ///
+  /// In ar, this message translates to:
+  /// **'{time}، {repeat}، مقفول'**
+  String reminderDetailsOff(String time, String repeat);
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

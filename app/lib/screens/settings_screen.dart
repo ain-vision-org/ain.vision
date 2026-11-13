@@ -14,6 +14,7 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.onOnboarding,
     required this.onAddReminder,
+    required this.onManageReminders,
     this.reminderWarning,
     this.onOpenAppSettings,
   });
@@ -22,6 +23,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// «إضافة تذكير» بالضغط (T13).
   final VoidCallback onAddReminder;
+
+  /// «تعديل أو مسح تذكير» (T14).
+  final VoidCallback onManageReminders;
 
   /// لو إذن الإشعارات أو المنبّهات مقفول والتذكيرات مش هترن: الشرح، وزرار يفتح إعدادات الموبايل.
   final String? reminderWarning;
@@ -65,6 +69,8 @@ class SettingsScreen extends StatelessWidget {
           gap,
         ],
         AinRow(key: const Key('family-add-reminder'), title: s.familyAddReminder, onTap: onAddReminder),
+        gap,
+        AinRow(key: const Key('family-manage-reminders'), title: s.familyManageReminders, onTap: onManageReminders),
         gap,
         AinRow(key: const Key('family-privacy'), title: s.familyPrivacy, onTap: null),
         gap,
