@@ -131,4 +131,14 @@ void main() {
     nav.openSee();
     expect(calls, 1);
   });
+
+  test('إضافة تذكير من «للعيلة»: من غير شريط، والرجوع للإعدادات', () {
+    nav.openTab(AinTab.settings);
+    nav.openAddReminder();
+    expect(nav.page, AinPage.addReminder);
+    expect(nav.showsBottomBar, isFalse);
+    expect(nav.cameraAllowed, isFalse);
+    expect(nav.back(), isTrue);
+    expect(nav.page, AinPage.settings);
+  });
 }

@@ -11,6 +11,10 @@ import 'money/money_logic.dart';
 import 'money/money_settings.dart';
 import 'money/money_watcher.dart';
 import 'navigation/app_nav.dart';
+import 'reminders/alarm_adapter.dart';
+import 'reminders/reminder_service.dart';
+import 'reminders/reminder_settings.dart';
+import 'reminders/reminder_store.dart';
 import 'speech/speaker.dart';
 
 Future<void> main() async {
@@ -18,6 +22,10 @@ Future<void> main() async {
   // بالطول بس: لقطات الكاميرا بتتلف للموديل على الاتجاه ده (frame_converter.dart).
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final settings = await MoneySettings.load();
+  final reminderSettings = await ReminderSettings.load();
+  final strings = lookupAppStrings(AinApp.locale);
+  // صوت واحد للفلوس والتذكيرات (عشان مايتكلموش فوق بعض).
+  final speaker = PhoneSpeaker();
   final gate = CameraGate(
     permission: const PermissionHandlerAdapter(),
     camera: PluginCameraAdapter(),
@@ -25,9 +33,19 @@ Future<void> main() async {
   final money = MoneyWatcher(
     detector: TfliteMoneyDetector(settings),
     logic: MoneyLogic(settings),
-    speaker: PhoneSpeaker(),
-    strings: lookupAppStrings(AinApp.locale),
+    speaker: speaker,
+    strings: strings,
+  );
+  final reminders = ReminderService(
+    repository: ReminderRepository(SharedPrefsStore(), maxLog: reminderSettings.maxLogEntries),
+    alarms: LocalNotificationsAlarms(strings),
+    settings: reminderSettings,
+    strings: strings,
+    speaker: speaker,
   );
   // الرئيسية هي أول شاشة. أول تشغيل بيفتح لوحده أول مرة في T15.
-  runApp(AinApp(nav: AppNav(), gate: gate, money: money));
+  final nav = AppNav();
+  runApp(AinApp(nav: nav, gate: gate, money: money, reminders: reminders));
+  // بعد ما الشاشة تظهر: التذكيرات تتجدول تاني، ولو التطبيق اتفتح من تذكير صفحته تظهر.
+  await reminders.start(onAlert: nav.showReminder);
 }

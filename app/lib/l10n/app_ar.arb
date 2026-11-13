@@ -377,5 +377,53 @@
   "@diagQuietUnsureHold": {"description": "التشخيص: سبب السكوت"},
 
   "diagQuietUnsureRepeat": "«مش متأكد» اتقالت من شوية",
-  "@diagQuietUnsureRepeat": {"description": "التشخيص: سبب السكوت"}
+  "@diagQuietUnsureRepeat": {"description": "التشخيص: سبب السكوت"},
+
+  "reminderNow": "ميعاد {name}",
+  "@reminderNow": {"description": "بيتقال لما التذكير يرن (صفحة التذكير، UC-08)", "placeholders": {"name": {"type": "String"}}},
+
+  "addReminderTitle": "تذكير جديد",
+  "@addReminderTitle": {"description": "عنوان شاشة إضافة تذكير بالضغط في «للعيلة» (T13)"},
+
+  "reminderNameLabel": "اسم التذكير",
+  "@reminderNameLabel": {"description": "خانة كتابة اسم التذكير"},
+
+  "reminderPresetPressure": "دوا الضغط",
+  "@reminderPresetPressure": {"description": "اسم جاهز للتذكير"},
+
+  "reminderPresetSugar": "دوا السكر",
+  "@reminderPresetSugar": {"description": "اسم جاهز للتذكير"},
+
+  "reminderPresetDoctor": "ميعاد الدكتور",
+  "@reminderPresetDoctor": {"description": "اسم جاهز للتذكير"},
+
+  "reminderTimeLabel": "الميعاد",
+  "@reminderTimeLabel": {"description": "صف ميعاد التذكير"},
+
+  "reminderRepeatLabel": "التكرار",
+  "@reminderRepeatLabel": {"description": "صف تكرار التذكير"},
+
+  "repeatOnce": "مرة واحدة",
+  "@repeatOnce": {"description": "التذكير بيرن مرة واحدة"},
+
+  "repeatDaily": "كل يوم",
+  "@repeatDaily": {"description": "التذكير بيرن كل يوم"},
+
+  "saveButton": "احفظ",
+  "@saveButton": {"description": "زرار حفظ التذكير"},
+
+  "reminderNameMissing": "اكتب اسم التذكير أو اختار واحد من اللي فوق",
+  "@reminderNameMissing": {"description": "حفظ من غير اسم"},
+
+  "reminderSaved": "اتحفظ التذكير",
+  "@reminderSaved": {"description": "بعد حفظ التذكير"},
+
+  "notificationsDenied": "إذن الإشعارات مقفول، فالتذكيرات مش هترن. دوس الزرار، وبعدين الإشعارات، واسمح بيها.",
+  "@notificationsDenied": {"description": "إذن الإشعارات اترفض (11-edge-cases)"},
+
+  "exactAlarmsDenied": "إذن المنبّهات مقفول، فالتذكير ممكن يتأخر شوية. دوس الزرار واسمح بالمنبّهات والتذكيرات.",
+  "@exactAlarmsDenied": {"description": "إذن المنبّهات في وقتها بالظبط اترفض (11-edge-cases)"},
+
+  "reminderChannelName": "التذكيرات",
+  "@reminderChannelName": {"description": "اسم قناة الإشعارات في إعدادات الموبايل"}
 }

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../camera/camera_gate.dart';
 import '../money/money_watcher.dart';
 import '../navigation/app_nav.dart';
+import '../reminders/reminder_service.dart';
 import '../widgets/bottom_bar.dart';
+import 'add_reminder_screen.dart';
 import 'home_screen.dart';
 import 'onboarding_screen.dart';
 import 'reminder_alert_screen.dart';
@@ -15,11 +17,12 @@ import 'talk_screen.dart';
 /// بيعرض الشاشة اللي [AppNav] بيقول عليها، والشريط اللي تحت في الرئيسية وتذكيراتي والإعدادات.
 /// زرار الرجوع في الموبايل بيمشي بـ [AppNav.back]، ومن الرئيسية بيقفل التطبيق.
 class AinShell extends StatefulWidget {
-  const AinShell({super.key, required this.nav, required this.gate, required this.money});
+  const AinShell({super.key, required this.nav, required this.gate, required this.money, required this.reminders});
 
   final AppNav nav;
   final CameraGate gate;
   final MoneyWatcher money;
+  final ReminderService reminders;
 
   @override
   State<AinShell> createState() => _AinShellState();
@@ -38,7 +41,7 @@ class _AinShellState extends State<AinShell> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: nav,
+      listenable: Listenable.merge([nav, widget.reminders]),
       builder: (context, _) {
         final tab = nav.tab;
         return PopScope(
@@ -71,7 +74,14 @@ class _AinShellState extends State<AinShell> {
       case AinPage.reminders:
         return const RemindersScreen();
       case AinPage.settings:
-        return SettingsScreen(onOnboarding: nav.startOnboarding);
+        return SettingsScreen(
+          onOnboarding: nav.startOnboarding,
+          onAddReminder: nav.openAddReminder,
+          reminderWarning: widget.reminders.permissionWarning,
+          onOpenAppSettings: widget.reminders.alarms.openSettings,
+        );
+      case AinPage.addReminder:
+        return AddReminderScreen(service: widget.reminders);
       case AinPage.onboarding:
         return OnboardingScreen(
           key: ValueKey(nav.onboardingStep),
@@ -80,7 +90,19 @@ class _AinShellState extends State<AinShell> {
         );
       case AinPage.reminderAlert:
         final alert = nav.alert!;
-        return ReminderAlertScreen(alert: alert, onTaken: nav.closeReminder, onSnooze: nav.closeReminder);
+        return ReminderAlertScreen(
+          alert: alert,
+          onTaken: () => _closeAlert(alert, widget.reminders.taken),
+          onSnooze: () => _closeAlert(alert, widget.reminders.snooze),
+        );
     }
+  }
+
+  /// «خدته» أو «فكّرني بعد ربع ساعة»: الصفحة تتقفل على طول، والحفظ أو الجدولة في الخلفية.
+  void _closeAlert(ReminderAlert alert, Future<void> Function(int id) action) {
+    final id = alert.id;
+    nav.closeReminder();
+    widget.reminders.alertClosed();
+    if (id != null) action(id);
   }
 }

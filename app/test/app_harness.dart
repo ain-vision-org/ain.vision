@@ -6,6 +6,8 @@ import 'package:ain/l10n/app_localizations_ar.dart';
 import 'package:ain/money/money_logic.dart';
 import 'package:ain/money/money_watcher.dart';
 import 'package:ain/navigation/app_nav.dart';
+import 'package:ain/reminders/reminder_service.dart';
+import 'package:ain/reminders/reminder_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,9 @@ class Harness {
     required this.detector,
     required this.speaker,
     required this.money,
+    required this.reminders,
+    required this.alarms,
+    required this.store,
   });
 
   final AppNav nav;
@@ -33,6 +38,9 @@ class Harness {
   final FakeDetector detector;
   final FakeSpeaker speaker;
   final MoneyWatcher money;
+  final ReminderService reminders;
+  final FakeAlarms alarms;
+  final MemoryStore store;
 }
 
 /// شاشة بمقاس موبايل بالطول (زي Honor X7b تقريبًا).
@@ -52,6 +60,9 @@ Future<Harness> pumpAin(
   bool diagnostics = false,
   bool gpuWorks = true,
   AinPage start = AinPage.home,
+  FakeAlarms? alarms,
+  MemoryStore? store,
+  DateTime Function()? clock,
 }) async {
   usePhoneScreen(tester);
   final fakePermission = FakePermission(permission, onRequest: onRequest);
@@ -70,7 +81,19 @@ Future<Harness> pumpAin(
   addTearDown(money.dispose);
   final nav = AppNav(start: start);
   addTearDown(nav.dispose);
-  await tester.pumpWidget(AinApp(nav: nav, gate: gate, money: money));
+  final fakeAlarms = alarms ?? FakeAlarms();
+  final memory = store ?? MemoryStore();
+  final reminders = ReminderService(
+    repository: ReminderRepository(memory),
+    alarms: fakeAlarms,
+    settings: realReminderSettings(),
+    strings: s,
+    speaker: speaker,
+    clock: clock,
+  );
+  addTearDown(reminders.dispose);
+  await tester.pumpWidget(AinApp(nav: nav, gate: gate, money: money, reminders: reminders));
+  await reminders.start(onAlert: nav.showReminder);
   await tester.pumpAndSettle();
   return Harness(
     nav: nav,
@@ -80,6 +103,9 @@ Future<Harness> pumpAin(
     detector: detector,
     speaker: speaker,
     money: money,
+    reminders: reminders,
+    alarms: fakeAlarms,
+    store: memory,
   );
 }
 
