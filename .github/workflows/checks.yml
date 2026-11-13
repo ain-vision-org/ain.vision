@@ -32,6 +32,9 @@ jobs:
         run: bash -n .claude/hooks/session-start.sh
       - name: Tests
         run: pytest scripts/tests -v
+      # T08: سكريبت الجمل الصوتية (بخدمة صوت وهمية، من غير نت ومن غير مفتاح).
+      - name: Voice script tests
+        run: pytest voice/tests -v
 
   flutter-hook:
     name: SessionStart hook installs Flutter
