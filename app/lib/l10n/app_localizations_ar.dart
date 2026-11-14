@@ -617,4 +617,28 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get consentRow => 'الموافقة';
+
+  @override
+  String get qualityDark => 'النور ضعيف، أشغّل الكشاف؟';
+
+  @override
+  String get qualityCovered => 'الكاميرا متغطية';
+
+  @override
+  String get qualityBlurry => 'ثبّت الموبايل';
+
+  @override
+  String get qualityMoveLeft => 'حرّك الموبايل شوية لشمال';
+
+  @override
+  String get qualityMoveRight => 'حرّك الموبايل شوية ليمين';
+
+  @override
+  String get qualityMoveUp => 'حرّك الموبايل شوية لفوق';
+
+  @override
+  String get qualityMoveDown => 'حرّك الموبايل شوية لتحت';
+
+  @override
+  String get qualityMoveBack => 'بعّد الموبايل شوية';
 }
