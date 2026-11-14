@@ -1085,6 +1085,102 @@ abstract class AppStrings {
   /// **'{time}، {repeat}، مقفول'**
   String reminderDetailsOff(String time, String repeat);
 
+  /// نص الموافقة والخصوصية (T15، UC-01، 09-data-privacy)
+  ///
+  /// In ar, this message translates to:
+  /// **'الصور بتتبعت للتحليل ومابتتحفظش. لما تضيف تذكير بالكلام، الجملة بتتبعت لخدمة الصوت وGemini عشان تتفهم، والتذكيرات نفسها بتتحفظ على الموبايل بس. المايك مابيفتحش غير بعد ما تدوس. والتطبيق مابيكشفش الفلوس المزوّرة.'**
+  String get privacyText;
+
+  /// رفض الموافقة في أول تشغيل
+  ///
+  /// In ar, this message translates to:
+  /// **'مش موافق'**
+  String get disagreeButton;
+
+  /// بعد رفض الموافقة (UC-01)
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام. هتشتغل الفلوس والتذكيرات بس، وتقدر توافق بعدين من «للعيلة».'**
+  String get consentRefusedNote;
+
+  /// مثال الصوت لما يختار صوت أو يغيّر السرعة
+  ///
+  /// In ar, this message translates to:
+  /// **'أهلًا، أنا عين. ده صوتي.'**
+  String get voiceSample;
+
+  /// اسم صوت في الاختيار: «صوت 1»
+  ///
+  /// In ar, this message translates to:
+  /// **'صوت {n}'**
+  String voiceNumber(String n);
+
+  /// سرعة الكلام: أسرع
+  ///
+  /// In ar, this message translates to:
+  /// **'أسرع'**
+  String get speedFaster;
+
+  /// سرعة الكلام: أبطأ
+  ///
+  /// In ar, this message translates to:
+  /// **'أبطأ'**
+  String get speedSlower;
+
+  /// صف إذن الكاميرا في أول تشغيل
+  ///
+  /// In ar, this message translates to:
+  /// **'الكاميرا'**
+  String get permissionCameraRow;
+
+  /// صف إذن الإشعارات في أول تشغيل (T13)
+  ///
+  /// In ar, this message translates to:
+  /// **'الإشعارات والتذكيرات'**
+  String get permissionNotificationsRow;
+
+  /// صف إذن صفحة التذكير الكاملة في أول تشغيل (T13)
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحة التذكير الكاملة'**
+  String get permissionFullScreenRow;
+
+  /// قيمة إذن مسموح
+  ///
+  /// In ar, this message translates to:
+  /// **'مسموح'**
+  String get permissionAllowed;
+
+  /// قيمة إذن لسه ماتطلبش أو مقفول
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس عشان تسمح'**
+  String get permissionNotYet;
+
+  /// شرح صوتي قصير بعد أول تشغيل (UC-01)
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس شوف عشان الفلوس واللي قدامك، واتكلم عشان المساعد'**
+  String get onboardingIntro;
+
+  /// قيمة الموافقة في الخصوصية
+  ///
+  /// In ar, this message translates to:
+  /// **'موافق'**
+  String get consentAgreed;
+
+  /// قيمة الموافقة في الخصوصية
+  ///
+  /// In ar, this message translates to:
+  /// **'مش موافق'**
+  String get consentRefused;
+
+  /// صف الموافقة في شاشة الخصوصية (بيتغيّر لما يدوس)
+  ///
+  /// In ar, this message translates to:
+  /// **'الموافقة'**
+  String get consentRow;
+
   /// اللقطة ضلمة (UC-13، 11-edge-cases)
   ///
   /// In ar, this message translates to:

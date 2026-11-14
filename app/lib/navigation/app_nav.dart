@@ -32,6 +32,9 @@ enum AinPage {
 
   /// تعديل تذكير واحد أو مسحه (T14).
   editReminder,
+
+  /// الخصوصية من «للعيلة» (T15).
+  privacy,
 }
 
 /// الشاشات اللي في الشريط اللي تحت.
@@ -50,6 +53,9 @@ class ReminderAlert {
   final String name;
   final TimeOfDay time;
 }
+
+/// أول شاشة لما التطبيق يفتح: أول تشغيل لحد ما يخلص مرة (UC-01)، وبعد كده الرئيسية.
+AinPage firstPage({required bool onboarded}) => onboarded ? AinPage.home : AinPage.onboarding;
 
 /// منطق التنقّل بين الشاشات، منفصل عن الشاشة والكاميرا عشان يتختبر لوحده.
 class AppNav extends ChangeNotifier {
@@ -98,6 +104,9 @@ class AppNav extends ChangeNotifier {
 
   /// «إضافة تذكير» من جزء «للعيلة»، والرجوع منها للإعدادات.
   void openAddReminder() => _go(AinPage.addReminder);
+
+  /// «الخصوصية» من «للعيلة».
+  void openPrivacy() => _go(AinPage.privacy);
 
   /// «تعديل أو مسح تذكير» من «للعيلة».
   void openManageReminders() => _go(AinPage.manageReminders);
@@ -161,6 +170,7 @@ class AppNav extends ChangeNotifier {
         goHome();
       case AinPage.addReminder:
       case AinPage.manageReminders:
+      case AinPage.privacy:
         _go(AinPage.settings);
       case AinPage.editReminder:
         _go(AinPage.manageReminders);

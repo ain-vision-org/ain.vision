@@ -490,6 +490,54 @@
   "reminderDetailsOff": "{time}، {repeat}، مقفول",
   "@reminderDetailsOff": {"description": "تفاصيل تذكير مقفول في قايمة التعديل", "placeholders": {"time": {"type": "String"}, "repeat": {"type": "String"}}},
 
+  "privacyText": "الصور بتتبعت للتحليل ومابتتحفظش. لما تضيف تذكير بالكلام، الجملة بتتبعت لخدمة الصوت وGemini عشان تتفهم، والتذكيرات نفسها بتتحفظ على الموبايل بس. المايك مابيفتحش غير بعد ما تدوس. والتطبيق مابيكشفش الفلوس المزوّرة.",
+  "@privacyText": {"description": "نص الموافقة والخصوصية (T15، UC-01، 09-data-privacy)"},
+
+  "disagreeButton": "مش موافق",
+  "@disagreeButton": {"description": "رفض الموافقة في أول تشغيل"},
+
+  "consentRefusedNote": "تمام. هتشتغل الفلوس والتذكيرات بس، وتقدر توافق بعدين من «للعيلة».",
+  "@consentRefusedNote": {"description": "بعد رفض الموافقة (UC-01)"},
+
+  "voiceSample": "أهلًا، أنا عين. ده صوتي.",
+  "@voiceSample": {"description": "مثال الصوت لما يختار صوت أو يغيّر السرعة"},
+
+  "voiceNumber": "صوت {n}",
+  "@voiceNumber": {"description": "اسم صوت في الاختيار: «صوت 1»", "placeholders": {"n": {"type": "String"}}},
+
+  "speedFaster": "أسرع",
+  "@speedFaster": {"description": "سرعة الكلام: أسرع"},
+
+  "speedSlower": "أبطأ",
+  "@speedSlower": {"description": "سرعة الكلام: أبطأ"},
+
+  "permissionCameraRow": "الكاميرا",
+  "@permissionCameraRow": {"description": "صف إذن الكاميرا في أول تشغيل"},
+
+  "permissionNotificationsRow": "الإشعارات والتذكيرات",
+  "@permissionNotificationsRow": {"description": "صف إذن الإشعارات في أول تشغيل (T13)"},
+
+  "permissionFullScreenRow": "صفحة التذكير الكاملة",
+  "@permissionFullScreenRow": {"description": "صف إذن صفحة التذكير الكاملة في أول تشغيل (T13)"},
+
+  "permissionAllowed": "مسموح",
+  "@permissionAllowed": {"description": "قيمة إذن مسموح"},
+
+  "permissionNotYet": "دوس عشان تسمح",
+  "@permissionNotYet": {"description": "قيمة إذن لسه ماتطلبش أو مقفول"},
+
+  "onboardingIntro": "دوس شوف عشان الفلوس واللي قدامك، واتكلم عشان المساعد",
+  "@onboardingIntro": {"description": "شرح صوتي قصير بعد أول تشغيل (UC-01)"},
+
+  "consentAgreed": "موافق",
+  "@consentAgreed": {"description": "قيمة الموافقة في الخصوصية"},
+
+  "consentRefused": "مش موافق",
+  "@consentRefused": {"description": "قيمة الموافقة في الخصوصية"},
+
+  "consentRow": "الموافقة",
+  "@consentRow": {"description": "صف الموافقة في شاشة الخصوصية (بيتغيّر لما يدوس)"},
+
   "qualityDark": "النور ضعيف، أشغّل الكشاف؟",
   "@qualityDark": {"description": "اللقطة ضلمة (UC-13، 11-edge-cases)"},
 

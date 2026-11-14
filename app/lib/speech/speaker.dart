@@ -12,11 +12,26 @@ abstract class Speaker {
   Future<void> say(String text);
 
   Future<void> stop();
+
+  /// أسامي الأصوات العربي اللي شغالة من غير نت (المصري الأول)، للاختيار في أول تشغيل والإعدادات (T15).
+  Future<List<String>> arabicVoices();
+
+  /// بيختار صوت بالاسم (من [arabicVoices]).
+  Future<void> useVoice(String name);
+
+  /// سرعة الكلام (من assets/config/speech.json).
+  Future<void> setRate(double rate);
 }
 
 /// بيختار صوت عربي شغال من غير نت من قايمة أصوات الموبايل (المصري الأول). null لو مفيش.
 /// كل صوت: {name, locale, network_required: "0"/"1", features: كلمات بينها tab}.
 Map<String, String>? pickArabicVoice(List<Map<String, String>> voices) {
+  final offline = offlineArabicVoices(voices);
+  return offline.isEmpty ? null : offline.first;
+}
+
+/// الأصوات العربي اللي شغالة من غير نت، والمصري (ar-EG) الأول.
+List<Map<String, String>> offlineArabicVoices(List<Map<String, String>> voices) {
   final offline = [
     for (final v in voices)
       if ((v['locale'] ?? '').toLowerCase().startsWith('ar') &&
@@ -24,19 +39,30 @@ Map<String, String>? pickArabicVoice(List<Map<String, String>> voices) {
           !(v['features'] ?? '').split('\t').contains('notInstalled'))
         v,
   ];
-  if (offline.isEmpty) return null;
-  return offline.firstWhere((v) => v['locale']!.toLowerCase().startsWith('ar-eg'), orElse: () => offline.first);
+  bool egyptian(Map<String, String> v) => v['locale']!.toLowerCase().startsWith('ar-eg');
+  return [...offline.where(egyptian), ...offline.where((v) => !egyptian(v))];
 }
 
 class PhoneSpeaker implements Speaker {
   final FlutterTts _tts = FlutterTts();
   bool _ready = false;
+  List<Map<String, String>> _voices = const [];
+  Future<bool>? _init;
 
   @override
   void Function()? onStart;
 
+  /// مرة واحدة بس لو نجحت: الفلوس والإعدادات والتذكيرات بيشاركوا نفس الصوت، والنداء التاني
+  /// مايرجّعش الصوت اللي المستخدم اختاره للافتراضي. لو فشلت (مفيش صوت عربي، أو المحرّك لسه ماربطش)
+  /// النداء الجاي بيجرّب تاني.
   @override
   Future<bool> init() async {
+    final ok = await (_init ??= _initOnce());
+    if (!ok) _init = null;
+    return ok;
+  }
+
+  Future<bool> _initOnce() async {
     try {
       await _tts.setQueueMode(1); // 1 = بعد اللي بيتقال
       _tts.setStartHandler(() => onStart?.call());
@@ -45,6 +71,7 @@ class PhoneSpeaker implements Speaker {
         for (final v in raw)
           {for (final e in (v as Map).entries) e.key.toString(): e.value.toString()},
       ];
+      _voices = offlineArabicVoices(voices);
       final voice = pickArabicVoice(voices);
       if (voice == null) return false;
       await _tts.setVoice({'name': voice['name']!, 'locale': voice['locale']!});
@@ -68,6 +95,28 @@ class PhoneSpeaker implements Speaker {
   Future<void> stop() async {
     try {
       await _tts.stop();
+    } catch (_) {}
+  }
+
+  @override
+  Future<List<String>> arabicVoices() async => [for (final v in _voices) v['name']!];
+
+  @override
+  Future<void> useVoice(String name) async {
+    for (final v in _voices) {
+      if (v['name'] == name) {
+        try {
+          await _tts.setVoice({'name': v['name']!, 'locale': v['locale']!});
+        } catch (_) {}
+        return;
+      }
+    }
+  }
+
+  @override
+  Future<void> setRate(double rate) async {
+    try {
+      await _tts.setSpeechRate(rate);
     } catch (_) {}
   }
 }

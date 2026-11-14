@@ -12,6 +12,7 @@ import 'package:ain/money/money_settings.dart';
 import 'package:ain/reminders/alarm_adapter.dart';
 import 'package:ain/reminders/reminder_settings.dart';
 import 'package:ain/reminders/reminder_store.dart';
+import 'package:ain/settings/app_settings.dart';
 import 'package:ain/speech/speaker.dart';
 import 'package:flutter/widgets.dart';
 
@@ -104,6 +105,19 @@ class FakeSpeaker implements Speaker {
 
   @override
   Future<void> stop() async => stopCalls++;
+
+  List<String> voices = const ['ar-eg-x-1', 'ar-xa-x-2'];
+  String? voice;
+  double? rate;
+
+  @override
+  Future<List<String>> arabicVoices() async => available ? voices : const [];
+
+  @override
+  Future<void> useVoice(String name) async => voice = name;
+
+  @override
+  Future<void> setRate(double rate) async => this.rate = rate;
 }
 
 class FakePermission implements PermissionAdapter {
@@ -250,6 +264,10 @@ class FakeAlarms implements AlarmScheduler {
   Future<void> openSettings() async => settingsCalls++;
 
   int releaseCalls = 0;
+  int fullScreenCalls = 0;
+
+  @override
+  Future<void> requestFullScreen() async => fullScreenCalls++;
 
   @override
   Future<void> releaseLockScreen() async => releaseCalls++;
@@ -259,3 +277,7 @@ class FakeAlarms implements AlarmScheduler {
 ReminderSettings realReminderSettings() => ReminderSettings.fromJson(
   jsonDecode(File('assets/config/reminders.json').readAsStringSync()) as Map<String, dynamic>,
 );
+
+/// الإعدادات الحقيقية من assets/config/speech.json.
+SpeechConfig realSpeechConfig() =>
+    SpeechConfig.fromJson(jsonDecode(File('assets/config/speech.json').readAsStringSync()) as Map<String, dynamic>);
