@@ -1,0 +1,16 @@
+{
+  "_comment": "إعدادات توليد الجمل الصوتية (T08). اسم موديل الصوت في server/settings.toml بس ([gemini] tts، قرار 23).",
+  "arb": "../app/lib/l10n/app_ar.arb",
+  "output": "../app/assets/voice",
+  "_comment_voices": "الأصوات اللي بتتولّد. المختار بيتحسم بعد ما صاحب المشروع يسمع العينات (حاجة مفتوحة #4).",
+  "voices": ["Kore", "Puck"],
+  "_comment_sample_voices": "الأصوات اللي بتتجرّب في العينات (--samples).",
+  "sample_voices": ["Kore", "Puck", "Charon", "Aoede", "Leda"],
+  "sample_keys": ["money50", "moneyUnsureCloser", "moneyUnsureTip", "reminderTaken", "remindersEmpty"],
+  "_comment_skip": "جمل مش بتتقال بالصوت (شاشة التشخيص، أسامي على الشاشة بس).",
+  "skip_prefixes": ["diag"],
+  "skip_keys": ["appTitle"],
+  "style": "اتكلم بالعامية المصرية بهدوء ووضوح، بسرعة عادية.",
+  "timeout_seconds": 60,
+  "sample_rate": 24000
+}
