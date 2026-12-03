@@ -32,7 +32,7 @@
   },
 
   "model": {
-    "_comment": "money.tflite من T06. classes بنفس ترتيب model/classes.yaml بالظبط. value: null = الفئة بتتجاهل.",
+    "_comment": "money.tflite من T10c (تطابق SHA-256 مع نسخة Google Drive: 33ae877b2097b9a52474f6e01eed5a851004bf2fb08c3b7dbeab036137ade2f5؛ صور الاختبار المستقلة لسه ناقصة). classes بنفس ترتيب model/classes.yaml بالظبط. value: null = الفئة بتتجاهل.",
     "asset": "assets/model/money.tflite",
     "input_size": 640,
     "nms_iou": 0.7,
