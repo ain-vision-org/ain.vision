@@ -1128,5 +1128,9 @@
   "voiceCannotChangeSpeed": "مش قادر أغيّر سرعة الكلام دلوقتي.",
   "@voiceCannotChangeSpeed": {
     "description": "Local Egyptian voice command feedback."
+  },
+  "voiceReminderPrefix": "فكرني",
+  "@voiceReminderPrefix": {
+    "description": "Parser prefix for changing reminder times in local voice commands."
   }
 }
