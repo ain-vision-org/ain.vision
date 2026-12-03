@@ -67,6 +67,8 @@ class RenderOcrReader implements OcrReader {
 
   final http.Client _client;
 
+  void dispose() => _client.close();
+
   @override
   Future<String> read(CameraFrame frame) async {
     final jpeg = await compute(frameToJpeg, frame);
