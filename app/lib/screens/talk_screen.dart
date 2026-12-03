@@ -42,8 +42,8 @@ class _TalkScreenState extends State<TalkScreen> {
         onError: (_) {
           if (mounted) {
             setState(() {
-            _listening = false;
-            _message = 'الصوت مش متاح. اكتب الأمر في الخانة اللي تحت.';
+              _listening = false;
+              _message = 'الصوت مش متاح. اكتب الأمر في الخانة اللي تحت.';
             });
           }
         },
@@ -80,8 +80,8 @@ class _TalkScreenState extends State<TalkScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-        _listening = false;
-        _message = 'التعرف على الكلام مش متاح على الجهاز ده. تقدر تكتب الأمر.';
+          _listening = false;
+          _message = 'التعرف على الكلام مش متاح على الجهاز ده. تقدر تكتب الأمر.';
         });
       }
     }
@@ -120,7 +120,9 @@ class _TalkScreenState extends State<TalkScreen> {
       await service.speaker.stop();
       await service.speaker.say(message);
     } catch (_) {
-      if (mounted) setState(() { _busy = false; _message = 'الحفظ ماكملش. جرّب تاني.'; });
+      if (mounted) {
+        setState(() { _busy = false; _message = 'الحفظ ماكملش. جرّب تاني.'; });
+      }
     }
   }
 
