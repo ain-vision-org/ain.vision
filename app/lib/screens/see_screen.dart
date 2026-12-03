@@ -102,8 +102,13 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
       await money.speaker.say(message);
     } on OcrFailure catch (error) {
       if (!mounted) return;
-      setState(() => _ocrNote = error.message);
-      await money.speaker.say(error.message);
+      final message = switch (error.message) {
+        'invalid_frame' => s.ocrInvalid,
+        'large_image' => s.ocrTooLarge,
+        _ => s.ocrUnavailable,
+      };
+      setState(() => _ocrNote = message);
+      await money.speaker.say(message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _ocrNote = s.ocrUnavailable);
