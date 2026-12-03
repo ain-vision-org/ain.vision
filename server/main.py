@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 from collections import defaultdict, deque
 
 from fastapi import FastAPI, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 
 from config import load_settings
 from ocr import InvalidImage, OcrUnavailable, read_text
@@ -83,7 +83,7 @@ async def ocr(request: Request) -> dict:
         raise HTTPException(status_code=503, detail="ocr_busy")
     try:
         try:
-            content = read_text(bytes(payload))
+            content = await run_in_threadpool(read_text, bytes(payload))
         except InvalidImage as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except OcrUnavailable as exc:
