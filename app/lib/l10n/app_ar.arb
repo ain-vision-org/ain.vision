@@ -560,5 +560,17 @@
   "@qualityMoveDown": {"description": "الحاجة مقصوصة من تحت (UC-13)"},
 
   "qualityMoveBack": "بعّد الموبايل شوية",
-  "@qualityMoveBack": {"description": "الحاجة أكبر من اللقطة: مقصوصة من الناحيتين (UC-13)"}
+  "@qualityMoveBack": {"description": "الحاجة أكبر من اللقطة: مقصوصة من الناحيتين (UC-13)"},
+  "ocrReadButton": "اقرأ المكتوب",
+  "@ocrReadButton": {"description": "قراءة النص حرفيا من صورة واحدة بطلب المستخدم"},
+  "ocrNeedsConsent": "قراءة المكتوب محتاجة موافقتك على إرسال الصورة للتحليل من صفحة الخصوصية.",
+  "@ocrNeedsConsent": {"description": "عدم السماح بالإرسال من صفحة الخصوصية"},
+  "ocrNoFrame": "الكاميرا مش جاهزة. جرّب تاني.",
+  "@ocrNoFrame": {"description": "لا توجد لقطة صالحة للقراءة"},
+  "ocrWorking": "بقرأ المكتوب.",
+  "@ocrWorking": {"description": "أثناء OCR بعد الضغطة"},
+  "ocrEmpty": "مش قادر أقرا كلام واضح في الصورة. قرّب المكتوب وثبّت الموبايل.",
+  "@ocrEmpty": {"description": "لم يُكتشف نص في الصورة"},
+  "ocrUnavailable": "خدمة القراءة مش متاحة دلوقتي. جرّب تاني.",
+  "@ocrUnavailable": {"description": "فشل خدمة OCR"}
 }
