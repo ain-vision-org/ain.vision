@@ -7,6 +7,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: Publish the verified APK as a commit-specific GitHub prerelease
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -140,6 +145,20 @@ jobs:
           cp build/app/outputs/flutter-apk/app-debug.apk "$GITHUB_WORKSPACE/ain-debug.apk"
       - name: Check permissions and signature
         run: python3 scripts/check_apk.py ain-debug.apk
+      - name: Publish requested preview APK
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="preview-${GITHUB_SHA::12}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" ain-debug.apk --clobber
+          else
+            gh release create "$tag" ain-debug.apk --prerelease --target "$GITHUB_SHA" \
+              --title "AIN Android preview ${GITHUB_SHA::12}" \
+              --notes "Signed debug APK built and checked by GitHub Actions from $GITHUB_SHA."
+          fi
       # من غير artifacts: مساحتها المجانية بتتملي بسرعة. على main الـ APK بيتحط في الـ Release على طول.
       - name: Replace latest-debug release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
