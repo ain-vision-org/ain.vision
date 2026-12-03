@@ -111,6 +111,14 @@ class AppSettings extends ChangeNotifier {
     await _sample();
   }
 
+  /// Direct speed selection for explicit voice commands, persisted locally.
+  Future<void> setSpeed(SpeechSpeed speed, {bool playSample = true}) async {
+    _speed = speed;
+    await _save();
+    await _apply();
+    if (playSample) await _sample();
+  }
+
   /// الصوت اللي بعده (لو فيه أكتر من صوت) ويسمع مثال.
   Future<void> nextVoice() async {
     if (_voices.isEmpty) return;
