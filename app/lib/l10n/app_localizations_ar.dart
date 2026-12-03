@@ -643,6 +643,44 @@ class AppStringsAr extends AppStrings {
   String get qualityMoveBack => 'بعّد الموبايل شوية';
 
   @override
+  String get moneyCountButton => 'معايا كام؟';
+
+  @override
+  String get moneyCountEndButton => 'خلّص العدّ';
+
+  @override
+  String get moneyCountResetButton => 'صفّر العدّ';
+
+  @override
+  String get moneyCountStart =>
+      'بدأنا العدّ من صفر. ورّيني الورق اللي عايز تجمعه، وبعد ما تسمع المجموع شيل كل الورق قبل المجموعة اللي بعدها.';
+
+  @override
+  String get moneyCountRepeatHint => 'اضغط عشان تسمع مجموع العدّ.';
+
+  @override
+  String get moneyCountClear =>
+      'شيل كل الورق من قدام الكاميرا قبل الدفعة اللي بعدها.';
+
+  @override
+  String get moneyCountReady => 'جاهز للدفعة اللي بعدها.';
+
+  @override
+  String moneyCountTotal(String amount) {
+    return 'المجموع لحد دلوقتي $amount جنيه.';
+  }
+
+  @override
+  String moneyCountFinished(String amount) {
+    return 'العدّ خلص. المجموع $amount جنيه.';
+  }
+
+  @override
+  String moneyCountAdded(String notes, String total, String next) {
+    return '$notes $total $next';
+  }
+
+  @override
   String get ocrReadButton => 'اقرأ المكتوب';
 
   @override

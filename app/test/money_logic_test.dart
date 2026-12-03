@@ -36,6 +36,38 @@ void main() {
     for (var t = fromMs; t <= toMs; t += 200) ...frame(t, d),
   ];
 
+  group('offline counting session', () {
+    test('adds confident notes once per presentation and waits for a sustained clear view', () {
+      logic.startCount();
+      final group = [bill(egp50, 0.95), bill(egp20, 0.95, 0.5)];
+      expect(frames(0, 400, group), [const MoneySpeech.count(70, [50, 20])]);
+      expect(frames(600, 1200), isEmpty);
+      expect(frames(1400, 1800, [bill(egp50, 0.95, 0.7)]), isEmpty);
+      expect(frames(2000, 3600), [const MoneySpeech.countReady()]);
+      expect(frames(3800, 4200, [bill(egp50, 0.95)]), [const MoneySpeech.count(120, [50])]);
+      expect(logic.endCount(), 120);
+    });
+
+    test('uncertain notes stay out of the sum and reset clears it', () {
+      logic.startCount();
+      final group = [bill(egp10, 0.95), bill(egp20, 0.7, 0.5)];
+      expect(frames(0, 400, group), [const MoneySpeech.count(10, [10])]);
+      expect(frames(600, 1600, group), [const MoneySpeech.unsureCloser(otherBill: true)]);
+      expect(logic.repeat(ms(1600)), [const MoneySpeech.count(10)]);
+      logic.startCount();
+      expect(logic.repeat(ms(1800)), [const MoneySpeech.count(0)]);
+    });
+
+    test('a camera interruption preserves the total and cannot re-add the same view', () {
+      logic.startCount();
+      final note = [bill(egp50, 0.95)];
+      frames(0, 400, note);
+      logic.reset();
+      expect(frames(2000, 3000, note), isEmpty);
+      expect(logic.repeat(ms(3000)), [const MoneySpeech.count(50)]);
+    });
+  });
+
   group('ورقة واحدة', () {
     test('واثق: بتتقال بعد 3 لقطات (متوسطهم)، مش من أول لقطة', () {
       expect(frames(0, 200, [bill(egp50, 0.95)]), isEmpty);

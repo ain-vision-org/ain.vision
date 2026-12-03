@@ -71,6 +71,7 @@ class MoneyWatcher extends ChangeNotifier {
   bool _paused = false;
   bool _disposed = false;
   Duration? _lastFrameAt;
+  int _frameGeneration = 0;
 
   /// الموديل مااشتغلش.
   bool get modelFailed => _modelFailed;
@@ -83,6 +84,40 @@ class MoneyWatcher extends ChangeNotifier {
   /// آخر جملة اتقالت (بتظهر على الشاشة لو مفيش صوت عربي).
   String? get lastPhrase => _lastPhrase;
   String? _lastPhrase;
+
+  bool get counting => logic.counting;
+  bool get canCount => _ready;
+
+  Future<void> toggleCount() async {
+    if (!_ready || _paused || _disposed) return;
+    _frameGeneration++;
+    if (logic.counting) {
+      final total = logic.endCount();
+      await _announceCount(strings.moneyCountFinished(egyptianNumber(strings, total)));
+    } else {
+      logic.startCount();
+      await _announceCount(strings.moneyCountStart);
+    }
+  }
+
+  Future<void> resetCount() async {
+    if (!_ready || _paused || _disposed || !logic.counting) return;
+    _frameGeneration++;
+    logic.startCount();
+    await _announceCount(strings.moneyCountStart);
+  }
+
+  void endCount() {
+    if (logic.counting) logic.endCount();
+  }
+
+  Future<void> _announceCount(String text) async {
+    final generation = _frameGeneration;
+    _lastPhrase = text;
+    notifyListeners();
+    await speaker.stop();
+    if (!_disposed && !_paused && generation == _frameGeneration) await speaker.say(text);
+  }
 
   /// بيحمّل الموديل والصوت. مرة واحدة أول ما الشاشة تفتح.
   Future<void> start() async {
@@ -104,10 +139,11 @@ class MoneyWatcher extends ChangeNotifier {
   Future<void> onFrame(CameraFrame frame) async {
     if (!_ready || _busy || _paused || _disposed) return;
     _busy = true;
+    final generation = _frameGeneration;
     try {
       final result = await detector.detect(frame);
       // لو التطبيق راح الخلفية والموديل شغال: النتيجة دي قديمة.
-      if (_paused || _disposed) return;
+      if (_paused || _disposed || generation != _frameGeneration) return;
       // الموديل وقع ومارجعش (الـ GPU فشل والـ CPU كمان): نقول بدل ما نسكت.
       if (!detector.isLoaded) {
         _ready = false;
@@ -129,7 +165,7 @@ class MoneyWatcher extends ChangeNotifier {
         ..quiet = logic.quiet;
       _lastFrameAt = now;
       _updateBackend();
-      await _say(speech);
+      await _say(speech, generation);
       if (showDiagnostics && !_disposed) d.changed();
     } catch (_) {
       // لقطة باظت: نكمّل باللي بعدها.
@@ -142,8 +178,10 @@ class MoneyWatcher extends ChangeNotifier {
   /// الضغطة على «شوف»: يعيد النتيجة الحالية على طول (بدل «كرّر» لحد T23، قرار 28).
   Future<void> repeat() async {
     if (!_ready || _paused || _disposed) return;
+    final generation = _frameGeneration;
     await speaker.stop();
-    await _say(logic.repeat(_clock()));
+    if (_disposed || _paused || generation != _frameGeneration) return;
+    await _say(logic.repeat(_clock()), generation);
     if (showDiagnostics && !_disposed) {
       diagnostics
         ..quiet = logic.quiet
@@ -178,8 +216,9 @@ class MoneyWatcher extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _say(List<MoneySpeech> speech) async {
+  Future<void> _say(List<MoneySpeech> speech, int generation) async {
     for (final s in speech) {
+      if (_disposed || _paused || generation != _frameGeneration) return;
       final text = moneyPhrase(strings, s);
       _lastPhrase = text;
       notifyListeners();
@@ -207,6 +246,7 @@ class MoneyWatcher extends ChangeNotifier {
   /// التطبيق راح الخلفية: نسكت ونبدأ من الأول لما يرجع.
   void pause() {
     _paused = true;
+    _frameGeneration++;
     _lastFrameAt = null;
     logic.reset();
     speaker.stop();

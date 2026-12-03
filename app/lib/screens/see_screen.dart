@@ -61,6 +61,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     // ساب «شوف»: الكاميرا تقفل، والفلوس تسكت وتبدأ من الأول المرة الجاية.
+    money.endCount();
     money.pause();
     _lastFrame = null;
     gate.camera.onFrame = null;
@@ -162,14 +163,33 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
           ),
         ),
         ListenableBuilder(
-          listenable: gate,
+          listenable: Listenable.merge([gate, money]),
           builder: (context, _) => gate.state == CameraGateState.ready
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AinSizes.gap),
-                  child: BigButton(
-                    key: const Key('see-ocr'),
-                    label: s.ocrReadButton,
-                    onPressed: _ocrReader == null ? _readOcr : null,
+                  child: Row(
+                    children: [
+                      Expanded(child: BigButton(
+                        key: const Key('see-count'),
+                        label: money.counting ? s.moneyCountEndButton : s.moneyCountButton,
+                        onPressed: _ocrReader != null || !money.canCount ? null : () {
+                          setState(() => _ocrNote = null);
+                          money.toggleCount();
+                        },
+                      )),
+                      const SizedBox(width: AinSizes.gap),
+                      Expanded(child: money.counting
+                          ? BigButton(
+                              key: const Key('see-count-reset'),
+                              label: s.moneyCountResetButton,
+                              onPressed: money.resetCount,
+                            )
+                          : BigButton(
+                              key: const Key('see-ocr'),
+                              label: s.ocrReadButton,
+                              onPressed: _ocrReader == null ? _readOcr : null,
+                            )),
+                    ],
                   ),
                 )
               : const SizedBox.shrink(),
@@ -192,7 +212,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
             Semantics(
               key: const Key('camera-preview'),
               label: s.cameraOn,
-              hint: s.seeRepeatHint,
+              hint: money.counting ? s.moneyCountRepeatHint : s.seeRepeatHint,
               button: true,
               excludeSemantics: true,
               onTap: money.repeat,
@@ -263,6 +283,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
   /// (رسالة «الصوت مش متاح» مرة واحدة، وبعدين آخر جملة اتقالت بدالها). لو الصوت شغال: ولا حاجة.
   String? _moneyNote(AppStrings s) {
     if (money.modelFailed) return s.moneyModelFailed;
+    if (money.counting) return money.lastPhrase;
     if (money.voiceAvailable == false) return money.lastPhrase ?? s.arabicVoiceMissing;
     return null;
   }

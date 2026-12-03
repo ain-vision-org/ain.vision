@@ -88,6 +88,20 @@ void main() {
     expect(Localizations.localeOf(context).languageCode, 'ar');
   });
 
+  testWidgets('the accessible counting control starts, resets and reports the final total', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpApp(tester, CameraPermission.granted);
+    expect(find.bySemanticsLabel(s.moneyCountButton), findsOneWidget);
+    await tapKey(tester, 'see-count');
+    detector.next = const [Detection(3, 0.95)];
+    await sendFrames(tester);
+    expect(speaker.said.last, contains(s.moneyCountTotal(s.num50)));
+    await tapKey(tester, 'see-count-reset');
+    await tapKey(tester, 'see-count');
+    expect(speaker.said.last, s.moneyCountFinished(s.num0));
+    handle.dispose();
+  });
+
   testWidgets('أول مرة: شرح وزرار، والإذن مابيتطلبش غير بالزرار', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester, CameraPermission.denied, onRequest: CameraPermission.granted);
