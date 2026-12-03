@@ -8,6 +8,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val offlineSpeech by lazy { OfflineSpeechRecognizer(this) }
+
     // T13: التطبيق بيظهر فوق قفل الشاشة **بس** لما يتفتح من تذكير (صفحته الكاملة زي المنبّه)،
     // مش طول الوقت (عشان «شوف» والتذكيرات مايتفتحوش من غير فتح القفل). صفحة التذكير لما تتقفل
     // بتبعت "release" على القناة دي فيرجع عادي.
@@ -31,6 +33,21 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SPEECH_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "listen" -> offlineSpeech.listen(result)
+                "cancel" -> {
+                    offlineSpeech.cancel()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onStop() {
+        offlineSpeech.cancel()
+        super.onStop()
     }
 
     // flutter_local_notifications بيفتح التطبيق من الإشعار بالـ action ده.
@@ -45,5 +62,6 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val CHANNEL = "com.ainvision.ain/lock_screen"
+        const val SPEECH_CHANNEL = "com.ainvision.ain/offline_speech"
     }
 }

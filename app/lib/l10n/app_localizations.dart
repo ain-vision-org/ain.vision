@@ -1088,7 +1088,7 @@ abstract class AppStrings {
   /// نص الموافقة والخصوصية (T15، UC-01، 09-data-privacy)
   ///
   /// In ar, this message translates to:
-  /// **'الفلوس والتذكيرات على الموبايل. لو وافقت هنا ودست «اقرأ المكتوب»، التطبيق بيبعت لقطة واحدة لسيرفر القراءة. الصورة والنص مابيتخزنوش عندنا. المايك بيفتح لما تدوس زر المايك، والتطبيق بيطلب التعرف على الكلام على الجهاز. لو مش متاح، تقدر تكتب الأمر. التطبيق مابيكشفش الفلوس المزوّرة.'**
+  /// **'الفلوس والتذكيرات على الموبايل. لو وافقت هنا ودست «اقرأ المكتوب»، التطبيق بيبعت لقطة واحدة لسيرفر القراءة. الصورة والنص مابيتخزنوش عندنا. المايك بيفتح لما تدوس زر المايك، والتعرف على الكلام بيتم على الموبايل. لو مش متاح، تقدر تكتب الأمر. التطبيق مابيكشفش الفلوس المزوّرة.'**
   String get privacyText;
 
   /// رفض الموافقة في أول تشغيل
@@ -1286,8 +1286,20 @@ abstract class AppStrings {
   /// User-facing Egyptian Arabic copy for speech/OCR.
   ///
   /// In ar, this message translates to:
-  /// **'نزّل اللغة العربية للتعرف على الكلام من إعدادات الموبايل، أو اكتب الأمر.'**
+  /// **'التعرف على الكلام بالمصري من غير نت مش متاح دلوقتي. لو موبايلك بيدعم تنزيل اللغة، نزّلها من الإعدادات. وتقدر تكتب الأمر هنا.'**
   String get voiceLanguageMissing;
+
+  /// Fallback after microphone permission is denied.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذن المايك مقفول. تقدر تفتحه من إعدادات التطبيق أو تكتب الأمر هنا.'**
+  String get voiceMicrophoneDenied;
+
+  /// Fallback when the offline Arabic recognizer hears no match.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكلام ماوصلش بوضوح. جرّب تاني أو اكتب الأمر هنا.'**
+  String get voiceNoMatch;
 
   /// User-facing Egyptian Arabic copy for speech/OCR.
   ///
@@ -1304,8 +1316,20 @@ abstract class AppStrings {
   /// User-facing Egyptian Arabic copy for speech/OCR.
   ///
   /// In ar, this message translates to:
-  /// **'مش فاهم الميعاد. قول مثلًا: فكرني آخد الدوا الساعة تسعة بالليل كل يوم. لازم تقول الصبح أو بالليل.'**
+  /// **'مفهمتش الطلب. قول «ساعدني» عشان تعرف الأوامر، أو قول مثلاً «فكرني آخد الدوا الساعة تسعة بالليل كل يوم».'**
   String get voiceInvalid;
+
+  /// Current device time, read on request without internet.
+  ///
+  /// In ar, this message translates to:
+  /// **'الساعة دلوقتي {time}.'**
+  String voiceCurrentTime(String time);
+
+  /// Examples of supported assistant commands and where to use the camera.
+  ///
+  /// In ar, this message translates to:
+  /// **'ممكن تقول «الساعة كام؟» أو «عندي إيه النهارده؟»، وتضيف أو تعدّل أو تمسح تذكير. قول «كرّر» لو عايز تسمع آخر رد. وللفلوس أو قراية النص بالكاميرا، افتح «شوف».'**
+  String get voiceHelp;
 
   /// User-facing Egyptian Arabic copy for speech/OCR.
   ///

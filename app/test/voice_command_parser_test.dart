@@ -6,6 +6,8 @@ void main() {
     final cases = <String, VoiceCommandKind>{
       'عندي ايه النهارده': VoiceCommandKind.today,
       'مواعيدي النهاردة': VoiceCommandKind.today,
+      'الساعة كام؟': VoiceCommandKind.time,
+      'عين بتعمل إيه؟': VoiceCommandKind.help,
       'كرر': VoiceCommandKind.repeat,
       'عيد اللي قلته': VoiceCommandKind.repeat,
       'أبطأ': VoiceCommandKind.slower,
