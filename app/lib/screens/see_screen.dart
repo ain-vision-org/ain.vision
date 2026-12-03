@@ -128,12 +128,19 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
             builder: (context, _) => _body(s),
           ),
         ),
-        if (gate.state == CameraGateState.ready)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AinSizes.gap),
-            child: BigButton(key: const Key('see-ocr'), label: s.ocrReadButton,
-              onPressed: _ocrBusy ? null : _readOcr),
-          ),
+        ListenableBuilder(
+          listenable: gate,
+          builder: (context, _) => gate.state == CameraGateState.ready
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AinSizes.gap),
+                  child: BigButton(
+                    key: const Key('see-ocr'),
+                    label: s.ocrReadButton,
+                    onPressed: _ocrBusy ? null : _readOcr,
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
         Padding(
           padding: const EdgeInsets.all(AinSizes.gap),
           child: BigButton(key: const Key('see-stop'), label: s.stopButton, primary: true, onPressed: widget.onStop),
