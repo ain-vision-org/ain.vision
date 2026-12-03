@@ -138,6 +138,7 @@ class _TalkScreenState extends State<TalkScreen> {
           ];
           await _announce(sentences.join(' '));
         }
+        return;
       case VoiceCommandKind.repeat:
         final previous = _lastSpoken;
         if (previous.isEmpty) {
@@ -146,6 +147,7 @@ class _TalkScreenState extends State<TalkScreen> {
           await service.speaker.stop();
           await service.speaker.say(previous);
         }
+        return;
       case VoiceCommandKind.slower:
       case VoiceCommandKind.faster:
         final settings = widget.settings;
@@ -165,6 +167,7 @@ class _TalkScreenState extends State<TalkScreen> {
         if (previous.isEmpty) _lastSpoken = feedback;
         await service.speaker.stop();
         await service.speaker.say(previous.isEmpty ? feedback : previous);
+        return;
       case VoiceCommandKind.delete:
         final candidates = _matching(command.argument!);
         if (candidates.isEmpty) {
@@ -175,8 +178,9 @@ class _TalkScreenState extends State<TalkScreen> {
           setState(() => _pendingDelete = candidates.single.id);
           await _announce(s.voiceDeleteConfirm(candidates.single.name));
         }
+        return;
       case VoiceCommandKind.edit:
-        final parsed = EgyptianReminderParser.parse('فكرني ${command.argument!}');
+        final parsed = EgyptianReminderParser.parse('${s.voiceReminderPrefix} ${command.argument!}');
         if (parsed == null) {
           await _announce(s.voiceEditInvalid);
           return;
@@ -201,6 +205,7 @@ class _TalkScreenState extends State<TalkScreen> {
             old.name, clockText(s, parsed.hour, parsed.minute),
           ));
         }
+        return;
     }
   }
 
@@ -228,12 +233,11 @@ class _TalkScreenState extends State<TalkScreen> {
     if (delete == null && edit == null && add == null) return;
     setState(() => _busy = true);
     try {
-      String? feedback;
       if (delete != null) {
         await service.delete(delete);
-        feedback = s.reminderDeleted;
+        final feedback = s.reminderDeleted;
         // ReminderService.delete already announces this result.
-        if (mounted) setState(() { _lastSpoken = feedback!; _message = feedback; });
+        if (mounted) setState(() { _lastSpoken = feedback; _message = feedback; });
       } else if (edit != null) {
         await service.update(
           id: edit.id,
@@ -242,8 +246,7 @@ class _TalkScreenState extends State<TalkScreen> {
           minute: edit.minute,
           repeat: edit.repeat,
         );
-        feedback = s.voiceUpdated;
-        if (mounted) await _announce(feedback);
+        if (mounted) await _announce(s.voiceUpdated);
       } else if (add != null) {
         final permissions = await service.add(
           name: add.name,
@@ -251,7 +254,7 @@ class _TalkScreenState extends State<TalkScreen> {
           minute: add.minute,
           repeat: add.repeat,
         );
-        feedback = !permissions.notifications || !permissions.exactAlarms
+        final feedback = !permissions.notifications || !permissions.exactAlarms
             ? s.voiceMissingPermissions : s.voiceSaved;
         if (mounted) await _announce(feedback);
       }
