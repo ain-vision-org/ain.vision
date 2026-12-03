@@ -13,11 +13,14 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_local_notifications: ^19.4.0
+  http: ^1.6.0
+  image: ^4.13.1
   flutter_timezone: ^4.1.1
   flutter_tts: ^4.2.5
   intl: ^0.20.3
   permission_handler: ^13.0.2
   shared_preferences: ^2.5.3
+  speech_to_text: ^7.4.0
   tflite_flutter: ^0.12.1
   timezone: ^0.10.1
 

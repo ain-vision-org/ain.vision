@@ -162,7 +162,8 @@ void main() {
       final handle = tester.ensureSemantics();
       final h = await pumpAin(tester);
       await tapKey(tester, 'home-talk');
-      expect(find.text(s.talkNotReady), findsOneWidget);
+      expect(find.byKey(const Key('talk-mic')), findsOneWidget);
+      expect(find.byKey(const Key('talk-input')), findsOneWidget);
       expect(semanticsLabelOf(tester, 'talk-close'), s.closeButton);
       expect(h.camera.openCalls, 0);
       expectAllLabelled(tester);

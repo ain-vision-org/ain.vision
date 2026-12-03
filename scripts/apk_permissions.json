@@ -5,6 +5,7 @@
   ],
   "allowed": {
     "android.permission.CAMERA": "T02",
+    "android.permission.RECORD_AUDIO": "T18",
     "android.permission.INTERNET": "T03",
     "android.permission.POST_NOTIFICATIONS": "T13",
     "android.permission.USE_EXACT_ALARM": "T13",

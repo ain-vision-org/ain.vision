@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- الكاميرا للعرض بس: مفيش تخزين صور ولا مايك (T02). -->
+    <!-- صور الكاميرا للعرض فقط؛ المايك بعد ضغط المستخدم في T18. -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- التذكيرات (T13): الإشعار، والمنبّه في وقته بالظبط، والصفحة الكاملة زي المنبّه، والرجوع بعد إعادة التشغيل.
          USE_EXACT_ALARM من أندرويد 13 (تطبيق تذكيرات، مابيحتاجش موافقة)، وSCHEDULE_EXACT_ALARM للأقدم. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -11,7 +13,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- مكتبة camera بتطلبهم للفيديو والحفظ؛ بنشيلهم من الـ APK. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
     <!-- دمج الـ manifest بيزوّد READ لوحده مع WRITE بتاع المكتبة (T03: اتمسك في فحص الـ APK). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
@@ -71,6 +73,9 @@
             <data android:mimeType="text/plain"/>
         </intent>
         <!-- صوت الموبايل (T07، flutter_tts): من غيرها أندرويد 11+ مابيلاقيش محرّك الصوت. مش إذن. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>

@@ -52,7 +52,7 @@ void main() {
     }
   });
 
-  test('أندرويد مش طالب إذن تخزين ولا مايك، والأذونات بالظبط اللي اتطلبت (حتى اللي جاي من مكتبة camera)', () {
+  test('أندرويد يطلب المايك بعد T18 فقط، وممنوع أذونات التخزين', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     final permissions = RegExp(r'<uses-permission\b[^>]*>').allMatches(manifest).map((m) => m.group(0)!);
     final kept = <String>[];
@@ -63,6 +63,8 @@ void main() {
     }
     expect(kept, [
       'android.permission.CAMERA',
+      'android.permission.RECORD_AUDIO', // T18: push-to-talk only
+      'android.permission.INTERNET', // backend OCR, no silent uploads
       // T13: التذكيرات (scripts/apk_permissions.json).
       'android.permission.POST_NOTIFICATIONS',
       'android.permission.USE_EXACT_ALARM',
@@ -71,12 +73,11 @@ void main() {
       'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.VIBRATE',
     ]);
-    expect(kept, isNot(contains('android.permission.RECORD_AUDIO')));
+    expect(kept, contains('android.permission.RECORD_AUDIO'));
     // مكتبة camera_android_camerax بتطلبهم في الـ manifest بتاعها، ولازم نشيلهم صراحةً.
     expect(
       removed,
       containsAll([
-        'android.permission.RECORD_AUDIO',
         'android.permission.WRITE_EXTERNAL_STORAGE',
         // T07: بيتزوّد لوحده من مكتبة الموديل أو الصوت.
         'android.permission.READ_PHONE_STATE',

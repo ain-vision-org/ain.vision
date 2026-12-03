@@ -1,564 +1,1053 @@
 {
   "@@locale": "ar",
-
   "appTitle": "عين",
-  "@appTitle": {"description": "اسم التطبيق"},
-
+  "@appTitle": {
+    "description": "اسم التطبيق"
+  },
   "cameraOn": "الكاميرا شغالة",
-  "@cameraOn": {"description": "وصف الكاميرا لقارئ الشاشة وهي شغالة"},
-
+  "@cameraOn": {
+    "description": "وصف الكاميرا لقارئ الشاشة وهي شغالة"
+  },
   "cameraStarting": "بفتح الكاميرا",
-  "@cameraStarting": {"description": "وإحنا بنتأكد من الإذن أو بنفتح الكاميرا"},
-
+  "@cameraStarting": {
+    "description": "وإحنا بنتأكد من الإذن أو بنفتح الكاميرا"
+  },
   "permissionExplain": "محتاجين الكاميرا عشان نشوف الفلوس والحاجات اللي قدامك. الصور مابتتحفظش.",
-  "@permissionExplain": {"description": "شرح قبل طلب إذن الكاميرا أول مرة"},
-
+  "@permissionExplain": {
+    "description": "شرح قبل طلب إذن الكاميرا أول مرة"
+  },
   "permissionAllowButton": "اسمح بالكاميرا",
-  "@permissionAllowButton": {"description": "زرار طلب إذن الكاميرا"},
-
+  "@permissionAllowButton": {
+    "description": "زرار طلب إذن الكاميرا"
+  },
   "permissionDeniedExplain": "من غير الكاميرا مش هنقدر نشوف الفلوس ولا نقرالك. لو غيّرت رأيك دوس الزرار.",
-  "@permissionDeniedExplain": {"description": "بعد ما المستخدم رفض الإذن مرة"},
-
+  "@permissionDeniedExplain": {
+    "description": "بعد ما المستخدم رفض الإذن مرة"
+  },
   "permissionTryAgainButton": "اسمح بالكاميرا تاني",
-  "@permissionTryAgainButton": {"description": "زرار طلب الإذن تاني بعد الرفض"},
-
+  "@permissionTryAgainButton": {
+    "description": "زرار طلب الإذن تاني بعد الرفض"
+  },
   "permissionSettingsExplain": "إذن الكاميرا مقفول. عشان تفتحه: دوس الزرار اللي تحت، وبعدين الأذونات، وبعدين الكاميرا، واختار اسمح، وارجع للتطبيق.",
-  "@permissionSettingsExplain": {"description": "لما الإذن مرفوض نهائي ولازم يتفتح من الإعدادات"},
-
+  "@permissionSettingsExplain": {
+    "description": "لما الإذن مرفوض نهائي ولازم يتفتح من الإعدادات"
+  },
   "openSettingsButton": "افتح الإعدادات",
-  "@openSettingsButton": {"description": "زرار فتح إعدادات التطبيق"},
-
+  "@openSettingsButton": {
+    "description": "زرار فتح إعدادات التطبيق"
+  },
   "permissionRestrictedExplain": "الموبايل مانع الكاميرا للتطبيق ده. اسأل حد يساعدك يفتحها من إعدادات الموبايل.",
-  "@permissionRestrictedExplain": {"description": "لما الإذن ممنوع من الموبايل نفسه (رقابة أبوية مثلًا)"},
-
+  "@permissionRestrictedExplain": {
+    "description": "لما الإذن ممنوع من الموبايل نفسه (رقابة أبوية مثلًا)"
+  },
   "noCamera": "مش لاقيين كاميرا في الموبايل ده.",
-  "@noCamera": {"description": "الموبايل مفيهوش كاميرا"},
-
+  "@noCamera": {
+    "description": "الموبايل مفيهوش كاميرا"
+  },
   "cameraFailed": "الكاميرا مافتحتش. ممكن تكون شغالة في تطبيق تاني.",
-  "@cameraFailed": {"description": "حصلت مشكلة وإحنا بنفتح الكاميرا"},
-
+  "@cameraFailed": {
+    "description": "حصلت مشكلة وإحنا بنفتح الكاميرا"
+  },
   "tryAgainButton": "جرّب تاني",
-  "@tryAgainButton": {"description": "زرار إعادة المحاولة"},
-
+  "@tryAgainButton": {
+    "description": "زرار إعادة المحاولة"
+  },
   "money5": "دي خمسة جنيه",
-  "@money5": {"description": "ورقة خمسة جنيه (T07)"},
-
+  "@money5": {
+    "description": "ورقة خمسة جنيه (T07)"
+  },
   "money10": "دي عشرة جنيه",
-  "@money10": {"description": "ورقة عشرة جنيه، ورق أو بلاستيك"},
-
+  "@money10": {
+    "description": "ورقة عشرة جنيه، ورق أو بلاستيك"
+  },
   "money20": "دي عشرين جنيه",
-  "@money20": {"description": "ورقة عشرين جنيه، ورق أو بلاستيك"},
-
+  "@money20": {
+    "description": "ورقة عشرين جنيه، ورق أو بلاستيك"
+  },
   "money50": "دي خمسين جنيه",
-  "@money50": {"description": "ورقة خمسين جنيه"},
-
+  "@money50": {
+    "description": "ورقة خمسين جنيه"
+  },
   "money100": "دي مية جنيه",
-  "@money100": {"description": "ورقة مية جنيه"},
-
+  "@money100": {
+    "description": "ورقة مية جنيه"
+  },
   "money200": "دي ميتين جنيه",
-  "@money200": {"description": "ورقة ميتين جنيه"},
-
+  "@money200": {
+    "description": "ورقة ميتين جنيه"
+  },
   "moneyUnsureCloser": "مش متأكد، قرّب الورقة",
-  "@moneyUnsureCloser": {"description": "الثقة بين الحد الواطي والحد العالي"},
-
+  "@moneyUnsureCloser": {
+    "description": "الثقة بين الحد الواطي والحد العالي"
+  },
   "moneyUnsureTip": "مش متأكد. نوّر شوية أو اقلب الورقة",
-  "@moneyUnsureTip": {"description": "الثقة بين حد الدوشة والحد الواطي"},
-
+  "@moneyUnsureTip": {
+    "description": "الثقة بين حد الدوشة والحد الواطي"
+  },
   "moneyModelFailed": "موديل الفلوس مااشتغلش. اقفل التطبيق وافتحه تاني.",
-  "@moneyModelFailed": {"description": "لو ملف الموديل مااتفتحش"},
-
+  "@moneyModelFailed": {
+    "description": "لو ملف الموديل مااتفتحش"
+  },
   "arabicVoiceMissing": "الصوت العربي مش متاح على الموبايل ده، فالكلام هيظهر مكتوب على الشاشة. نزّل الصوت العربي من إعدادات الموبايل.",
-  "@arabicVoiceMissing": {"description": "بتظهر مرة واحدة لو مفيش صوت عربي متنزّل على الموبايل"},
-
+  "@arabicVoiceMissing": {
+    "description": "بتظهر مرة واحدة لو مفيش صوت عربي متنزّل على الموبايل"
+  },
   "seeButton": "شوف",
-  "@seeButton": {"description": "زرار «شوف» في الرئيسية: الكاميرا والفلوس (قرار 25)"},
-
+  "@seeButton": {
+    "description": "زرار «شوف» في الرئيسية: الكاميرا والفلوس (قرار 25)"
+  },
   "talkButton": "اتكلم",
-  "@talkButton": {"description": "زرار «اتكلم» في الرئيسية: المساعد بالكلام (قرار 25)"},
-
+  "@talkButton": {
+    "description": "زرار «اتكلم» في الرئيسية: المساعد بالكلام (قرار 25)"
+  },
   "tabHome": "الرئيسية",
-  "@tabHome": {"description": "الشريط اللي تحت: الرئيسية"},
-
+  "@tabHome": {
+    "description": "الشريط اللي تحت: الرئيسية"
+  },
   "tabReminders": "تذكيراتي",
-  "@tabReminders": {"description": "الشريط اللي تحت: تذكيراتي"},
-
+  "@tabReminders": {
+    "description": "الشريط اللي تحت: تذكيراتي"
+  },
   "tabSettings": "الإعدادات",
-  "@tabSettings": {"description": "الشريط اللي تحت: الإعدادات"},
-
+  "@tabSettings": {
+    "description": "الشريط اللي تحت: الإعدادات"
+  },
   "stopButton": "وقّف",
-  "@stopButton": {"description": "زرار «وقّف» في «شوف»: الكاميرا تقفل ويرجع للرئيسية"},
-
+  "@stopButton": {
+    "description": "زرار «وقّف» في «شوف»: الكاميرا تقفل ويرجع للرئيسية"
+  },
   "closeButton": "اقفل",
-  "@closeButton": {"description": "زرار «اقفل» في «اتكلم»: الكلام يقف ويرجع للرئيسية"},
-
+  "@closeButton": {
+    "description": "زرار «اقفل» في «اتكلم»: الكلام يقف ويرجع للرئيسية"
+  },
   "talkNotReady": "قريبًا",
-  "@talkNotReady": {"description": "الكلمة الوحيدة في «اتكلم» لحد T18 (بعدها «سامعك» أو «بيرد»)"},
-
+  "@talkNotReady": {
+    "description": "الكلمة الوحيدة في «اتكلم» لحد T18 (بعدها «سامعك» أو «بيرد»)"
+  },
   "remindersEmpty": "مفيش مواعيد النهارده",
-  "@remindersEmpty": {"description": "تذكيراتي فاضية (UC-11)"},
-
+  "@remindersEmpty": {
+    "description": "تذكيراتي فاضية (UC-11)"
+  },
   "settingsSpeed": "سرعة الكلام",
-  "@settingsSpeed": {"description": "صف سرعة الكلام في الإعدادات"},
-
+  "@settingsSpeed": {
+    "description": "صف سرعة الكلام في الإعدادات"
+  },
   "speedNormal": "عادي",
-  "@speedNormal": {"description": "قيمة سرعة الكلام: عادي"},
-
+  "@speedNormal": {
+    "description": "قيمة سرعة الكلام: عادي"
+  },
   "settingsVoice": "الصوت",
-  "@settingsVoice": {"description": "صف الصوت في الإعدادات"},
-
+  "@settingsVoice": {
+    "description": "صف الصوت في الإعدادات"
+  },
   "voicePhone": "صوت الموبايل",
-  "@voicePhone": {"description": "قيمة الصوت لحد T09: صوت الموبايل"},
-
+  "@voicePhone": {
+    "description": "قيمة الصوت لحد T09: صوت الموبايل"
+  },
   "familySection": "للعيلة",
-  "@familySection": {"description": "عنوان جزء «للعيلة» في الإعدادات"},
-
+  "@familySection": {
+    "description": "عنوان جزء «للعيلة» في الإعدادات"
+  },
   "familyAddReminder": "إضافة تذكير",
-  "@familyAddReminder": {"description": "صف إضافة تذكير بالضغط في «للعيلة» (T13)"},
-
+  "@familyAddReminder": {
+    "description": "صف إضافة تذكير بالضغط في «للعيلة» (T13)"
+  },
   "familyPrivacy": "الخصوصية",
-  "@familyPrivacy": {"description": "صف الخصوصية في «للعيلة» (T15)"},
-
+  "@familyPrivacy": {
+    "description": "صف الخصوصية في «للعيلة» (T15)"
+  },
   "familyOnboarding": "أول تشغيل",
-  "@familyOnboarding": {"description": "صف إعادة أول تشغيل في «للعيلة»"},
-
+  "@familyOnboarding": {
+    "description": "صف إعادة أول تشغيل في «للعيلة»"
+  },
   "onboardingConsentTitle": "الموافقة",
-  "@onboardingConsentTitle": {"description": "أول تشغيل، خطوة 1"},
-
+  "@onboardingConsentTitle": {
+    "description": "أول تشغيل، خطوة 1"
+  },
   "onboardingConsentText": "أهلًا. قبل ما نبدأ: الصور بتتبعت للتحليل ومابتتحفظش. موافق؟",
-  "@onboardingConsentText": {"description": "أول تشغيل، خطوة 1: جملة الموافقة (UC-01)"},
-
+  "@onboardingConsentText": {
+    "description": "أول تشغيل، خطوة 1: جملة الموافقة (UC-01)"
+  },
   "onboardingVoiceTitle": "الصوت",
-  "@onboardingVoiceTitle": {"description": "أول تشغيل، خطوة 2: اختيار الصوت (T15)"},
-
+  "@onboardingVoiceTitle": {
+    "description": "أول تشغيل، خطوة 2: اختيار الصوت (T15)"
+  },
   "onboardingPermissionsTitle": "الأذونات",
-  "@onboardingPermissionsTitle": {"description": "أول تشغيل، خطوة 3: الأذونات (T15)"},
-
+  "@onboardingPermissionsTitle": {
+    "description": "أول تشغيل، خطوة 3: الأذونات (T15)"
+  },
   "agreeButton": "موافق",
-  "@agreeButton": {"description": "زرار الموافقة في أول تشغيل"},
-
+  "@agreeButton": {
+    "description": "زرار الموافقة في أول تشغيل"
+  },
   "nextButton": "التالي",
-  "@nextButton": {"description": "زرار الخطوة اللي بعدها في أول تشغيل"},
-
+  "@nextButton": {
+    "description": "زرار الخطوة اللي بعدها في أول تشغيل"
+  },
   "doneButton": "خلصت",
-  "@doneButton": {"description": "زرار آخر خطوة في أول تشغيل"},
-
+  "@doneButton": {
+    "description": "زرار آخر خطوة في أول تشغيل"
+  },
   "reminderTaken": "خدته",
-  "@reminderTaken": {"description": "زرار «خدته» في صفحة التذكير (UC-08)"},
-
+  "@reminderTaken": {
+    "description": "زرار «خدته» في صفحة التذكير (UC-08)"
+  },
   "reminderSnooze": "فكّرني بعد ربع ساعة",
-  "@reminderSnooze": {"description": "زرار التأجيل في صفحة التذكير (UC-08)"},
-
+  "@reminderSnooze": {
+    "description": "زرار التأجيل في صفحة التذكير (UC-08)"
+  },
   "moneyScene": "قدامك {bills}، مجموعهم {total} جنيه",
-  "@moneyScene": {"description": "كذا ورقة قدام الكاميرا (T11a). bills زي «ورقتين بعشرين»، وtotal المجموع بالكلام", "placeholders": {"bills": {"type": "String"}, "total": {"type": "String"}}},
-
+  "@moneyScene": {
+    "description": "كذا ورقة قدام الكاميرا (T11a). bills زي «ورقتين بعشرين»، وtotal المجموع بالكلام",
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "moneyGroup": "{bills} ب{value}",
-  "@moneyGroup": {"description": "ورق من نفس القيمة جوه جملة المشهد: «ورقتين بعشرين»", "placeholders": {"bills": {"type": "String"}, "value": {"type": "String"}}},
-
+  "@moneyGroup": {
+    "description": "ورق من نفس القيمة جوه جملة المشهد: «ورقتين بعشرين»",
+    "placeholders": {
+      "bills": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "andJoin": "{first} و{second}",
-  "@andJoin": {"description": "بيوصل حاجتين بـ«و»: «ورقة بخمسين وورقتين بعشرين»، و«خمسة وعشرين»", "placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
-
+  "@andJoin": {
+    "description": "بيوصل حاجتين بـ«و»: «ورقة بخمسين وورقتين بعشرين»، و«خمسة وعشرين»",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
   "moneyUnsureOtherCloser": "فيه ورقة تانية مش متأكد منها، قرّبها لوحدها",
-  "@moneyUnsureOtherCloser": {"description": "«مش متأكد» على ورقة، وفيه ورقة تانية اتقالت (المتوسط بين الحدّين)"},
-
+  "@moneyUnsureOtherCloser": {
+    "description": "«مش متأكد» على ورقة، وفيه ورقة تانية اتقالت (المتوسط بين الحدّين)"
+  },
   "moneyUnsureOtherTip": "فيه ورقة تانية مش متأكد منها. نوّر شوية أو اقلبها",
-  "@moneyUnsureOtherTip": {"description": "«مش متأكد» على ورقة، وفيه ورقة تانية اتقالت (المتوسط تحت الحد الواطي)"},
-
+  "@moneyUnsureOtherTip": {
+    "description": "«مش متأكد» على ورقة، وفيه ورقة تانية اتقالت (المتوسط تحت الحد الواطي)"
+  },
   "moneyNothing": "مش شايف فلوس قدامي",
-  "@moneyNothing": {"description": "الضغطة على «شوف» ومفيش ورق قدام الكاميرا"},
-
+  "@moneyNothing": {
+    "description": "الضغطة على «شوف» ومفيش ورق قدام الكاميرا"
+  },
   "seeRepeatHint": "دوس عشان أعيد اللي قدامك",
-  "@seeRepeatHint": {"description": "وصف الضغطة على الكاميرا في «شوف» لقارئ الشاشة (لحد T23)"},
-
+  "@seeRepeatHint": {
+    "description": "وصف الضغطة على الكاميرا في «شوف» لقارئ الشاشة (لحد T23)"
+  },
   "billOne": "ورقة",
-  "@billOne": {"description": "ورقة واحدة جوه جملة المشهد"},
-
+  "@billOne": {
+    "description": "ورقة واحدة جوه جملة المشهد"
+  },
   "billTwo": "ورقتين",
-  "@billTwo": {"description": "ورقتين جوه جملة المشهد"},
-
+  "@billTwo": {
+    "description": "ورقتين جوه جملة المشهد"
+  },
   "billsFew": "{count} ورقات",
-  "@billsFew": {"description": "من 3 لـ 10 ورقات: «تلات ورقات»", "placeholders": {"count": {"type": "String"}}},
-
+  "@billsFew": {
+    "description": "من 3 لـ 10 ورقات: «تلات ورقات»",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "billsMany": "{count} ورقة",
-  "@billsMany": {"description": "11 ورقة أو أكتر: «حداشر ورقة»", "placeholders": {"count": {"type": "String"}}},
-
+  "@billsMany": {
+    "description": "11 ورقة أو أكتر: «حداشر ورقة»",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "count3": "تلات",
-  "@count3": {"description": "العدد 3 قبل «ورقات» أو «آلاف»"},
-
+  "@count3": {
+    "description": "العدد 3 قبل «ورقات» أو «آلاف»"
+  },
   "count4": "أربع",
-  "@count4": {"description": "العدد 4 قبل «ورقات» أو «آلاف»"},
-
+  "@count4": {
+    "description": "العدد 4 قبل «ورقات» أو «آلاف»"
+  },
   "count5": "خمس",
-  "@count5": {"description": "العدد 5 قبل «ورقات» أو «آلاف»"},
-
+  "@count5": {
+    "description": "العدد 5 قبل «ورقات» أو «آلاف»"
+  },
   "count6": "ست",
-  "@count6": {"description": "العدد 6 قبل «ورقات» أو «آلاف»"},
-
+  "@count6": {
+    "description": "العدد 6 قبل «ورقات» أو «آلاف»"
+  },
   "count7": "سبع",
-  "@count7": {"description": "العدد 7 قبل «ورقات» أو «آلاف»"},
-
+  "@count7": {
+    "description": "العدد 7 قبل «ورقات» أو «آلاف»"
+  },
   "count8": "تمن",
-  "@count8": {"description": "العدد 8 قبل «ورقات» أو «آلاف»"},
-
+  "@count8": {
+    "description": "العدد 8 قبل «ورقات» أو «آلاف»"
+  },
   "count9": "تسع",
-  "@count9": {"description": "العدد 9 قبل «ورقات» أو «آلاف»"},
-
+  "@count9": {
+    "description": "العدد 9 قبل «ورقات» أو «آلاف»"
+  },
   "count10": "عشر",
-  "@count10": {"description": "العدد 10 قبل «ورقات» أو «آلاف»"},
-
+  "@count10": {
+    "description": "العدد 10 قبل «ورقات» أو «آلاف»"
+  },
   "num0": "صفر",
-  "@num0": {"description": "الرقم 0 في المجموع"},
-
+  "@num0": {
+    "description": "الرقم 0 في المجموع"
+  },
   "num1": "واحد",
-  "@num1": {"description": "الرقم 1 في المجموع"},
-
+  "@num1": {
+    "description": "الرقم 1 في المجموع"
+  },
   "num2": "اتنين",
-  "@num2": {"description": "الرقم 2 في المجموع"},
-
+  "@num2": {
+    "description": "الرقم 2 في المجموع"
+  },
   "num3": "تلاتة",
-  "@num3": {"description": "الرقم 3 في المجموع"},
-
+  "@num3": {
+    "description": "الرقم 3 في المجموع"
+  },
   "num4": "أربعة",
-  "@num4": {"description": "الرقم 4 في المجموع"},
-
+  "@num4": {
+    "description": "الرقم 4 في المجموع"
+  },
   "num5": "خمسة",
-  "@num5": {"description": "الرقم 5 في المجموع"},
-
+  "@num5": {
+    "description": "الرقم 5 في المجموع"
+  },
   "num6": "ستة",
-  "@num6": {"description": "الرقم 6 في المجموع"},
-
+  "@num6": {
+    "description": "الرقم 6 في المجموع"
+  },
   "num7": "سبعة",
-  "@num7": {"description": "الرقم 7 في المجموع"},
-
+  "@num7": {
+    "description": "الرقم 7 في المجموع"
+  },
   "num8": "تمانية",
-  "@num8": {"description": "الرقم 8 في المجموع"},
-
+  "@num8": {
+    "description": "الرقم 8 في المجموع"
+  },
   "num9": "تسعة",
-  "@num9": {"description": "الرقم 9 في المجموع"},
-
+  "@num9": {
+    "description": "الرقم 9 في المجموع"
+  },
   "num10": "عشرة",
-  "@num10": {"description": "الرقم 10 في المجموع"},
-
+  "@num10": {
+    "description": "الرقم 10 في المجموع"
+  },
   "num11": "حداشر",
-  "@num11": {"description": "الرقم 11 في المجموع"},
-
+  "@num11": {
+    "description": "الرقم 11 في المجموع"
+  },
   "num12": "اتناشر",
-  "@num12": {"description": "الرقم 12 في المجموع"},
-
+  "@num12": {
+    "description": "الرقم 12 في المجموع"
+  },
   "num13": "تلاتاشر",
-  "@num13": {"description": "الرقم 13 في المجموع"},
-
+  "@num13": {
+    "description": "الرقم 13 في المجموع"
+  },
   "num14": "أربعتاشر",
-  "@num14": {"description": "الرقم 14 في المجموع"},
-
+  "@num14": {
+    "description": "الرقم 14 في المجموع"
+  },
   "num15": "خمستاشر",
-  "@num15": {"description": "الرقم 15 في المجموع"},
-
+  "@num15": {
+    "description": "الرقم 15 في المجموع"
+  },
   "num16": "ستاشر",
-  "@num16": {"description": "الرقم 16 في المجموع"},
-
+  "@num16": {
+    "description": "الرقم 16 في المجموع"
+  },
   "num17": "سبعتاشر",
-  "@num17": {"description": "الرقم 17 في المجموع"},
-
+  "@num17": {
+    "description": "الرقم 17 في المجموع"
+  },
   "num18": "تمنتاشر",
-  "@num18": {"description": "الرقم 18 في المجموع"},
-
+  "@num18": {
+    "description": "الرقم 18 في المجموع"
+  },
   "num19": "تسعتاشر",
-  "@num19": {"description": "الرقم 19 في المجموع"},
-
+  "@num19": {
+    "description": "الرقم 19 في المجموع"
+  },
   "num20": "عشرين",
-  "@num20": {"description": "الرقم 20 في المجموع"},
-
+  "@num20": {
+    "description": "الرقم 20 في المجموع"
+  },
   "num30": "تلاتين",
-  "@num30": {"description": "الرقم 30 في المجموع"},
-
+  "@num30": {
+    "description": "الرقم 30 في المجموع"
+  },
   "num40": "أربعين",
-  "@num40": {"description": "الرقم 40 في المجموع"},
-
+  "@num40": {
+    "description": "الرقم 40 في المجموع"
+  },
   "num50": "خمسين",
-  "@num50": {"description": "الرقم 50 في المجموع"},
-
+  "@num50": {
+    "description": "الرقم 50 في المجموع"
+  },
   "num60": "ستين",
-  "@num60": {"description": "الرقم 60 في المجموع"},
-
+  "@num60": {
+    "description": "الرقم 60 في المجموع"
+  },
   "num70": "سبعين",
-  "@num70": {"description": "الرقم 70 في المجموع"},
-
+  "@num70": {
+    "description": "الرقم 70 في المجموع"
+  },
   "num80": "تمانين",
-  "@num80": {"description": "الرقم 80 في المجموع"},
-
+  "@num80": {
+    "description": "الرقم 80 في المجموع"
+  },
   "num90": "تسعين",
-  "@num90": {"description": "الرقم 90 في المجموع"},
-
+  "@num90": {
+    "description": "الرقم 90 في المجموع"
+  },
   "num100": "مية",
-  "@num100": {"description": "الرقم 100 في المجموع"},
-
+  "@num100": {
+    "description": "الرقم 100 في المجموع"
+  },
   "num200": "ميتين",
-  "@num200": {"description": "الرقم 200 في المجموع"},
-
+  "@num200": {
+    "description": "الرقم 200 في المجموع"
+  },
   "num300": "تلتمية",
-  "@num300": {"description": "الرقم 300 في المجموع"},
-
+  "@num300": {
+    "description": "الرقم 300 في المجموع"
+  },
   "num400": "ربعمية",
-  "@num400": {"description": "الرقم 400 في المجموع"},
-
+  "@num400": {
+    "description": "الرقم 400 في المجموع"
+  },
   "num500": "خمسمية",
-  "@num500": {"description": "الرقم 500 في المجموع"},
-
+  "@num500": {
+    "description": "الرقم 500 في المجموع"
+  },
   "num600": "ستمية",
-  "@num600": {"description": "الرقم 600 في المجموع"},
-
+  "@num600": {
+    "description": "الرقم 600 في المجموع"
+  },
   "num700": "سبعمية",
-  "@num700": {"description": "الرقم 700 في المجموع"},
-
+  "@num700": {
+    "description": "الرقم 700 في المجموع"
+  },
   "num800": "تمنمية",
-  "@num800": {"description": "الرقم 800 في المجموع"},
-
+  "@num800": {
+    "description": "الرقم 800 في المجموع"
+  },
   "num900": "تسعمية",
-  "@num900": {"description": "الرقم 900 في المجموع"},
-
+  "@num900": {
+    "description": "الرقم 900 في المجموع"
+  },
   "numThousand": "ألف",
-  "@numThousand": {"description": "ألف في المجموع"},
-
+  "@numThousand": {
+    "description": "ألف في المجموع"
+  },
   "numTwoThousand": "ألفين",
-  "@numTwoThousand": {"description": "ألفين في المجموع"},
-
+  "@numTwoThousand": {
+    "description": "ألفين في المجموع"
+  },
   "numThousandsFew": "{count} آلاف",
-  "@numThousandsFew": {"description": "من 3 لـ 10 آلاف: «تلات آلاف»", "placeholders": {"count": {"type": "String"}}},
-
+  "@numThousandsFew": {
+    "description": "من 3 لـ 10 آلاف: «تلات آلاف»",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "numThousandsMany": "{count} ألف",
-  "@numThousandsMany": {"description": "11 ألف أو أكتر: «حداشر ألف»", "placeholders": {"count": {"type": "String"}}},
-
+  "@numThousandsMany": {
+    "description": "11 ألف أو أكتر: «حداشر ألف»",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "diagTitle": "تشخيص (نسخة التجربة بس)",
-  "@diagTitle": {"description": "عنوان شاشة التشخيص فوق الكاميرا (debug بس، T11a)"},
-
+  "@diagTitle": {
+    "description": "عنوان شاشة التشخيص فوق الكاميرا (debug بس، T11a)"
+  },
   "diagTimes": "تجهيز {prepare} · موديل {model} · منطق {logic} · صوت {speech} · بين اللقطات {gap} (مللي ثانية)",
-  "@diagTimes": {"description": "التشخيص: وقت كل جزء", "placeholders": {"prepare": {"type": "String"}, "model": {"type": "String"}, "logic": {"type": "String"}, "speech": {"type": "String"}, "gap": {"type": "String"}}},
-
+  "@diagTimes": {
+    "description": "التشخيص: وقت كل جزء",
+    "placeholders": {
+      "prepare": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      },
+      "logic": {
+        "type": "String"
+      },
+      "speech": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "String"
+      }
+    }
+  },
   "diagBackend": "{backend} · {threads} threads",
-  "@diagBackend": {"description": "التشخيص: الموديل شغال على CPU ولا GPU", "placeholders": {"backend": {"type": "String"}, "threads": {"type": "String"}}},
-
+  "@diagBackend": {
+    "description": "التشخيص: الموديل شغال على CPU ولا GPU",
+    "placeholders": {
+      "backend": {
+        "type": "String"
+      },
+      "threads": {
+        "type": "String"
+      }
+    }
+  },
   "diagGpuFailed": "الـ GPU مااشتغلش، رجعنا CPU",
-  "@diagGpuFailed": {"description": "التشخيص: الـ GPU فشل"},
-
+  "@diagGpuFailed": {
+    "description": "التشخيص: الـ GPU فشل"
+  },
   "diagTryGpu": "جرّب GPU",
-  "@diagTryGpu": {"description": "التشخيص: زرار تجربة الـ GPU"},
-
+  "@diagTryGpu": {
+    "description": "التشخيص: زرار تجربة الـ GPU"
+  },
   "diagUseCpu": "ارجع CPU",
-  "@diagUseCpu": {"description": "التشخيص: زرار الرجوع للـ CPU"},
-
+  "@diagUseCpu": {
+    "description": "التشخيص: زرار الرجوع للـ CPU"
+  },
   "diagQuiet": "السبب: {reason}",
-  "@diagQuiet": {"description": "التشخيص: ليه ساكت", "placeholders": {"reason": {"type": "String"}}},
-
+  "@diagQuiet": {
+    "description": "التشخيص: ليه ساكت",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "diagBill": "#{id} {label} {confidence} · متوسط {average} ({frames}/{needed})",
-  "@diagBill": {"description": "التشخيص: كل ورقة", "placeholders": {"id": {"type": "String"}, "label": {"type": "String"}, "confidence": {"type": "String"}, "average": {"type": "String"}, "frames": {"type": "String"}, "needed": {"type": "String"}}},
-
+  "@diagBill": {
+    "description": "التشخيص: كل ورقة",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      },
+      "confidence": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      },
+      "frames": {
+        "type": "String"
+      },
+      "needed": {
+        "type": "String"
+      }
+    }
+  },
   "diagQuietSpoke": "اتكلم",
-  "@diagQuietSpoke": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietSpoke": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "diagQuietNoBills": "مفيش ورق فوق حد الدوشة",
-  "@diagQuietNoBills": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietNoBills": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "diagQuietNotMoney": "مش فلوس مصرية",
-  "@diagQuietNotMoney": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietNotMoney": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "diagQuietCollecting": "بيجمّع لقطات",
-  "@diagQuietCollecting": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietCollecting": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "diagQuietSettling": "مستني باقي الورق",
-  "@diagQuietSettling": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietSettling": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "diagQuietAlreadySaid": "اتقالت ومفيش تغيير",
-  "@diagQuietAlreadySaid": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietAlreadySaid": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "diagQuietCooldown": "نفس المشهد اتقال من شوية",
-  "@diagQuietCooldown": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietCooldown": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "diagQuietUnsureHold": "مستني قبل «مش متأكد»",
-  "@diagQuietUnsureHold": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietUnsureHold": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "diagQuietUnsureRepeat": "«مش متأكد» اتقالت من شوية",
-  "@diagQuietUnsureRepeat": {"description": "التشخيص: سبب السكوت"},
-
+  "@diagQuietUnsureRepeat": {
+    "description": "التشخيص: سبب السكوت"
+  },
   "reminderNow": "ميعاد {name}",
-  "@reminderNow": {"description": "بيتقال لما التذكير يرن (صفحة التذكير، UC-08)", "placeholders": {"name": {"type": "String"}}},
-
+  "@reminderNow": {
+    "description": "بيتقال لما التذكير يرن (صفحة التذكير، UC-08)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "addReminderTitle": "تذكير جديد",
-  "@addReminderTitle": {"description": "عنوان شاشة إضافة تذكير بالضغط في «للعيلة» (T13)"},
-
+  "@addReminderTitle": {
+    "description": "عنوان شاشة إضافة تذكير بالضغط في «للعيلة» (T13)"
+  },
   "reminderNameLabel": "اسم التذكير",
-  "@reminderNameLabel": {"description": "خانة كتابة اسم التذكير"},
-
+  "@reminderNameLabel": {
+    "description": "خانة كتابة اسم التذكير"
+  },
   "reminderPresetPressure": "دوا الضغط",
-  "@reminderPresetPressure": {"description": "اسم جاهز للتذكير"},
-
+  "@reminderPresetPressure": {
+    "description": "اسم جاهز للتذكير"
+  },
   "reminderPresetSugar": "دوا السكر",
-  "@reminderPresetSugar": {"description": "اسم جاهز للتذكير"},
-
+  "@reminderPresetSugar": {
+    "description": "اسم جاهز للتذكير"
+  },
   "reminderPresetDoctor": "ميعاد الدكتور",
-  "@reminderPresetDoctor": {"description": "اسم جاهز للتذكير"},
-
+  "@reminderPresetDoctor": {
+    "description": "اسم جاهز للتذكير"
+  },
   "reminderTimeLabel": "الميعاد",
-  "@reminderTimeLabel": {"description": "صف ميعاد التذكير"},
-
+  "@reminderTimeLabel": {
+    "description": "صف ميعاد التذكير"
+  },
   "reminderRepeatLabel": "التكرار",
-  "@reminderRepeatLabel": {"description": "صف تكرار التذكير"},
-
+  "@reminderRepeatLabel": {
+    "description": "صف تكرار التذكير"
+  },
   "repeatOnce": "مرة واحدة",
-  "@repeatOnce": {"description": "التذكير بيرن مرة واحدة"},
-
+  "@repeatOnce": {
+    "description": "التذكير بيرن مرة واحدة"
+  },
   "repeatDaily": "كل يوم",
-  "@repeatDaily": {"description": "التذكير بيرن كل يوم"},
-
+  "@repeatDaily": {
+    "description": "التذكير بيرن كل يوم"
+  },
   "saveButton": "احفظ",
-  "@saveButton": {"description": "زرار حفظ التذكير"},
-
+  "@saveButton": {
+    "description": "زرار حفظ التذكير"
+  },
   "reminderNameMissing": "اكتب اسم التذكير أو اختار واحد من اللي فوق",
-  "@reminderNameMissing": {"description": "حفظ من غير اسم"},
-
+  "@reminderNameMissing": {
+    "description": "حفظ من غير اسم"
+  },
   "reminderSaved": "اتحفظ التذكير",
-  "@reminderSaved": {"description": "بعد حفظ التذكير"},
-
+  "@reminderSaved": {
+    "description": "بعد حفظ التذكير"
+  },
   "notificationsDenied": "إذن الإشعارات مقفول، فالتذكيرات مش هترن. دوس الزرار، وبعدين الإشعارات، واسمح بيها.",
-  "@notificationsDenied": {"description": "إذن الإشعارات اترفض (11-edge-cases)"},
-
+  "@notificationsDenied": {
+    "description": "إذن الإشعارات اترفض (11-edge-cases)"
+  },
   "exactAlarmsDenied": "إذن المنبّهات مقفول، فالتذكير ممكن يتأخر شوية. دوس الزرار واسمح بالمنبّهات والتذكيرات.",
-  "@exactAlarmsDenied": {"description": "إذن المنبّهات في وقتها بالظبط اترفض (11-edge-cases)"},
-
+  "@exactAlarmsDenied": {
+    "description": "إذن المنبّهات في وقتها بالظبط اترفض (11-edge-cases)"
+  },
   "reminderChannelName": "التذكيرات",
-  "@reminderChannelName": {"description": "اسم قناة الإشعارات في إعدادات الموبايل"},
-
+  "@reminderChannelName": {
+    "description": "اسم قناة الإشعارات في إعدادات الموبايل"
+  },
   "reminderUpcoming": "ميعاد {name} الساعة {time}. الساعة دلوقتي {now}، فاضل {left}",
-  "@reminderUpcoming": {"description": "صف في «تذكيراتي» بيتقري لما يدوس عليه (UC-11، 08-voice)", "placeholders": {"name": {"type": "String"}, "time": {"type": "String"}, "now": {"type": "String"}, "left": {"type": "String"}}},
-
+  "@reminderUpcoming": {
+    "description": "صف في «تذكيراتي» بيتقري لما يدوس عليه (UC-11، 08-voice)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
   "reminderPassed": "ميعاد {name} كان الساعة {time}، وعدّى من {ago}",
-  "@reminderPassed": {"description": "صف تذكير ميعاده عدّى النهارده (UC-11)", "placeholders": {"name": {"type": "String"}, "time": {"type": "String"}, "ago": {"type": "String"}}},
-
+  "@reminderPassed": {
+    "description": "صف تذكير ميعاده عدّى النهارده (UC-11)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
   "clockTime": "{time} {period}",
-  "@clockTime": {"description": "الساعة بالكلام: «9 بالليل»", "placeholders": {"time": {"type": "String"}, "period": {"type": "String"}}},
-
+  "@clockTime": {
+    "description": "الساعة بالكلام: «9 بالليل»",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
   "periodMorning": "الصبح",
-  "@periodMorning": {"description": "من 4 الفجر لـ 11"},
-
+  "@periodMorning": {
+    "description": "من 4 الفجر لـ 11"
+  },
   "periodNoon": "الضهر",
-  "@periodNoon": {"description": "من 12 لـ 3"},
-
+  "@periodNoon": {
+    "description": "من 12 لـ 3"
+  },
   "periodAfternoon": "العصر",
-  "@periodAfternoon": {"description": "من 4 لـ 6"},
-
+  "@periodAfternoon": {
+    "description": "من 4 لـ 6"
+  },
   "periodNight": "بالليل",
-  "@periodNight": {"description": "من 7 بالليل لـ 3 الفجر"},
-
+  "@periodNight": {
+    "description": "من 7 بالليل لـ 3 الفجر"
+  },
   "durationMinutes": "{m} دقيقة",
-  "@durationMinutes": {"description": "مدة بالدقايق", "placeholders": {"m": {"type": "String"}}},
-
+  "@durationMinutes": {
+    "description": "مدة بالدقايق",
+    "placeholders": {
+      "m": {
+        "type": "String"
+      }
+    }
+  },
   "durationHours": "{h} ساعة",
-  "@durationHours": {"description": "مدة بالساعات", "placeholders": {"h": {"type": "String"}}},
-
+  "@durationHours": {
+    "description": "مدة بالساعات",
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
   "durationHoursMinutes": "{h} ساعة و{m} دقيقة",
-  "@durationHoursMinutes": {"description": "مدة بالساعات والدقايق", "placeholders": {"h": {"type": "String"}, "m": {"type": "String"}}},
-
+  "@durationHoursMinutes": {
+    "description": "مدة بالساعات والدقايق",
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
   "familyManageReminders": "تعديل أو مسح تذكير",
-  "@familyManageReminders": {"description": "صف في «للعيلة» (T14)"},
-
+  "@familyManageReminders": {
+    "description": "صف في «للعيلة» (T14)"
+  },
   "manageRemindersTitle": "التذكيرات",
-  "@manageRemindersTitle": {"description": "عنوان شاشة تعديل ومسح التذكيرات"},
-
+  "@manageRemindersTitle": {
+    "description": "عنوان شاشة تعديل ومسح التذكيرات"
+  },
   "noReminders": "مفيش تذكيرات",
-  "@noReminders": {"description": "مفيش ولا تذكير محفوظ"},
-
+  "@noReminders": {
+    "description": "مفيش ولا تذكير محفوظ"
+  },
   "editReminderTitle": "تعديل التذكير",
-  "@editReminderTitle": {"description": "عنوان شاشة تعديل تذكير"},
-
+  "@editReminderTitle": {
+    "description": "عنوان شاشة تعديل تذكير"
+  },
   "deleteButton": "امسح",
-  "@deleteButton": {"description": "زرار مسح تذكير"},
-
+  "@deleteButton": {
+    "description": "زرار مسح تذكير"
+  },
   "deleteConfirm": "أمسح تذكير {name}؟",
-  "@deleteConfirm": {"description": "تأكيد المسح (UC-11)", "placeholders": {"name": {"type": "String"}}},
-
+  "@deleteConfirm": {
+    "description": "تأكيد المسح (UC-11)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "confirmDeleteYes": "أيوه، امسح",
-  "@confirmDeleteYes": {"description": "تأكيد المسح"},
-
+  "@confirmDeleteYes": {
+    "description": "تأكيد المسح"
+  },
   "confirmDeleteNo": "لأ",
-  "@confirmDeleteNo": {"description": "إلغاء المسح"},
-
+  "@confirmDeleteNo": {
+    "description": "إلغاء المسح"
+  },
   "reminderDeleted": "اتمسح التذكير",
-  "@reminderDeleted": {"description": "بعد المسح"},
-
+  "@reminderDeleted": {
+    "description": "بعد المسح"
+  },
   "reminderDetails": "{time}، {repeat}",
-  "@reminderDetails": {"description": "تفاصيل التذكير في قايمة التعديل: «9 بالليل، كل يوم»", "placeholders": {"time": {"type": "String"}, "repeat": {"type": "String"}}},
-
+  "@reminderDetails": {
+    "description": "تفاصيل التذكير في قايمة التعديل: «9 بالليل، كل يوم»",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "repeat": {
+        "type": "String"
+      }
+    }
+  },
   "reminderDetailsOff": "{time}، {repeat}، مقفول",
-  "@reminderDetailsOff": {"description": "تفاصيل تذكير مقفول في قايمة التعديل", "placeholders": {"time": {"type": "String"}, "repeat": {"type": "String"}}},
-
+  "@reminderDetailsOff": {
+    "description": "تفاصيل تذكير مقفول في قايمة التعديل",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "repeat": {
+        "type": "String"
+      }
+    }
+  },
   "privacyText": "الصور بتتبعت للتحليل ومابتتحفظش. لما تضيف تذكير بالكلام، الجملة بتتبعت لخدمة الصوت وGemini عشان تتفهم، والتذكيرات نفسها بتتحفظ على الموبايل بس. المايك مابيفتحش غير بعد ما تدوس. والتطبيق مابيكشفش الفلوس المزوّرة.",
-  "@privacyText": {"description": "نص الموافقة والخصوصية (T15، UC-01، 09-data-privacy)"},
-
+  "@privacyText": {
+    "description": "نص الموافقة والخصوصية (T15، UC-01، 09-data-privacy)"
+  },
   "disagreeButton": "مش موافق",
-  "@disagreeButton": {"description": "رفض الموافقة في أول تشغيل"},
-
+  "@disagreeButton": {
+    "description": "رفض الموافقة في أول تشغيل"
+  },
   "consentRefusedNote": "تمام. هتشتغل الفلوس والتذكيرات بس، وتقدر توافق بعدين من «للعيلة».",
-  "@consentRefusedNote": {"description": "بعد رفض الموافقة (UC-01)"},
-
+  "@consentRefusedNote": {
+    "description": "بعد رفض الموافقة (UC-01)"
+  },
   "voiceSample": "أهلًا، أنا عين. ده صوتي.",
-  "@voiceSample": {"description": "مثال الصوت لما يختار صوت أو يغيّر السرعة"},
-
+  "@voiceSample": {
+    "description": "مثال الصوت لما يختار صوت أو يغيّر السرعة"
+  },
   "voiceNumber": "صوت {n}",
-  "@voiceNumber": {"description": "اسم صوت في الاختيار: «صوت 1»", "placeholders": {"n": {"type": "String"}}},
-
+  "@voiceNumber": {
+    "description": "اسم صوت في الاختيار: «صوت 1»",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "speedFaster": "أسرع",
-  "@speedFaster": {"description": "سرعة الكلام: أسرع"},
-
+  "@speedFaster": {
+    "description": "سرعة الكلام: أسرع"
+  },
   "speedSlower": "أبطأ",
-  "@speedSlower": {"description": "سرعة الكلام: أبطأ"},
-
+  "@speedSlower": {
+    "description": "سرعة الكلام: أبطأ"
+  },
   "permissionCameraRow": "الكاميرا",
-  "@permissionCameraRow": {"description": "صف إذن الكاميرا في أول تشغيل"},
-
+  "@permissionCameraRow": {
+    "description": "صف إذن الكاميرا في أول تشغيل"
+  },
   "permissionNotificationsRow": "الإشعارات والتذكيرات",
-  "@permissionNotificationsRow": {"description": "صف إذن الإشعارات في أول تشغيل (T13)"},
-
+  "@permissionNotificationsRow": {
+    "description": "صف إذن الإشعارات في أول تشغيل (T13)"
+  },
   "permissionFullScreenRow": "صفحة التذكير الكاملة",
-  "@permissionFullScreenRow": {"description": "صف إذن صفحة التذكير الكاملة في أول تشغيل (T13)"},
-
+  "@permissionFullScreenRow": {
+    "description": "صف إذن صفحة التذكير الكاملة في أول تشغيل (T13)"
+  },
   "permissionAllowed": "مسموح",
-  "@permissionAllowed": {"description": "قيمة إذن مسموح"},
-
+  "@permissionAllowed": {
+    "description": "قيمة إذن مسموح"
+  },
   "permissionNotYet": "دوس عشان تسمح",
-  "@permissionNotYet": {"description": "قيمة إذن لسه ماتطلبش أو مقفول"},
-
+  "@permissionNotYet": {
+    "description": "قيمة إذن لسه ماتطلبش أو مقفول"
+  },
   "onboardingIntro": "دوس شوف عشان الفلوس واللي قدامك، واتكلم عشان المساعد",
-  "@onboardingIntro": {"description": "شرح صوتي قصير بعد أول تشغيل (UC-01)"},
-
+  "@onboardingIntro": {
+    "description": "شرح صوتي قصير بعد أول تشغيل (UC-01)"
+  },
   "consentAgreed": "موافق",
-  "@consentAgreed": {"description": "قيمة الموافقة في الخصوصية"},
-
+  "@consentAgreed": {
+    "description": "قيمة الموافقة في الخصوصية"
+  },
   "consentRefused": "مش موافق",
-  "@consentRefused": {"description": "قيمة الموافقة في الخصوصية"},
-
+  "@consentRefused": {
+    "description": "قيمة الموافقة في الخصوصية"
+  },
   "consentRow": "الموافقة",
-  "@consentRow": {"description": "صف الموافقة في شاشة الخصوصية (بيتغيّر لما يدوس)"},
-
+  "@consentRow": {
+    "description": "صف الموافقة في شاشة الخصوصية (بيتغيّر لما يدوس)"
+  },
   "qualityDark": "النور ضعيف، أشغّل الكشاف؟",
-  "@qualityDark": {"description": "اللقطة ضلمة (UC-13، 11-edge-cases)"},
-
+  "@qualityDark": {
+    "description": "اللقطة ضلمة (UC-13، 11-edge-cases)"
+  },
   "qualityCovered": "الكاميرا متغطية",
-  "@qualityCovered": {"description": "الكاميرا متغطية أو بتبص في حاجة ضلمة خالص (11-edge-cases)"},
-
+  "@qualityCovered": {
+    "description": "الكاميرا متغطية أو بتبص في حاجة ضلمة خالص (11-edge-cases)"
+  },
   "qualityBlurry": "ثبّت الموبايل",
-  "@qualityBlurry": {"description": "اللقطة مهزوزة (UC-13)"},
-
+  "@qualityBlurry": {
+    "description": "اللقطة مهزوزة (UC-13)"
+  },
   "qualityMoveLeft": "حرّك الموبايل شوية لشمال",
-  "@qualityMoveLeft": {"description": "الحاجة مقصوصة من الشمال (UC-13)"},
-
+  "@qualityMoveLeft": {
+    "description": "الحاجة مقصوصة من الشمال (UC-13)"
+  },
   "qualityMoveRight": "حرّك الموبايل شوية ليمين",
-  "@qualityMoveRight": {"description": "الحاجة مقصوصة من اليمين (UC-13)"},
-
+  "@qualityMoveRight": {
+    "description": "الحاجة مقصوصة من اليمين (UC-13)"
+  },
   "qualityMoveUp": "حرّك الموبايل شوية لفوق",
-  "@qualityMoveUp": {"description": "الحاجة مقصوصة من فوق (UC-13)"},
-
+  "@qualityMoveUp": {
+    "description": "الحاجة مقصوصة من فوق (UC-13)"
+  },
   "qualityMoveDown": "حرّك الموبايل شوية لتحت",
-  "@qualityMoveDown": {"description": "الحاجة مقصوصة من تحت (UC-13)"},
-
+  "@qualityMoveDown": {
+    "description": "الحاجة مقصوصة من تحت (UC-13)"
+  },
   "qualityMoveBack": "بعّد الموبايل شوية",
-  "@qualityMoveBack": {"description": "الحاجة أكبر من اللقطة: مقصوصة من الناحيتين (UC-13)"}
+  "@qualityMoveBack": {
+    "description": "الحاجة أكبر من اللقطة: مقصوصة من الناحيتين (UC-13)"
+  },
+  "ocrReadButton": "اقرأ المكتوب",
+  "@ocrReadButton": {
+    "description": "قراءة النص حرفيا من صورة واحدة بطلب المستخدم"
+  },
+  "ocrNeedsConsent": "قراءة المكتوب محتاجة موافقتك على إرسال الصورة للتحليل من صفحة الخصوصية.",
+  "@ocrNeedsConsent": {
+    "description": "عدم السماح بالإرسال من صفحة الخصوصية"
+  },
+  "ocrNoFrame": "الكاميرا مش جاهزة. جرّب تاني.",
+  "@ocrNoFrame": {
+    "description": "لا توجد لقطة صالحة للقراءة"
+  },
+  "ocrWorking": "بقرأ المكتوب.",
+  "@ocrWorking": {
+    "description": "أثناء OCR بعد الضغطة"
+  },
+  "ocrEmpty": "مش قادر أقرا كلام واضح في الصورة. قرّب المكتوب وثبّت الموبايل.",
+  "@ocrEmpty": {
+    "description": "لم يُكتشف نص في الصورة"
+  },
+  "ocrUnavailable": "خدمة القراءة مش متاحة دلوقتي. جرّب تاني.",
+  "@ocrUnavailable": {
+    "description": "فشل خدمة OCR"
+  },
+  "voicePrompt": "قول فكرني آخد الدوا الساعة تسعة بالليل كل يوم",
+  "@voicePrompt": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceUnavailable": "الصوت مش متاح. اكتب الأمر في الخانة اللي تحت.",
+  "@voiceUnavailable": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceLanguageMissing": "نزّل اللغة العربية للتعرف على الكلام من إعدادات الموبايل، أو اكتب الأمر.",
+  "@voiceLanguageMissing": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceListening": "سامعك",
+  "@voiceListening": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceRecognizerUnavailable": "التعرف على الكلام مش متاح على الجهاز ده. تقدر تكتب الأمر.",
+  "@voiceRecognizerUnavailable": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceInvalid": "مش فاهم الميعاد. قول مثلًا: فكرني آخد الدوا الساعة تسعة بالليل كل يوم. لازم تقول الصبح أو بالليل.",
+  "@voiceInvalid": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceMissingPermissions": "التذكير اتحفظ، بس محتاج تفتح أذونات التذكيرات من الإعدادات عشان يرن.",
+  "@voiceMissingPermissions": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceSaved": "تمام. حفظت التذكير.",
+  "@voiceSaved": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceSaveFailed": "الحفظ ماكملش. جرّب تاني.",
+  "@voiceSaveFailed": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceCanceled": "اتلغى الأمر.",
+  "@voiceCanceled": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceInputLabel": "اكتب الأمر لو المايك مش متاح",
+  "@voiceInputLabel": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceMicButton": "اتكلم دلوقتي",
+  "@voiceMicButton": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceParseButton": "افهم الأمر المكتوب",
+  "@voiceParseButton": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceConfirmButton": "تمام، احفظ التذكير",
+  "@voiceConfirmButton": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceCancelButton": "إلغاء",
+  "@voiceCancelButton": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceAm": "الصبح",
+  "@voiceAm": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voicePm": "بالليل",
+  "@voicePm": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceDaily": "كل يوم",
+  "@voiceDaily": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceOnce": "مرة واحدة",
+  "@voiceOnce": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceConfirmation": "هفكرك {name} الساعة {time} {period}، {repeat}. تمام؟",
+  "@voiceConfirmation": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "repeat": {
+        "type": "String"
+      }
+    }
+  },
+  "ocrInvalid": "لقطة الكاميرا غير صالحة.",
+  "@ocrInvalid": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "ocrTooLarge": "الصورة كبيرة. قرّب الحاجة المكتوبة شوية.",
+  "@ocrTooLarge": {
+    "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  }
 }
