@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'reminder.dart';
 
 /// A small, explicit Egyptian-Arabic command grammar. No model, network, or
@@ -15,12 +16,12 @@ class ParsedReminder {
   final int minute;
   final ReminderRepeat repeat;
 
-  String get confirmation {
+  String confirmation(AppStrings s) {
     final h = hour % 12 == 0 ? 12 : hour % 12;
     final mm = minute == 0 ? '' : ':${minute.toString().padLeft(2, '0')}';
-    final when = hour >= 12 ? 'بالليل' : 'الصبح';
-    final recurring = repeat == ReminderRepeat.daily ? 'كل يوم' : 'مرة واحدة';
-    return 'هفكرك $name الساعة $h$mm $when، $recurring. تمام؟';
+    final when = hour >= 12 ? s.voicePm : s.voiceAm;
+    final recurring = repeat == ReminderRepeat.daily ? s.voiceDaily : s.voiceOnce;
+    return s.voiceConfirmation(name, '$h$mm', when, recurring);
   }
 }
 
