@@ -168,7 +168,7 @@ class _TalkScreenState extends State<TalkScreen> {
           ),
           const SizedBox(height: AinSizes.gap),
           if (_pending == null) ...[
-            BigButton(key: const Key('talk-mic'), label: _listening ? 'سامعك' : 'اتكلم دلوقتي',
+            BigButton(key: const Key('talk-mic'), label: _listening ? s.voiceListening : s.voiceMicButton,
               icon: Icons.mic_rounded, primary: true, onPressed: _listening || _busy ? null : _listen),
             const SizedBox(height: AinSizes.gap),
             BigButton(key: const Key('talk-parse'), label: s.voiceParseButton, onPressed: _busy ? null : _prepare),
