@@ -1,0 +1,36 @@
+import 'dart:typed_data';
+
+import 'package:ain/camera/camera_frame.dart';
+import 'package:ain/vision/frame_ocr.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+
+CameraFrame sampleFrame({int rotation = 0}) => CameraFrame(
+  width: 4,
+  height: 2,
+  y: Uint8List.fromList([128, 128, 128, 128, 128, 128, 128, 128]),
+  u: Uint8List.fromList([128, 128]),
+  v: Uint8List.fromList([128, 128]),
+  yRowStride: 4,
+  uvRowStride: 2,
+  uvPixelStride: 1,
+  rotation: rotation,
+);
+
+void main() {
+  test('camera frame converts directly to JPEG bytes without saving', () {
+    final encoded = frameToJpeg(sampleFrame());
+    expect(encoded.length, greaterThan(10));
+    final image = img.decodeJpg(encoded);
+    expect(image, isNotNull);
+    expect(image!.width, 4);
+    expect(image.height, 2);
+  });
+
+  test('camera rotation is applied to OCR image', () {
+    final image = img.decodeJpg(frameToJpeg(sampleFrame(rotation: 90)));
+    expect(image, isNotNull);
+    expect(image!.width, 2);
+    expect(image.height, 4);
+  });
+}
