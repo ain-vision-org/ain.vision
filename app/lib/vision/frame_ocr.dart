@@ -1,0 +1,96 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
+
+import '../camera/camera_frame.dart';
+
+const ainOcrEndpoint = 'https://ain-vision.onrender.com/v1/ocr';
+
+/// Convert one camera stream frame to JPEG in memory. Never capture a photo to
+/// disk and never write image data to a log.
+Uint8List frameToJpeg(CameraFrame f) {
+  final rotated = f.rotation == 90 || f.rotation == 270;
+  final width = rotated ? f.height : f.width;
+  final height = rotated ? f.width : f.height;
+  if (width < 2 || height < 2) throw const OcrFailure('لقطة الكاميرا غير صالحة.');
+  final scale = (1100 / (width > height ? width : height)).clamp(0.0, 1.0);
+  final outW = (width * scale).round().clamp(1, 1100);
+  final outH = (height * scale).round().clamp(1, 1100);
+  final image = img.Image(width: outW, height: outH);
+  for (var y = 0; y < outH; y++) {
+    final ry = (y * height ~/ outH).clamp(0, height - 1);
+    for (var x = 0; x < outW; x++) {
+      final rx = (x * width ~/ outW).clamp(0, width - 1);
+      final int sx, sy;
+      switch (f.rotation) {
+        case 90:
+          sx = ry;
+          sy = f.height - 1 - rx;
+        case 180:
+          sx = f.width - 1 - rx;
+          sy = f.height - 1 - ry;
+        case 270:
+          sx = f.width - 1 - ry;
+          sy = rx;
+        default:
+          sx = rx;
+          sy = ry;
+      }
+      final yy = f.y[sy * f.yRowStride + sx];
+      final uv = (sy >> 1) * f.uvRowStride + (sx >> 1) * f.uvPixelStride;
+      final u = f.u[uv] - 128, v = f.v[uv] - 128;
+      image.setPixelRgb(
+        x, y,
+        (yy + 1.402 * v).round().clamp(0, 255),
+        (yy - 0.344136 * u - 0.714136 * v).round().clamp(0, 255),
+        (yy + 1.772 * u).round().clamp(0, 255),
+      );
+    }
+  }
+  return img.encodeJpg(image, quality: 79);
+}
+
+class OcrFailure implements Exception {
+  const OcrFailure(this.message);
+  final String message;
+}
+
+abstract class OcrReader {
+  Future<String> read(CameraFrame frame);
+}
+
+class RenderOcrReader implements OcrReader {
+  RenderOcrReader({http.Client? client}) : _client = client ?? http.Client();
+
+  final http.Client _client;
+
+  @override
+  Future<String> read(CameraFrame frame) async {
+    final jpeg = await compute(frameToJpeg, frame);
+    if (jpeg.length > 2 * 1024 * 1024) {
+      throw const OcrFailure('الصورة كبيرة. قرّب الحاجة المكتوبة شوية.');
+    }
+    try {
+      final response = await _client.post(
+        Uri.parse(ainOcrEndpoint),
+        headers: <String, String>{
+          'content-type': 'image/jpeg',
+          'x-ain-consent': 'yes',
+        },
+        body: jpeg,
+      ).timeout(const Duration(seconds: 70));
+      if (response.statusCode != 200) {
+        throw const OcrFailure('خدمة القراءة مش متاحة دلوقتي. جرب تاني.');
+      }
+      final result = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      return (result['text'] as String? ?? '').trim();
+    } on OcrFailure {
+      rethrow;
+    } catch (_) {
+      throw const OcrFailure('النت مش متاح أو السيرفر اتأخر. جرب تاني.');
+    }
+  }
+}
