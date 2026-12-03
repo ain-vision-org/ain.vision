@@ -66,13 +66,17 @@ class EgyptianReminderParser {
 
     final after = body.substring(time.end);
     final morning = RegExp(r'(?:الصبح|صباحا|الفجر)').hasMatch(after);
+    final night = RegExp(r'(?:بالليل|الليل)').hasMatch(after);
     final evening = RegExp(r'(?:بالليل|الليل|المسا|مساء|بالضهر|الضهر|العصر)').hasMatch(after);
     if (morning == evening && hour <= 12) return null;
     if (hour > 12 && (morning || evening)) return null;
     if (hour == 0 && (morning || evening)) return null;
     if (hour <= 12) {
-      if (evening && hour < 12) hour += 12;
-      if (morning && hour == 12) hour = 0;
+      if ((night && (hour == 12 || hour <= 4)) || (morning && hour == 12)) {
+        hour = hour == 12 ? 0 : hour;
+      } else if (evening && hour < 12) {
+        hour += 12;
+      }
     }
     var minute = 0;
     final fraction = time.group(2);
