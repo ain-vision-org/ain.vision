@@ -51,7 +51,7 @@ class EgyptianReminderParser {
         .replaceAll(RegExp(r'\s+'), ' ').trim();
 
     if (text.isEmpty) return null;
-    if (RegExp(r'(?:^|\\s)(بكره|بكرا|بعد بكره|الاسبوع|الجمعه|السبت|الاحد|الاتنين|الثلاثاء|الاربعاء|الخميس)(?:\\s|$)').hasMatch(text)) {
+    if (RegExp(r'(?:^|\s)(بكره|بكرا|بعد بكره|الاسبوع|الجمعه|السبت|الاحد|الاتنين|الثلاثاء|الاربعاء|الخميس)(?:\s|$)').hasMatch(text)) {
       // A one-off reminder for a specific day needs calendar/date support.
       return null;
     }
