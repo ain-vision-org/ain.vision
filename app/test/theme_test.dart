@@ -47,7 +47,10 @@ void main() {
     final arabicString = RegExp(r'''(['"])[^'"\n]*[\u0600-\u06FF][^'"\n]*\1''');
     codeLines().forEach((path, lines) {
       // Grammar patterns/word forms are code data, not user-facing UI strings.
-      if (path == 'lib/reminders/egyptian_reminder_parser.dart') return;
+      if (path == 'lib/reminders/egyptian_reminder_parser.dart' ||
+          path == 'lib/reminders/voice_command_parser.dart') {
+        return;
+      }
       for (final line in lines) {
         // رسايل الأخطاء للمبرمج مش للمستخدم.
         if (line.contains('Error(') || line.contains('Exception(')) continue;
