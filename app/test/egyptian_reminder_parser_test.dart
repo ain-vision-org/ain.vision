@@ -25,6 +25,12 @@ void main() {
     expect(r?.minute, 45);
   });
 
+  test('Egyptian midnight and one in the night are AM', () {
+    expect(EgyptianReminderParser.parse('فكرني الدوا الساعة 12 بالليل')?.hour, 0);
+    expect(EgyptianReminderParser.parse('فكرني الدوا الساعة 1 بالليل')?.hour, 1);
+    expect(EgyptianReminderParser.parse('فكرني الدوا الساعة 12 الضهر')?.hour, 12);
+  });
+
   test('no guesses for ambiguous time', () {
     expect(EgyptianReminderParser.parse('فكرني اخد دوا الساعة تسعه'), isNull);
     expect(EgyptianReminderParser.parse('فكرني اخد دوا بكرا الساعة 9 بالليل'), isNull);
