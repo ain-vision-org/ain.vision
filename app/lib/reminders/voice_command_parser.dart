@@ -2,7 +2,7 @@
 ///
 /// These words are parsing tokens, not user-facing strings. Unknown commands
 /// are deliberately rejected to avoid accidental destructive actions.
-enum VoiceCommandKind { today, repeat, faster, slower, delete, edit }
+enum VoiceCommandKind { today, time, help, repeat, faster, slower, delete, edit }
 
 class VoiceCommand {
   const VoiceCommand(this.kind, [this.argument]);
@@ -20,12 +20,19 @@ class VoiceCommandParser {
       .replaceAll('ى', 'ي')
       .replaceAll('ة', 'ه')
       .replaceAll('،', ' ')
+      .replaceFirst(RegExp(r'[؟?!]+\s*$'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
   static VoiceCommand? parse(String input) {
     final normalized = normalize(input);
     if (normalized.isEmpty) return null;
+    if (RegExp(r'^(?:الساعه كام|الساعه كام دلوقتي|دلوقتي الساعه كام|الوقت كام)$').hasMatch(normalized)) {
+      return const VoiceCommand(VoiceCommandKind.time);
+    }
+    if (RegExp(r'^(?:ساعدني|عين بتعمل ايه|بتعمل ايه|اقدر اقول ايه|الاوامر)$').hasMatch(normalized)) {
+      return const VoiceCommand(VoiceCommandKind.help);
+    }
     if (RegExp(r'^(?:عندي ايه النهارده|مواعيدي النهارده|تذكيراتي النهارده|قول مواعيدي|قول تذكيراتي|عندي مواعيد ايه اليوم)$').hasMatch(normalized)) {
       return const VoiceCommand(VoiceCommandKind.today);
     }

@@ -140,7 +140,7 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get onboardingConsentText =>
-      'أهلًا. قبل ما نبدأ: الصور بتتبعت للتحليل ومابتتحفظش. موافق؟';
+      'لما تدوس «اقرأ المكتوب»، التطبيق ممكن يبعت لقطة واحدة لسيرفر القراءة. الصورة والنص مابيتخزنوش عندنا. توافق على إرسال اللقطة لما تطلب القراءة؟';
 
   @override
   String get onboardingVoiceTitle => 'الصوت';
@@ -567,14 +567,14 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get privacyText =>
-      'الصور بتتبعت للتحليل ومابتتحفظش. لما تضيف تذكير بالكلام، الجملة بتتبعت لخدمة الصوت وGemini عشان تتفهم، والتذكيرات نفسها بتتحفظ على الموبايل بس. المايك مابيفتحش غير بعد ما تدوس. والتطبيق مابيكشفش الفلوس المزوّرة.';
+      'الفلوس والتذكيرات على الموبايل. لو وافقت هنا ودست «اقرأ المكتوب»، التطبيق بيبعت لقطة واحدة لسيرفر القراءة. الصورة والنص مابيتخزنوش عندنا. المايك بيفتح لما تدوس زر المايك، والتعرف على الكلام بيتم على الموبايل. لو مش متاح، تقدر تكتب الأمر. التطبيق مابيكشفش الفلوس المزوّرة.';
 
   @override
   String get disagreeButton => 'مش موافق';
 
   @override
   String get consentRefusedNote =>
-      'تمام. هتشتغل الفلوس والتذكيرات بس، وتقدر توافق بعدين من «للعيلة».';
+      'الفلوس والتذكيرات والأوامر المحلية لسه شغالة. تقدر تفعّل قراءة الصور من «للعيلة».';
 
   @override
   String get voiceSample => 'أهلًا، أنا عين. ده صوتي.';
@@ -641,4 +641,180 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get qualityMoveBack => 'بعّد الموبايل شوية';
+
+  @override
+  String get ocrReadButton => 'اقرأ المكتوب';
+
+  @override
+  String get ocrNeedsConsent =>
+      'قراءة المكتوب محتاجة موافقتك على إرسال الصورة للتحليل من صفحة الخصوصية.';
+
+  @override
+  String get ocrNoFrame => 'الكاميرا مش جاهزة. جرّب تاني.';
+
+  @override
+  String get ocrWorking => 'بقرأ المكتوب.';
+
+  @override
+  String get ocrEmpty =>
+      'مش قادر أقرا كلام واضح في الصورة. قرّب المكتوب وثبّت الموبايل.';
+
+  @override
+  String ocrTranscription(String text) {
+    return 'القراءة الآلية ممكن تغلط. اتأكد من الأصل قبل ما تعتمد على جرعة أو تعليمات دوا. النص المقروء: $text';
+  }
+
+  @override
+  String get ocrUnavailable => 'خدمة القراءة مش متاحة دلوقتي. جرّب تاني.';
+
+  @override
+  String get voicePrompt => 'قول فكرني آخد الدوا الساعة تسعة بالليل كل يوم';
+
+  @override
+  String get voiceUnavailable =>
+      'الصوت مش متاح. اكتب الأمر في الخانة اللي تحت.';
+
+  @override
+  String get voiceLanguageMissing =>
+      'التعرف على الكلام بالمصري من غير نت مش متاح دلوقتي. لو موبايلك بيدعم تنزيل اللغة، نزّلها من الإعدادات. وتقدر تكتب الأمر هنا.';
+
+  @override
+  String get voiceMicrophoneDenied =>
+      'إذن المايك مقفول. تقدر تفتحه من إعدادات التطبيق أو تكتب الأمر هنا.';
+
+  @override
+  String get voiceNoMatch =>
+      'الكلام ماوصلش بوضوح. جرّب تاني أو اكتب الأمر هنا.';
+
+  @override
+  String get voiceListening => 'سامعك';
+
+  @override
+  String get voiceRecognizerUnavailable =>
+      'التعرف على الكلام مش متاح على الجهاز ده. تقدر تكتب الأمر.';
+
+  @override
+  String get voiceInvalid =>
+      'مفهمتش الطلب. قول «ساعدني» عشان تعرف الأوامر، أو قول مثلاً «فكرني آخد الدوا الساعة تسعة بالليل كل يوم».';
+
+  @override
+  String voiceCurrentTime(String time) {
+    return 'الساعة دلوقتي $time.';
+  }
+
+  @override
+  String get voiceHelp =>
+      'ممكن تقول «الساعة كام؟» أو «عندي إيه النهارده؟»، وتضيف أو تعدّل أو تمسح تذكير. قول «كرّر» لو عايز تسمع آخر رد. وللفلوس أو قراية النص بالكاميرا، افتح «شوف».';
+
+  @override
+  String get voiceMissingPermissions =>
+      'التذكير اتحفظ، بس محتاج تفتح أذونات التذكيرات من الإعدادات عشان يرن.';
+
+  @override
+  String get voiceSaved => 'تمام. حفظت التذكير.';
+
+  @override
+  String get voiceSaveFailed => 'الحفظ ماكملش. جرّب تاني.';
+
+  @override
+  String get voiceCanceled => 'اتلغى الأمر.';
+
+  @override
+  String get voiceInputLabel => 'اكتب الأمر لو المايك مش متاح';
+
+  @override
+  String get voiceMicButton => 'اتكلم دلوقتي';
+
+  @override
+  String get voiceParseButton => 'افهم الأمر المكتوب';
+
+  @override
+  String get voiceConfirmButton => 'تمام، احفظ التذكير';
+
+  @override
+  String get voiceCancelButton => 'إلغاء';
+
+  @override
+  String get voiceAm => 'الصبح';
+
+  @override
+  String get voicePm => 'بالليل';
+
+  @override
+  String get voiceDaily => 'كل يوم';
+
+  @override
+  String get voiceOnce => 'مرة واحدة';
+
+  @override
+  String voiceConfirmation(
+    String name,
+    String time,
+    String period,
+    String repeat,
+  ) {
+    return 'هفكرك $name الساعة $time $period، $repeat. تمام؟';
+  }
+
+  @override
+  String get ocrInvalid => 'لقطة الكاميرا غير صالحة.';
+
+  @override
+  String get ocrTooLarge => 'الصورة كبيرة. قرّب الحاجة المكتوبة شوية.';
+
+  @override
+  String voiceTodayTitle(String count) {
+    return 'عندك $count مواعيد النهارده.';
+  }
+
+  @override
+  String get voiceTodayMany =>
+      'فيه مواعيد تانية، افتح تذكيراتي عشان تسمعهم كلهم.';
+
+  @override
+  String get voiceNothingToRepeat => 'لسه ما قلتش حاجة.';
+
+  @override
+  String voiceDeleteConfirm(String name) {
+    return 'أمسح تذكير $name؟';
+  }
+
+  @override
+  String voiceEditConfirm(String name, String time) {
+    return 'أغيّر ميعاد تذكير $name إلى $time؟';
+  }
+
+  @override
+  String voiceNotFound(String name) {
+    return 'مش لاقي تذكير باسم $name.';
+  }
+
+  @override
+  String get voiceAmbiguous =>
+      'لقيت أكتر من تذكير شبه الاسم ده. افتح تذكيراتي عشان تحدد واحد.';
+
+  @override
+  String get voiceEditInvalid =>
+      'قول مثلًا: غيّر ميعاد دوا الضغط الساعة تسعة بالليل.';
+
+  @override
+  String get voiceUpdated => 'تمام، غيّرت ميعاد التذكير.';
+
+  @override
+  String get voiceConfirmDeleteButton => 'أيوه، امسح';
+
+  @override
+  String get voiceConfirmEditButton => 'أيوه، غيّر';
+
+  @override
+  String get voiceSlowerSaved => 'هتكلم أبطأ.';
+
+  @override
+  String get voiceFasterSaved => 'هتكلم أسرع.';
+
+  @override
+  String get voiceCannotChangeSpeed => 'مش قادر أغيّر سرعة الكلام دلوقتي.';
+
+  @override
+  String get voiceReminderPrefix => 'فكرني';
 }

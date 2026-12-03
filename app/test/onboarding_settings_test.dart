@@ -129,9 +129,9 @@ void main() {
       await tapVisible(tester, 'family-privacy');
       expect(h.nav.page, AinPage.privacy);
       expect(find.text(s.privacyText), findsOneWidget);
-      expectAllLabelled(tester);
       String value() => tester.getSemantics(find.byKey(const Key('privacy-consent'))).getSemanticsData().value;
       await showKey(tester, 'privacy-consent');
+      expectAllLabelled(tester);
       expect(value(), s.consentRefused);
       await tapVisible(tester, 'privacy-consent');
       expect(value(), s.consentAgreed);

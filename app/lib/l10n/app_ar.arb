@@ -164,7 +164,7 @@
   "@onboardingConsentTitle": {
     "description": "أول تشغيل، خطوة 1"
   },
-  "onboardingConsentText": "أهلًا. قبل ما نبدأ: الصور بتتبعت للتحليل ومابتتحفظش. موافق؟",
+  "onboardingConsentText": "لما تدوس «اقرأ المكتوب»، التطبيق ممكن يبعت لقطة واحدة لسيرفر القراءة. الصورة والنص مابيتخزنوش عندنا. توافق على إرسال اللقطة لما تطلب القراءة؟",
   "@onboardingConsentText": {
     "description": "أول تشغيل، خطوة 1: جملة الموافقة (UC-01)"
   },
@@ -823,7 +823,7 @@
       }
     }
   },
-  "privacyText": "الصور بتتبعت للتحليل ومابتتحفظش. لما تضيف تذكير بالكلام، الجملة بتتبعت لخدمة الصوت وGemini عشان تتفهم، والتذكيرات نفسها بتتحفظ على الموبايل بس. المايك مابيفتحش غير بعد ما تدوس. والتطبيق مابيكشفش الفلوس المزوّرة.",
+  "privacyText": "الفلوس والتذكيرات على الموبايل. لو وافقت هنا ودست «اقرأ المكتوب»، التطبيق بيبعت لقطة واحدة لسيرفر القراءة. الصورة والنص مابيتخزنوش عندنا. المايك بيفتح لما تدوس زر المايك، والتعرف على الكلام بيتم على الموبايل. لو مش متاح، تقدر تكتب الأمر. التطبيق مابيكشفش الفلوس المزوّرة.",
   "@privacyText": {
     "description": "نص الموافقة والخصوصية (T15، UC-01، 09-data-privacy)"
   },
@@ -831,7 +831,7 @@
   "@disagreeButton": {
     "description": "رفض الموافقة في أول تشغيل"
   },
-  "consentRefusedNote": "تمام. هتشتغل الفلوس والتذكيرات بس، وتقدر توافق بعدين من «للعيلة».",
+  "consentRefusedNote": "الفلوس والتذكيرات والأوامر المحلية لسه شغالة. تقدر تفعّل قراءة الصور من «للعيلة».",
   "@consentRefusedNote": {
     "description": "بعد رفض الموافقة (UC-01)"
   },
@@ -944,6 +944,13 @@
   "@ocrEmpty": {
     "description": "لم يُكتشف نص في الصورة"
   },
+  "ocrTranscription": "القراءة الآلية ممكن تغلط. اتأكد من الأصل قبل ما تعتمد على جرعة أو تعليمات دوا. النص المقروء: {text}",
+  "@ocrTranscription": {
+    "description": "قراءة حرفية مع تنبيه واضح قبل أي نص مستخرج",
+    "placeholders": {
+      "text": {"type": "String"}
+    }
+  },
   "ocrUnavailable": "خدمة القراءة مش متاحة دلوقتي. جرّب تاني.",
   "@ocrUnavailable": {
     "description": "فشل خدمة OCR"
@@ -956,9 +963,17 @@
   "@voiceUnavailable": {
     "description": "User-facing Egyptian Arabic copy for speech/OCR."
   },
-  "voiceLanguageMissing": "نزّل اللغة العربية للتعرف على الكلام من إعدادات الموبايل، أو اكتب الأمر.",
+  "voiceLanguageMissing": "التعرف على الكلام بالمصري من غير نت مش متاح دلوقتي. لو موبايلك بيدعم تنزيل اللغة، نزّلها من الإعدادات. وتقدر تكتب الأمر هنا.",
   "@voiceLanguageMissing": {
     "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceMicrophoneDenied": "إذن المايك مقفول. تقدر تفتحه من إعدادات التطبيق أو تكتب الأمر هنا.",
+  "@voiceMicrophoneDenied": {
+    "description": "Fallback after microphone permission is denied."
+  },
+  "voiceNoMatch": "الكلام ماوصلش بوضوح. جرّب تاني أو اكتب الأمر هنا.",
+  "@voiceNoMatch": {
+    "description": "Fallback when the offline Arabic recognizer hears no match."
   },
   "voiceListening": "سامعك",
   "@voiceListening": {
@@ -968,9 +983,20 @@
   "@voiceRecognizerUnavailable": {
     "description": "User-facing Egyptian Arabic copy for speech/OCR."
   },
-  "voiceInvalid": "مش فاهم الميعاد. قول مثلًا: فكرني آخد الدوا الساعة تسعة بالليل كل يوم. لازم تقول الصبح أو بالليل.",
+  "voiceInvalid": "مفهمتش الطلب. قول «ساعدني» عشان تعرف الأوامر، أو قول مثلاً «فكرني آخد الدوا الساعة تسعة بالليل كل يوم».",
   "@voiceInvalid": {
     "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceCurrentTime": "الساعة دلوقتي {time}.",
+  "@voiceCurrentTime": {
+    "description": "Current device time, read on request without internet.",
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "voiceHelp": "ممكن تقول «الساعة كام؟» أو «عندي إيه النهارده؟»، وتضيف أو تعدّل أو تمسح تذكير. قول «كرّر» لو عايز تسمع آخر رد. وللفلوس أو قراية النص بالكاميرا، افتح «شوف».",
+  "@voiceHelp": {
+    "description": "Examples of supported assistant commands and where to use the camera."
   },
   "voiceMissingPermissions": "التذكير اتحفظ، بس محتاج تفتح أذونات التذكيرات من الإعدادات عشان يرن.",
   "@voiceMissingPermissions": {

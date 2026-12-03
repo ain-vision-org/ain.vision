@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../reminders/egyptian_reminder_parser.dart';
@@ -8,6 +8,7 @@ import '../reminders/reminder_phrases.dart';
 import '../reminders/reminder_service.dart';
 import '../reminders/voice_command_parser.dart';
 import '../settings/app_settings.dart';
+import '../speech/offline_speech.dart';
 import '../theme/ain_theme.dart';
 import '../widgets/big_button.dart';
 
@@ -37,8 +38,8 @@ class TalkScreen extends StatefulWidget {
   State<TalkScreen> createState() => _TalkScreenState();
 }
 
-class _TalkScreenState extends State<TalkScreen> {
-  final _speech = stt.SpeechToText();
+class _TalkScreenState extends State<TalkScreen> with WidgetsBindingObserver {
+  final _speech = OfflineSpeech();
   final _text = TextEditingController();
 
   ParsedReminder? _pending;
@@ -47,13 +48,36 @@ class _TalkScreenState extends State<TalkScreen> {
   String _message = '';
   String _lastSpoken = '';
   bool _listening = false;
+  int _listenEpoch = 0;
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _speech.cancel();
     _text.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_listening) return;
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _listenEpoch++;
+      _speech.cancel();
+      setState(() {
+        _listening = false;
+        _message = AppStrings.of(context).voicePrompt;
+      });
+    }
   }
 
   Future<void> _announce(String message) async {
@@ -67,48 +91,35 @@ class _TalkScreenState extends State<TalkScreen> {
   Future<void> _listen() async {
     if (_busy || _listening) return;
     final s = AppStrings.of(context);
+    final epoch = ++_listenEpoch;
+    bool current() => mounted && _listenEpoch == epoch;
+    setState(() {
+      _listening = true;
+      _message = s.voiceListening;
+    });
     try {
-      final ready = await _speech.initialize(
-        options: [stt.SpeechToText.androidNoBluetooth],
-        onError: (_) {
-          if (mounted) {
-            setState(() { _listening = false; _message = s.voiceUnavailable; });
-          }
-        },
-        onStatus: (status) {
-          if (mounted && status == stt.SpeechToText.doneStatus) {
-            setState(() => _listening = false);
-          }
-        },
-      );
-      if (!mounted) return;
-      if (!ready) {
-        setState(() => _message = s.voiceLanguageMissing);
+      await widget.reminders?.speaker.stop();
+      if (!current()) return;
+      final text = await _speech.listen();
+      if (!current()) return;
+      setState(() => _listening = false);
+      if (text == null) {
+        setState(() => _message = s.voicePrompt);
         return;
       }
-      await widget.reminders?.speaker.stop();
-      setState(() { _listening = true; _message = s.voiceListening; });
-      await _speech.listen(
-        listenOptions: stt.SpeechListenOptions(
-          localeId: 'ar_EG',
-          onDevice: true,
-          partialResults: false,
-          listenMode: stt.ListenMode.confirmation,
-          listenFor: const Duration(seconds: 12),
-        ),
-        onResult: (result) {
-          if (!mounted) return;
-          _text.text = result.recognizedWords;
-          if (result.finalResult) {
-            setState(() => _listening = false);
-            _prepare();
-          }
-        },
-      );
+      _text.text = text;
+      await _prepare();
+    } on PlatformException catch (error) {
+      if (!current()) return;
+      setState(() => _message = switch (error.code) {
+        'permission_denied' => s.voiceMicrophoneDenied,
+        'no_match' => s.voiceNoMatch,
+        _ => s.voiceLanguageMissing,
+      });
     } catch (_) {
-      if (mounted) {
-        setState(() { _listening = false; _message = s.voiceRecognizerUnavailable; });
-      }
+      if (current()) setState(() => _message = s.voiceRecognizerUnavailable);
+    } finally {
+      if (current() && _listening) setState(() => _listening = false);
     }
   }
 
@@ -125,6 +136,13 @@ class _TalkScreenState extends State<TalkScreen> {
     final service = widget.reminders;
     if (service == null || _busy) return;
     switch (command.kind) {
+      case VoiceCommandKind.time:
+        final now = DateTime.now();
+        await _announce(s.voiceCurrentTime(clockText(s, now.hour, now.minute)));
+        return;
+      case VoiceCommandKind.help:
+        await _announce(s.voiceHelp);
+        return;
       case VoiceCommandKind.today:
         final items = service.today();
         if (items.isEmpty) {
@@ -281,11 +299,6 @@ class _TalkScreenState extends State<TalkScreen> {
     });
   }
 
-  Future<void> _close() async {
-    await _speech.cancel();
-    widget.onClose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
@@ -295,7 +308,7 @@ class _TalkScreenState extends State<TalkScreen> {
         child: Column(children: [
           Expanded(child: Center(child: Text(s.talkNotReady, key: const Key('talk-word')))),
           BigButton(key: const Key('talk-close'), label: s.closeButton,
-            primary: true, onPressed: _close),
+            primary: true, onPressed: widget.onClose),
         ]),
       );
     }
@@ -317,6 +330,7 @@ class _TalkScreenState extends State<TalkScreen> {
           TextField(
             key: const Key('talk-input'),
             controller: _text,
+            enabled: !_listening,
             style: AinText.body.copyWith(color: AinColors.text),
             textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() {
@@ -336,7 +350,7 @@ class _TalkScreenState extends State<TalkScreen> {
             ),
             const SizedBox(height: AinSizes.gap),
             BigButton(key: const Key('talk-parse'), label: s.voiceParseButton,
-              onPressed: _busy ? null : _prepare),
+              onPressed: _busy || _listening ? null : _prepare),
           ] else ...[
             BigButton(
               key: const Key('talk-confirm'),
@@ -350,7 +364,7 @@ class _TalkScreenState extends State<TalkScreen> {
               onPressed: _cancel),
           ],
           const SizedBox(height: AinSizes.gap),
-          BigButton(key: const Key('talk-close'), label: s.closeButton, onPressed: _close),
+          BigButton(key: const Key('talk-close'), label: s.closeButton, onPressed: widget.onClose),
         ],
       ),
     );

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
-from collections import defaultdict, deque
+from collections import deque
 
 from fastapi import FastAPI, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
@@ -15,7 +15,7 @@ from ocr import InvalidImage, OcrUnavailable, read_text
 VERSION = "0.2.0"
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 _rate_lock = threading.Lock()
-_recent_requests: dict[str, deque[float]] = defaultdict(deque)
+_recent_requests: dict[str, deque[float]] = {}
 _global_requests: deque[float] = deque()
 _ocr_slot = threading.BoundedSemaphore(1)
 
@@ -42,19 +42,20 @@ def _check_rate_limit(client_ip: str) -> None:
     """Small in-memory throttle to protect free-tier CPU, not a distributed quota."""
     now = time.monotonic()
     with _rate_lock:
-        individual = _recent_requests[client_ip]
-        while individual and individual[0] <= now - 60:
-            individual.popleft()
         while _global_requests and _global_requests[0] <= now - 60:
             _global_requests.popleft()
-        if len(individual) >= 6 or len(_global_requests) >= 30:
+        if len(_global_requests) >= 30:
+            raise HTTPException(status_code=429, detail="rate_limited")
+        for key, timestamps in list(_recent_requests.items()):
+            while timestamps and timestamps[0] <= now - 60:
+                timestamps.popleft()
+            if not timestamps:
+                del _recent_requests[key]
+        individual = _recent_requests.setdefault(client_ip, deque())
+        if len(individual) >= 6:
             raise HTTPException(status_code=429, detail="rate_limited")
         individual.append(now)
         _global_requests.append(now)
-        if len(_recent_requests) > 1000:
-            for key in list(_recent_requests):
-                if not _recent_requests[key]:
-                    del _recent_requests[key]
 
 
 @app.post("/v1/ocr")
@@ -74,9 +75,9 @@ async def ocr(request: Request) -> dict:
     _check_rate_limit(client_ip)
     payload = bytearray()
     async for chunk in request.stream():
-        payload.extend(chunk)
-        if len(payload) > MAX_UPLOAD_BYTES:
+        if len(payload) + len(chunk) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail="image_too_large")
+        payload.extend(chunk)
     if not payload:
         raise HTTPException(status_code=400, detail="empty_image")
     if not _ocr_slot.acquire(blocking=False):

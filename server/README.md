@@ -19,7 +19,7 @@ curl -X POST https://ain-vision.onrender.com/v1/ocr \
 
 Response: `{"text":"...","language":"ara+eng"}`. Blank text means OCR could not detect readable text. This is literal OCR transcription, not verified medicine information or dosage advice, navigation guidance, or scene understanding.
 
-Service uses a basic in-memory request throttle and only one concurrent OCR process. It **does not** authenticate clients; rate limits are best-effort and not distributed. OCR times out after eight seconds. Image bytes and OCR results are processed in memory and not intentionally persisted; the platform still records request metadata. The app needs a consent-aware client before this capability should be presented to end users.
+The service uses a basic in-memory request throttle and one concurrent OCR process. Rate limits are best-effort and local to the process. The OCR subprocess times out after eight seconds. It receives image bytes on standard input and returns text on standard output. Render records request metadata. The Flutter camera screen sends one frame when the user requests a reading and has enabled sharing.
 
 ## Development
 ```bash
@@ -31,4 +31,4 @@ uvicorn main:app --reload
 
 Arabic and English OCR require system packages `tesseract-ocr`, `tesseract-ocr-ara` and `tesseract-ocr-eng`; both Dockerfiles install them. Without the OCR engine the endpoint reports 503.
 
-**Not yet implemented:** camera integration, speech recognition/generation, scene understanding or smart assistant. Those need further work.
+The server provides no speech or assistant endpoints. The Flutter application handles supported commands and uses the device's speech services.

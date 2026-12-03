@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from io import BytesIO
+import subprocess
 
-import pytesseract
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_IMAGE_PIXELS = 8_000_000
@@ -34,8 +34,16 @@ def read_text(data: bytes) -> str:
         raise InvalidImage("invalid_image") from exc
 
     try:
-        return pytesseract.image_to_string(
-            image, lang="ara+eng", config="--psm 6", timeout=8
-        ).strip()[:MAX_TEXT_CHARS]
-    except (RuntimeError, pytesseract.TesseractError, pytesseract.TesseractNotFoundError) as exc:
+        with BytesIO() as encoded:
+            image.save(encoded, format="PNG")
+            result = subprocess.run(
+                ["tesseract", "stdin", "stdout", "-l", "ara+eng", "--psm", "6"],
+                input=encoded.getvalue(),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                check=True,
+                timeout=8,
+            )
+        return result.stdout.decode("utf-8").strip()[:MAX_TEXT_CHARS]
+    except (OSError, UnicodeError, subprocess.SubprocessError) as exc:
         raise OcrUnavailable("ocr_unavailable") from exc
