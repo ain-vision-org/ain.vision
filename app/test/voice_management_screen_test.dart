@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'app_harness.dart';
 
 void main() {
-  testWidgets('voice commands read today's reminders without cloud', (tester) async {
+  testWidgets('voice commands read today reminders without cloud', (tester) async {
     final h = await pumpAin(tester, start: AinPage.talk);
     await h.reminders.add(name: 'دوا الضغط', hour: 21, minute: 0, repeat: ReminderRepeat.daily);
     await tester.enterText(find.byKey(const Key('talk-input')), 'عندي ايه النهارده');
