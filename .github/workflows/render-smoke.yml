@@ -1,0 +1,87 @@
+name: Smoke test public AIN API
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'Dockerfile'
+      - '.github/workflows/render-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  render-health-and-ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wait for Render Free health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Render Free can need a cold start; do not rely on / returning 200.
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 40 https://ain-vision.onrender.com/health -o health.json; then
+              python3 - <<'PY'
+          import json
+          with open("health.json", encoding="utf-8") as f:
+              health = json.load(f)
+          assert health.get("status") == "ok", "Health endpoint returned non-ok"
+          assert health.get("version"), "Missing version"
+          print("Health check passed")
+          PY
+              break
+            fi
+            if [ "$i" = "12" ]; then
+              echo "Render health endpoint unavailable" >&2
+              exit 1
+            fi
+            sleep 15
+          done
+
+      - name: Verify free OCR route and explicit consent
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 40 https://ain-vision.onrender.com/v1/capabilities -o capabilities.json
+          python3 - <<'PY'
+          import json
+          with open("capabilities.json", encoding="utf-8") as f:
+              capabilities = json.load(f)
+          assert capabilities.get("ocr", {}).get("available") is True
+          assert capabilities.get("assistant", {}).get("available") is False
+          print("Capabilities check passed")
+          PY
+          python3 - <<'PY'
+          import struct
+          import zlib
+          def chunk(kind, body):
+              return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+          w, h = 120, 80
+          pixels = (b"\x00" + b"\xff" * (w * 3)) * h
+          png = (b"\x89PNG\r\n\x1a\n" +
+                 chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) +
+                 chunk(b"IDAT", zlib.compress(pixels)) +
+                 chunk(b"IEND", b""))
+          with open("blank.png", "wb") as f:
+              f.write(png)
+          PY
+          no_consent_code=$(curl -sS --max-time 35 -o /dev/null -w '%{http_code}' \
+            -X POST -H 'Content-Type: image/png' --data-binary @blank.png \
+            https://ain-vision.onrender.com/v1/ocr)
+          test "$no_consent_code" = "403" || { echo "Missing consent gate"; exit 1; }
+          curl -fsS --max-time 65 -X POST \
+            -H 'Content-Type: image/png' \
+            -H 'X-AIN-Consent: yes' \
+            --data-binary @blank.png \
+            https://ain-vision.onrender.com/v1/ocr -o ocr.json
+          python3 - <<'PY'
+          import json
+          with open("ocr.json", encoding="utf-8") as f:
+              data = json.load(f)
+          assert "text" in data and isinstance(data["text"], str)
+          assert data.get("language") == "ara+eng"
+          print("OCR endpoint executed successfully (blank image only; Arabic accuracy not measured)")
+          PY
