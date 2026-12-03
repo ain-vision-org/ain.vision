@@ -1195,5 +1195,31 @@
   "voiceReminderPrefix": "فكرني",
   "@voiceReminderPrefix": {
     "description": "Parser prefix for changing reminder times in local voice commands."
-  }
+  },
+  "sceneButton": "إيه قدامي؟",
+  "@sceneButton": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance."
+  },
+  "sceneWorking": "بحاول أتعرف على الحاجات اللي قدامي.",
+  "@sceneWorking": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance."
+  },
+  "sceneEmpty": "مش متأكد من وجود حاجة واضحة. ثبت الموبايل وجرّب تاني.",
+  "@sceneEmpty": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance."
+  },
+  "sceneUnavailable": "التعرف على الحاجات مش متاح على الجهاز ده.",
+  "@sceneUnavailable": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance."
+  },
+  "sceneObjects": "شايف: {objects}. الوصف ده مش كفاية للاعتماد عليه في الحركة.",
+  "@sceneObjects": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance.",
+    "placeholders": {
+      "objects": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneSeparator": "، "
 }

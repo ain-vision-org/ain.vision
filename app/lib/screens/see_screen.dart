@@ -6,6 +6,8 @@ import '../l10n/app_localizations.dart';
 import '../money/money_watcher.dart';
 import '../settings/app_settings.dart';
 import '../vision/frame_ocr.dart';
+import '../vision/frame_quality.dart';
+import '../vision/local_objects.dart';
 import '../theme/ain_theme.dart';
 import '../widgets/big_button.dart';
 import 'money_debug_overlay.dart';
@@ -25,6 +27,7 @@ class SeeScreen extends StatefulWidget {
     required this.onStop,
     this.settings,
     this.createOcrReader = RenderOcrReader.new,
+    this.sceneReader = const LocalObjectReader(),
   });
 
   final CameraGate gate;
@@ -32,6 +35,7 @@ class SeeScreen extends StatefulWidget {
   final VoidCallback onStop;
   final AppSettings? settings;
   final OcrReader Function() createOcrReader;
+  final SceneReader sceneReader;
 
   @override
   State<SeeScreen> createState() => _SeeScreenState();
@@ -43,6 +47,8 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
   OcrReader? _ocrReader;
   CameraFrame? _lastFrame;
   bool _foreground = true;
+  bool _sceneBusy = false;
+  int _sceneGeneration = 0;
   String? _ocrNote;
 
   @override
@@ -77,6 +83,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
       case AppLifecycleState.hidden:
       case AppLifecycleState.detached:
         _foreground = false;
+        _sceneGeneration++;
         _lastFrame = null;
         _cancelOcr();
         setState(() => _ocrNote = null);
@@ -98,7 +105,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _readOcr() async {
-    if (!_foreground || _ocrReader != null) return;
+    if (!_foreground || _ocrReader != null || _sceneBusy || money.counting) return;
     final s = AppStrings.of(context);
     if (widget.settings?.consent != true) {
       final message = s.ocrNeedsConsent;
@@ -131,9 +138,10 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
       await money.speaker.say(message);
     } on OcrFailure catch (error) {
       if (!current()) return;
-      final message = switch (error.message) {
-        'invalid_frame' => s.ocrInvalid,
-        'large_image' => s.ocrTooLarge,
+      final message = switch ((error.frameProblem, error.message)) {
+        (final FrameProblem problem, _) => qualityPhrase(s, problem),
+        (_, 'invalid_frame') => s.ocrInvalid,
+        (_, 'large_image') => s.ocrTooLarge,
         _ => s.ocrUnavailable,
       };
       setState(() => _ocrNote = message);
@@ -147,6 +155,42 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
         setState(_cancelOcr);
         money.resume();
       }
+    }
+  }
+
+  Future<void> _describeScene() async {
+    if (!_foreground || _ocrReader != null || _sceneBusy || money.counting) return;
+    final s = AppStrings.of(context);
+    final frame = _lastFrame;
+    if (gate.state != CameraGateState.ready || frame == null) {
+      setState(() => _ocrNote = s.ocrNoFrame);
+      await money.speaker.say(s.ocrNoFrame);
+      return;
+    }
+    final generation = ++_sceneGeneration;
+    bool current() => mounted && _foreground && generation == _sceneGeneration;
+    setState(() {
+      _sceneBusy = true;
+      _ocrNote = s.sceneWorking;
+    });
+    money.pause();
+    try {
+      await money.speaker.stop();
+      if (!current()) return;
+      await money.speaker.say(s.sceneWorking);
+      if (!current()) return;
+      final labels = await widget.sceneReader.identify(frame);
+      if (!current()) return;
+      final message = labels.isEmpty ? s.sceneEmpty : s.sceneObjects(labels.join(s.sceneSeparator));
+      setState(() => _ocrNote = message);
+      await money.speaker.say(message);
+    } catch (_) {
+      if (!current()) return;
+      setState(() => _ocrNote = s.sceneUnavailable);
+      await money.speaker.say(s.sceneUnavailable);
+    } finally {
+      if (current()) money.resume();
+      if (mounted) setState(() => _sceneBusy = false);
     }
   }
 
@@ -165,33 +209,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
         ListenableBuilder(
           listenable: Listenable.merge([gate, money]),
           builder: (context, _) => gate.state == CameraGateState.ready
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AinSizes.gap),
-                  child: Row(
-                    children: [
-                      Expanded(child: BigButton(
-                        key: const Key('see-count'),
-                        label: money.counting ? s.moneyCountEndButton : s.moneyCountButton,
-                        onPressed: _ocrReader != null || !money.canCount ? null : () {
-                          setState(() => _ocrNote = null);
-                          money.toggleCount();
-                        },
-                      )),
-                      const SizedBox(width: AinSizes.gap),
-                      Expanded(child: money.counting
-                          ? BigButton(
-                              key: const Key('see-count-reset'),
-                              label: s.moneyCountResetButton,
-                              onPressed: money.resetCount,
-                            )
-                          : BigButton(
-                              key: const Key('see-ocr'),
-                              label: s.ocrReadButton,
-                              onPressed: _ocrReader == null ? _readOcr : null,
-                            )),
-                    ],
-                  ),
-                )
+              ? _cameraControls(s)
               : const SizedBox.shrink(),
         ),
         Padding(
@@ -199,6 +217,50 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
           child: BigButton(key: const Key('see-stop'), label: s.stopButton, primary: true, onPressed: widget.onStop),
         ),
       ],
+    );
+  }
+
+  Widget _cameraControls(AppStrings s) {
+    final busy = _ocrReader != null || _sceneBusy;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height / 2),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: AinSizes.gap),
+        child: Column(
+          children: [
+            Row(children: [
+              Expanded(child: BigButton(
+                key: const Key('see-count'),
+                label: money.counting ? s.moneyCountEndButton : s.moneyCountButton,
+                onPressed: busy || !money.canCount ? null : () {
+                  setState(() => _ocrNote = null);
+                  money.toggleCount();
+                },
+              )),
+              const SizedBox(width: AinSizes.gap),
+              Expanded(child: money.counting
+                  ? BigButton(
+                      key: const Key('see-count-reset'),
+                      label: s.moneyCountResetButton,
+                      onPressed: money.resetCount,
+                    )
+                  : BigButton(
+                      key: const Key('see-ocr'),
+                      label: s.ocrReadButton,
+                      onPressed: busy ? null : _readOcr,
+                    )),
+            ]),
+            if (!money.counting) ...[
+              const SizedBox(height: AinSizes.gap / 2),
+              BigButton(
+                key: const Key('see-objects'),
+                label: s.sceneButton,
+                onPressed: busy ? null : _describeScene,
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

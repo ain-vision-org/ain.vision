@@ -855,4 +855,25 @@ class AppStringsAr extends AppStrings {
 
   @override
   String get voiceReminderPrefix => 'فكرني';
+
+  @override
+  String get sceneButton => 'إيه قدامي؟';
+
+  @override
+  String get sceneWorking => 'بحاول أتعرف على الحاجات اللي قدامي.';
+
+  @override
+  String get sceneEmpty =>
+      'مش متأكد من وجود حاجة واضحة. ثبت الموبايل وجرّب تاني.';
+
+  @override
+  String get sceneUnavailable => 'التعرف على الحاجات مش متاح على الجهاز ده.';
+
+  @override
+  String sceneObjects(String objects) {
+    return 'شايف: $objects. الوصف ده مش كفاية للاعتماد عليه في الحركة.';
+  }
+
+  @override
+  String get sceneSeparator => '، ';
 }

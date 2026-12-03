@@ -1581,6 +1581,42 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'فكرني'**
   String get voiceReminderPrefix;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيه قدامي؟'**
+  String get sceneButton;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'بحاول أتعرف على الحاجات اللي قدامي.'**
+  String get sceneWorking;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش متأكد من وجود حاجة واضحة. ثبت الموبايل وجرّب تاني.'**
+  String get sceneEmpty;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'التعرف على الحاجات مش متاح على الجهاز ده.'**
+  String get sceneUnavailable;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'شايف: {objects}. الوصف ده مش كفاية للاعتماد عليه في الحركة.'**
+  String sceneObjects(String objects);
+
+  /// No description provided for @sceneSeparator.
+  ///
+  /// In ar, this message translates to:
+  /// **'، '**
+  String get sceneSeparator;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
