@@ -1049,5 +1049,84 @@
   "ocrTooLarge": "الصورة كبيرة. قرّب الحاجة المكتوبة شوية.",
   "@ocrTooLarge": {
     "description": "User-facing Egyptian Arabic copy for speech/OCR."
+  },
+  "voiceTodayTitle": "عندك {count} مواعيد النهارده.",
+  "@voiceTodayTitle": {
+    "description": "Local Egyptian voice command feedback.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceTodayMany": "فيه مواعيد تانية، افتح تذكيراتي عشان تسمعهم كلهم.",
+  "@voiceTodayMany": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceNothingToRepeat": "لسه ما قلتش حاجة.",
+  "@voiceNothingToRepeat": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceDeleteConfirm": "أمسح تذكير {name}؟",
+  "@voiceDeleteConfirm": {
+    "description": "Local Egyptian voice command feedback.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceEditConfirm": "أغيّر ميعاد تذكير {name} إلى {time}؟",
+  "@voiceEditConfirm": {
+    "description": "Local Egyptian voice command feedback.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNotFound": "مش لاقي تذكير باسم {name}.",
+  "@voiceNotFound": {
+    "description": "Local Egyptian voice command feedback.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceAmbiguous": "لقيت أكتر من تذكير شبه الاسم ده. افتح تذكيراتي عشان تحدد واحد.",
+  "@voiceAmbiguous": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceEditInvalid": "قول مثلًا: غيّر ميعاد دوا الضغط الساعة تسعة بالليل.",
+  "@voiceEditInvalid": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceUpdated": "تمام، غيّرت ميعاد التذكير.",
+  "@voiceUpdated": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceConfirmDeleteButton": "أيوه، امسح",
+  "@voiceConfirmDeleteButton": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceConfirmEditButton": "أيوه، غيّر",
+  "@voiceConfirmEditButton": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceSlowerSaved": "هتكلم أبطأ.",
+  "@voiceSlowerSaved": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceFasterSaved": "هتكلم أسرع.",
+  "@voiceFasterSaved": {
+    "description": "Local Egyptian voice command feedback."
+  },
+  "voiceCannotChangeSpeed": "مش قادر أغيّر سرعة الكلام دلوقتي.",
+  "@voiceCannotChangeSpeed": {
+    "description": "Local Egyptian voice command feedback."
   }
 }
