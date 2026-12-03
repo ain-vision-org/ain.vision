@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../money/money_watcher.dart';
 import '../settings/app_settings.dart';
 import '../vision/frame_ocr.dart';
+import '../vision/local_objects.dart';
 import '../theme/ain_theme.dart';
 import '../widgets/big_button.dart';
 import 'money_debug_overlay.dart';
@@ -33,6 +34,8 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
   late final CameraGate gate = widget.gate;
   late final MoneyWatcher money = widget.money;
   final RenderOcrReader _ocrReader = RenderOcrReader();
+  final LocalObjectReader _objects = LocalObjectReader();
+  bool _sceneBusy = false;
   CameraFrame? _lastFrame;
   bool _ocrBusy = false;
   String? _ocrNote;
@@ -56,6 +59,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
     money.pause();
     _lastFrame = null;
     _ocrReader.dispose();
+    _objects.dispose();
     gate.stop();
     super.dispose();
   }
@@ -77,7 +81,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _readOcr() async {
-    if (_ocrBusy) return;
+    if (_ocrBusy || _sceneBusy) return;
     final s = AppStrings.of(context);
     if (widget.settings?.consent != true) {
       final message = s.ocrNeedsConsent;
@@ -121,6 +125,38 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
     }
   }
 
+
+  /// Only runs after a deliberate button press, entirely on the phone.
+  Future<void> _describeObjects() async {
+    if (_sceneBusy || _ocrBusy) return;
+    final frame = _lastFrame;
+    final s = AppStrings.of(context);
+    if (gate.state != CameraGateState.ready || frame == null) {
+      setState(() => _ocrNote = s.ocrNoFrame);
+      return;
+    }
+    setState(() { _sceneBusy = true; _ocrNote = s.sceneWorking; });
+    money.pause();
+    await money.speaker.stop();
+    await money.speaker.say(s.sceneWorking);
+    try {
+      final labels = await _objects.identify(frame);
+      if (!mounted) return;
+      final message = labels.isEmpty ? s.sceneEmpty : s.sceneObjects(labels.join('، '));
+      setState(() => _ocrNote = message);
+      await money.speaker.say(message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _ocrNote = s.sceneUnavailable);
+      await money.speaker.say(s.sceneUnavailable);
+    } finally {
+      if (mounted) {
+        money.resume();
+        setState(() => _sceneBusy = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
@@ -141,7 +177,20 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
                   child: BigButton(
                     key: const Key('see-ocr'),
                     label: s.ocrReadButton,
-                    onPressed: _ocrBusy ? null : _readOcr,
+                    onPressed: _ocrBusy || _sceneBusy ? null : _readOcr,
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+        ListenableBuilder(
+          listenable: gate,
+          builder: (context, _) => gate.state == CameraGateState.ready
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AinSizes.gap),
+                  child: BigButton(
+                    key: const Key('see-objects'),
+                    label: s.sceneButton,
+                    onPressed: _sceneBusy || _ocrBusy ? null : _describeObjects,
                   ),
                 )
               : const SizedBox.shrink(),
