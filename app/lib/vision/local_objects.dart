@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:object_detection/object_detection.dart';
+import 'package:object_detection/object_detection.dart' hide CameraFrame;
 
 import '../camera/camera_frame.dart';
 import 'frame_ocr.dart' show frameToJpeg;
