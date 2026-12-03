@@ -40,10 +40,12 @@ class _TalkScreenState extends State<TalkScreen> {
       final ready = await _speech.initialize(
         options: [stt.SpeechToText.androidNoBluetooth],
         onError: (_) {
-          if (mounted) setState(() {
+          if (mounted) {
+            setState(() {
             _listening = false;
             _message = 'الصوت مش متاح. اكتب الأمر في الخانة اللي تحت.';
-          });
+            });
+          }
         },
         onStatus: (status) {
           if (mounted && status == stt.SpeechToText.doneStatus) {
@@ -76,10 +78,12 @@ class _TalkScreenState extends State<TalkScreen> {
         },
       );
     } catch (_) {
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _listening = false;
         _message = 'التعرف على الكلام مش متاح على الجهاز ده. تقدر تكتب الأمر.';
-      });
+        });
+      }
     }
   }
 
