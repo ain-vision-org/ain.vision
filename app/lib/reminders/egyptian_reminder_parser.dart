@@ -37,10 +37,6 @@ class EgyptianReminderParser {
 
   /// Explicit morning/evening is required for 1-12. Unknown phrases are null.
   static ParsedReminder? parse(String input) {
-    final normalized = input
-        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
-        .replaceAll(RegExp(r'[٠-٩]'), '')
-        .trim();
     // For Arabic digits, use the original input instead of silently changing
     // the user's requested hour.
     final western = input.replaceAllMapped(
@@ -54,8 +50,8 @@ class EgyptianReminderParser {
         .replaceAll('ة', 'ه').replaceAll('،', ' ')
         .replaceAll(RegExp(r'\s+'), ' ').trim();
 
-    if (text.isEmpty || normalized.isEmpty) return null;
-    if (RegExp(r'\b(بكره|بكرا|بعد بكره|الاسبوع|الجمعة|السبت|الاحد|الاتنين|الثلاثاء|الاربعاء|الخميس)\b').hasMatch(text)) {
+    if (text.isEmpty) return null;
+    if (RegExp(r'(?:^|\\s)(بكره|بكرا|بعد بكره|الاسبوع|الجمعه|السبت|الاحد|الاتنين|الثلاثاء|الاربعاء|الخميس)(?:\\s|$)').hasMatch(text)) {
       // A one-off reminder for a specific day needs calendar/date support.
       return null;
     }
