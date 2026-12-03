@@ -14,7 +14,7 @@ Uint8List frameToJpeg(CameraFrame f) {
   final rotated = f.rotation == 90 || f.rotation == 270;
   final width = rotated ? f.height : f.width;
   final height = rotated ? f.width : f.height;
-  if (width < 2 || height < 2) throw const OcrFailure('لقطة الكاميرا غير صالحة.');
+  if (width < 2 || height < 2) throw const OcrFailure('invalid_frame');
   final scale = (1100 / (width > height ? width : height)).clamp(0.0, 1.0);
   final outW = (width * scale).round().clamp(1, 1100);
   final outH = (height * scale).round().clamp(1, 1100);
@@ -72,7 +72,7 @@ class RenderOcrReader implements OcrReader {
   Future<String> read(CameraFrame frame) async {
     final jpeg = await compute(frameToJpeg, frame);
     if (jpeg.length > 2 * 1024 * 1024) {
-      throw const OcrFailure('الصورة كبيرة. قرّب الحاجة المكتوبة شوية.');
+      throw const OcrFailure('large_image');
     }
     try {
       final response = await _client.post(
@@ -84,14 +84,14 @@ class RenderOcrReader implements OcrReader {
         body: jpeg,
       ).timeout(const Duration(seconds: 70));
       if (response.statusCode != 200) {
-        throw const OcrFailure('خدمة القراءة مش متاحة دلوقتي. جرب تاني.');
+        throw const OcrFailure('service_unavailable');
       }
       final result = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       return (result['text'] as String? ?? '').trim();
     } on OcrFailure {
       rethrow;
     } catch (_) {
-      throw const OcrFailure('النت مش متاح أو السيرفر اتأخر. جرب تاني.');
+      throw const OcrFailure('network_unavailable');
     }
   }
 }
