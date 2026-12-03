@@ -1,12 +1,33 @@
+import 'dart:async';
+
 import 'package:ain/camera/camera_adapter.dart';
+import 'package:ain/camera/camera_frame.dart';
 import 'package:ain/camera/permission_adapter.dart';
+import 'package:ain/l10n/app_localizations.dart';
 import 'package:ain/money/money_logic.dart';
+import 'package:ain/screens/see_screen.dart';
+import 'package:ain/vision/frame_ocr.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_harness.dart';
 import 'fakes.dart';
+
+class _PendingOcrReader implements OcrReader {
+  final result = Completer<String>();
+  int requests = 0;
+  bool disposed = false;
+
+  @override
+  Future<String> read(CameraFrame frame) {
+    requests++;
+    return result.future;
+  }
+
+  @override
+  void dispose() => disposed = true;
+}
 
 void main() {
   late FakePermission permission;
@@ -152,6 +173,68 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(camera.isOpen, isTrue);
+  });
+
+  group('OCR', () {
+    Future<Harness> pumpOcrScreen(
+      WidgetTester tester,
+      _PendingOcrReader reader, {
+      required bool consent,
+    }) async {
+      final h = await pumpAin(tester);
+      await h.settings.setConsent(consent);
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppStrings.localizationsDelegates,
+        supportedLocales: AppStrings.supportedLocales,
+        home: Scaffold(body: SeeScreen(
+          gate: h.gate,
+          money: h.money,
+          settings: h.settings,
+          onStop: () {},
+          createOcrReader: () => reader,
+        )),
+      ));
+      await tester.pumpAndSettle();
+      h.camera.onFrame!(blankFrame());
+      return h;
+    }
+
+    testWidgets('does not send a camera frame without sharing consent', (tester) async {
+      final reader = _PendingOcrReader();
+      await pumpOcrScreen(tester, reader, consent: false);
+      await tapKey(tester, 'see-ocr');
+      expect(reader.requests, 0);
+      expect(find.text(s.ocrNeedsConsent), findsOneWidget);
+    });
+
+    testWidgets('reads a successful transcription with a safety message', (tester) async {
+      final reader = _PendingOcrReader();
+      final h = await pumpOcrScreen(tester, reader, consent: true);
+      await tapKey(tester, 'see-ocr');
+      expect(reader.requests, 1);
+      reader.result.complete('AIN');
+      await tester.pumpAndSettle();
+      expect(h.speaker.said.last, s.ocrTranscription('AIN'));
+      expect(find.text(s.ocrTranscription('AIN')), findsOneWidget);
+      expect(reader.disposed, isTrue);
+    });
+
+    testWidgets('backgrounding cancels OCR and a late result stays silent', (tester) async {
+      final reader = _PendingOcrReader();
+      final h = await pumpOcrScreen(tester, reader, consent: true);
+      await tapKey(tester, 'see-ocr');
+      expect(reader.requests, 1);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+      expect(reader.disposed, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      reader.result.complete('Late');
+      await tester.pumpAndSettle();
+      expect(h.speaker.said, isNot(contains(s.ocrTranscription('Late'))));
+      expect(find.textContaining('Late'), findsNothing);
+    });
   });
 
   group('الفلوس على الشاشة', () {

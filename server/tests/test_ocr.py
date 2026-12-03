@@ -1,10 +1,13 @@
 from io import BytesIO
+import subprocess
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from PIL import Image
+import pytest
 
 from main import app
+from ocr import OcrUnavailable, read_text
 
 client = TestClient(app)
 ENDPOINT = "/v1/ocr"
@@ -60,7 +63,19 @@ def test_ocr_returns_text_without_persisting():
 
 
 def test_supported_image_can_be_read_by_ocr():
-    from ocr import read_text
-    with patch("ocr.pytesseract.image_to_string", return_value="عين") as engine:
+    result = subprocess.CompletedProcess([], 0, stdout=" عين\n".encode())
+    with patch("ocr.subprocess.run", return_value=result) as engine:
         assert read_text(image_data()) == "عين"
-    engine.assert_called_once()
+    args, kwargs = engine.call_args
+    assert args[0] == ["tesseract", "stdin", "stdout", "-l", "ara+eng", "--psm", "6"]
+    with Image.open(BytesIO(kwargs["input"])) as processed:
+        assert processed.size == (80, 40)
+    assert kwargs["stderr"] == subprocess.DEVNULL
+    assert kwargs["timeout"] == 8
+    assert kwargs["check"] is True
+
+
+def test_ocr_engine_timeout_is_reported_as_unavailable():
+    with patch("ocr.subprocess.run", side_effect=subprocess.TimeoutExpired("tesseract", 8)):
+        with pytest.raises(OcrUnavailable, match="ocr_unavailable"):
+            read_text(image_data())

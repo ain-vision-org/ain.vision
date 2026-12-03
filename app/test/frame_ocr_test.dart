@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:ain/camera/camera_frame.dart';
 import 'package:ain/vision/frame_ocr.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:image/image.dart' as img;
 
 CameraFrame sampleFrame({int rotation = 0}) => CameraFrame(
@@ -32,5 +34,28 @@ void main() {
     expect(image, isNotNull);
     expect(image!.width, 2);
     expect(image.height, 4);
+  });
+
+  test('OCR sends a single JPEG to the configured endpoint without redirects', () async {
+    final reader = RenderOcrReader(client: MockClient((request) async {
+      expect(request.url.toString(), ainOcrEndpoint);
+      expect(request.method, 'POST');
+      expect(request.followRedirects, isFalse);
+      expect(request.headers['content-type'], 'image/jpeg');
+      expect(request.headers['x-ain-consent'], 'yes');
+      expect(img.decodeJpg(request.bodyBytes), isNotNull);
+      return http.Response('{"text":" AIN "}', 200);
+    }));
+    addTearDown(reader.dispose);
+    expect(await reader.read(sampleFrame()), 'AIN');
+  });
+
+  test('a server failure is surfaced as an unavailable OCR service', () async {
+    final reader = RenderOcrReader(client: MockClient((_) async => http.Response('', 503)));
+    addTearDown(reader.dispose);
+    await expectLater(
+      reader.read(sampleFrame()),
+      throwsA(isA<OcrFailure>().having((e) => e.message, 'message', 'service_unavailable')),
+    );
   });
 }

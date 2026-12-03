@@ -343,7 +343,7 @@ abstract class AppStrings {
   /// أول تشغيل، خطوة 1: جملة الموافقة (UC-01)
   ///
   /// In ar, this message translates to:
-  /// **'أهلًا. قبل ما نبدأ: الصور بتتبعت للتحليل ومابتتحفظش. موافق؟'**
+  /// **'لما تدوس «اقرأ المكتوب»، التطبيق ممكن يبعت لقطة واحدة لسيرفر القراءة. الصورة والنص مابيتخزنوش عندنا. توافق على إرسال اللقطة لما تطلب القراءة؟'**
   String get onboardingConsentText;
 
   /// أول تشغيل، خطوة 2: اختيار الصوت (T15)
@@ -1088,7 +1088,7 @@ abstract class AppStrings {
   /// نص الموافقة والخصوصية (T15، UC-01، 09-data-privacy)
   ///
   /// In ar, this message translates to:
-  /// **'الصور بتتبعت للتحليل ومابتتحفظش. لما تضيف تذكير بالكلام، الجملة بتتبعت لخدمة الصوت وGemini عشان تتفهم، والتذكيرات نفسها بتتحفظ على الموبايل بس. المايك مابيفتحش غير بعد ما تدوس. والتطبيق مابيكشفش الفلوس المزوّرة.'**
+  /// **'الفلوس والتذكيرات على الموبايل. لو وافقت هنا ودست «اقرأ المكتوب»، التطبيق بيبعت لقطة واحدة لسيرفر القراءة. الصورة والنص مابيتخزنوش عندنا. المايك بيفتح لما تدوس زر المايك، والتطبيق بيطلب التعرف على الكلام على الجهاز. لو مش متاح، تقدر تكتب الأمر. التطبيق مابيكشفش الفلوس المزوّرة.'**
   String get privacyText;
 
   /// رفض الموافقة في أول تشغيل
@@ -1100,7 +1100,7 @@ abstract class AppStrings {
   /// بعد رفض الموافقة (UC-01)
   ///
   /// In ar, this message translates to:
-  /// **'تمام. هتشتغل الفلوس والتذكيرات بس، وتقدر توافق بعدين من «للعيلة».'**
+  /// **'الفلوس والتذكيرات والأوامر المحلية لسه شغالة. تقدر تفعّل قراءة الصور من «للعيلة».'**
   String get consentRefusedNote;
 
   /// مثال الصوت لما يختار صوت أو يغيّر السرعة
@@ -1228,6 +1228,275 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'بعّد الموبايل شوية'**
   String get qualityMoveBack;
+
+  /// قراءة النص حرفيا من صورة واحدة بطلب المستخدم
+  ///
+  /// In ar, this message translates to:
+  /// **'اقرأ المكتوب'**
+  String get ocrReadButton;
+
+  /// عدم السماح بالإرسال من صفحة الخصوصية
+  ///
+  /// In ar, this message translates to:
+  /// **'قراءة المكتوب محتاجة موافقتك على إرسال الصورة للتحليل من صفحة الخصوصية.'**
+  String get ocrNeedsConsent;
+
+  /// لا توجد لقطة صالحة للقراءة
+  ///
+  /// In ar, this message translates to:
+  /// **'الكاميرا مش جاهزة. جرّب تاني.'**
+  String get ocrNoFrame;
+
+  /// أثناء OCR بعد الضغطة
+  ///
+  /// In ar, this message translates to:
+  /// **'بقرأ المكتوب.'**
+  String get ocrWorking;
+
+  /// لم يُكتشف نص في الصورة
+  ///
+  /// In ar, this message translates to:
+  /// **'مش قادر أقرا كلام واضح في الصورة. قرّب المكتوب وثبّت الموبايل.'**
+  String get ocrEmpty;
+
+  /// قراءة حرفية مع تنبيه واضح قبل أي نص مستخرج
+  ///
+  /// In ar, this message translates to:
+  /// **'القراءة الآلية ممكن تغلط. اتأكد من الأصل قبل ما تعتمد على جرعة أو تعليمات دوا. النص المقروء: {text}'**
+  String ocrTranscription(String text);
+
+  /// فشل خدمة OCR
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمة القراءة مش متاحة دلوقتي. جرّب تاني.'**
+  String get ocrUnavailable;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'قول فكرني آخد الدوا الساعة تسعة بالليل كل يوم'**
+  String get voicePrompt;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصوت مش متاح. اكتب الأمر في الخانة اللي تحت.'**
+  String get voiceUnavailable;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'نزّل اللغة العربية للتعرف على الكلام من إعدادات الموبايل، أو اكتب الأمر.'**
+  String get voiceLanguageMissing;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'سامعك'**
+  String get voiceListening;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'التعرف على الكلام مش متاح على الجهاز ده. تقدر تكتب الأمر.'**
+  String get voiceRecognizerUnavailable;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش فاهم الميعاد. قول مثلًا: فكرني آخد الدوا الساعة تسعة بالليل كل يوم. لازم تقول الصبح أو بالليل.'**
+  String get voiceInvalid;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'التذكير اتحفظ، بس محتاج تفتح أذونات التذكيرات من الإعدادات عشان يرن.'**
+  String get voiceMissingPermissions;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام. حفظت التذكير.'**
+  String get voiceSaved;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحفظ ماكملش. جرّب تاني.'**
+  String get voiceSaveFailed;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتلغى الأمر.'**
+  String get voiceCanceled;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب الأمر لو المايك مش متاح'**
+  String get voiceInputLabel;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتكلم دلوقتي'**
+  String get voiceMicButton;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'افهم الأمر المكتوب'**
+  String get voiceParseButton;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام، احفظ التذكير'**
+  String get voiceConfirmButton;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get voiceCancelButton;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصبح'**
+  String get voiceAm;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'بالليل'**
+  String get voicePm;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل يوم'**
+  String get voiceDaily;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرة واحدة'**
+  String get voiceOnce;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'هفكرك {name} الساعة {time} {period}، {repeat}. تمام؟'**
+  String voiceConfirmation(
+    String name,
+    String time,
+    String period,
+    String repeat,
+  );
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'لقطة الكاميرا غير صالحة.'**
+  String get ocrInvalid;
+
+  /// User-facing Egyptian Arabic copy for speech/OCR.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصورة كبيرة. قرّب الحاجة المكتوبة شوية.'**
+  String get ocrTooLarge;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك {count} مواعيد النهارده.'**
+  String voiceTodayTitle(String count);
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيه مواعيد تانية، افتح تذكيراتي عشان تسمعهم كلهم.'**
+  String get voiceTodayMany;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'لسه ما قلتش حاجة.'**
+  String get voiceNothingToRepeat;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'أمسح تذكير {name}؟'**
+  String voiceDeleteConfirm(String name);
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغيّر ميعاد تذكير {name} إلى {time}؟'**
+  String voiceEditConfirm(String name, String time);
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش لاقي تذكير باسم {name}.'**
+  String voiceNotFound(String name);
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'لقيت أكتر من تذكير شبه الاسم ده. افتح تذكيراتي عشان تحدد واحد.'**
+  String get voiceAmbiguous;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'قول مثلًا: غيّر ميعاد دوا الضغط الساعة تسعة بالليل.'**
+  String get voiceEditInvalid;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام، غيّرت ميعاد التذكير.'**
+  String get voiceUpdated;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'أيوه، امسح'**
+  String get voiceConfirmDeleteButton;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'أيوه، غيّر'**
+  String get voiceConfirmEditButton;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتكلم أبطأ.'**
+  String get voiceSlowerSaved;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتكلم أسرع.'**
+  String get voiceFasterSaved;
+
+  /// Local Egyptian voice command feedback.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش قادر أغيّر سرعة الكلام دلوقتي.'**
+  String get voiceCannotChangeSpeed;
+
+  /// Parser prefix for changing reminder times in local voice commands.
+  ///
+  /// In ar, this message translates to:
+  /// **'فكرني'**
+  String get voiceReminderPrefix;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

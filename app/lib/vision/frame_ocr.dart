@@ -59,35 +59,42 @@ class OcrFailure implements Exception {
 
 abstract class OcrReader {
   Future<String> read(CameraFrame frame);
+  void dispose();
 }
 
 class RenderOcrReader implements OcrReader {
   RenderOcrReader({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
+  bool _closed = false;
 
-  void dispose() => _client.close();
+  @override
+  void dispose() {
+    _closed = true;
+    _client.close();
+  }
 
   @override
   Future<String> read(CameraFrame frame) async {
     final jpeg = await compute(frameToJpeg, frame);
+    if (_closed) throw const OcrFailure('canceled');
     if (jpeg.length > 2 * 1024 * 1024) {
       throw const OcrFailure('large_image');
     }
     try {
-      final response = await _client.post(
-        Uri.parse(ainOcrEndpoint),
-        headers: <String, String>{
-          'content-type': 'image/jpeg',
-          'x-ain-consent': 'yes',
-        },
-        body: jpeg,
-      ).timeout(const Duration(seconds: 70));
+      final request = http.Request('POST', Uri.parse(ainOcrEndpoint))
+        ..followRedirects = false
+        ..headers['content-type'] = 'image/jpeg'
+        ..headers['x-ain-consent'] = 'yes'
+        ..bodyBytes = jpeg;
+      final response = await _client.send(request)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 70));
       if (response.statusCode != 200) {
         throw const OcrFailure('service_unavailable');
       }
       final result = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-      return (result['text'] as String? ?? '').trim();
+      return (result['text'] as String).trim();
     } on OcrFailure {
       rethrow;
     } catch (_) {
