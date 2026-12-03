@@ -4,6 +4,13 @@ import 'money_logic.dart';
 /// الجملة اللي بتتقال لكل نتيجة من منطق الفلوس. كل الكلمات من ملف الجمل.
 String moneyPhrase(AppStrings s, MoneySpeech speech) {
   switch (speech.kind) {
+    case MoneySpeechKind.count:
+      final total = s.moneyCountTotal(egyptianNumber(s, speech.sessionTotal!));
+      return speech.values.isEmpty
+          ? total
+          : s.moneyCountAdded(moneyPhrase(s, MoneySpeech.scene(speech.values)), total, s.moneyCountClear);
+    case MoneySpeechKind.countReady:
+      return s.moneyCountReady;
     case MoneySpeechKind.unsureCloser:
       return speech.otherBill ? s.moneyUnsureOtherCloser : s.moneyUnsureCloser;
     case MoneySpeechKind.unsureTip:

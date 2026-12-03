@@ -1229,6 +1229,66 @@ abstract class AppStrings {
   /// **'بعّد الموبايل شوية'**
   String get qualityMoveBack;
 
+  /// No description provided for @moneyCountButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'معايا كام؟'**
+  String get moneyCountButton;
+
+  /// No description provided for @moneyCountEndButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'خلّص العدّ'**
+  String get moneyCountEndButton;
+
+  /// No description provided for @moneyCountResetButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفّر العدّ'**
+  String get moneyCountResetButton;
+
+  /// No description provided for @moneyCountStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدأنا العدّ من صفر. ورّيني الورق اللي عايز تجمعه، وبعد ما تسمع المجموع شيل كل الورق قبل المجموعة اللي بعدها.'**
+  String get moneyCountStart;
+
+  /// No description provided for @moneyCountRepeatHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط عشان تسمع مجموع العدّ.'**
+  String get moneyCountRepeatHint;
+
+  /// No description provided for @moneyCountClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'شيل كل الورق من قدام الكاميرا قبل الدفعة اللي بعدها.'**
+  String get moneyCountClear;
+
+  /// No description provided for @moneyCountReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاهز للدفعة اللي بعدها.'**
+  String get moneyCountReady;
+
+  /// No description provided for @moneyCountTotal.
+  ///
+  /// In ar, this message translates to:
+  /// **'المجموع لحد دلوقتي {amount} جنيه.'**
+  String moneyCountTotal(String amount);
+
+  /// No description provided for @moneyCountFinished.
+  ///
+  /// In ar, this message translates to:
+  /// **'العدّ خلص. المجموع {amount} جنيه.'**
+  String moneyCountFinished(String amount);
+
+  /// No description provided for @moneyCountAdded.
+  ///
+  /// In ar, this message translates to:
+  /// **'{notes} {total} {next}'**
+  String moneyCountAdded(String notes, String total, String next);
+
   /// قراءة النص حرفيا من صورة واحدة بطلب المستخدم
   ///
   /// In ar, this message translates to:
@@ -1521,6 +1581,42 @@ abstract class AppStrings {
   /// In ar, this message translates to:
   /// **'فكرني'**
   String get voiceReminderPrefix;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيه قدامي؟'**
+  String get sceneButton;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'بحاول أتعرف على الحاجات اللي قدامي.'**
+  String get sceneWorking;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش متأكد من وجود حاجة واضحة. ثبت الموبايل وجرّب تاني.'**
+  String get sceneEmpty;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'التعرف على الحاجات مش متاح على الجهاز ده.'**
+  String get sceneUnavailable;
+
+  /// On-device fixed-vocabulary object detection, not safe-navigation guidance.
+  ///
+  /// In ar, this message translates to:
+  /// **'شايف: {objects}. الوصف ده مش كفاية للاعتماد عليه في الحركة.'**
+  String sceneObjects(String objects);
+
+  /// No description provided for @sceneSeparator.
+  ///
+  /// In ar, this message translates to:
+  /// **'، '**
+  String get sceneSeparator;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

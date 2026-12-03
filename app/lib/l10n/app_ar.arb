@@ -924,6 +924,43 @@
   "@qualityMoveBack": {
     "description": "الحاجة أكبر من اللقطة: مقصوصة من الناحيتين (UC-13)"
   },
+  "moneyCountButton": "معايا كام؟",
+  "moneyCountEndButton": "خلّص العدّ",
+  "moneyCountResetButton": "صفّر العدّ",
+  "moneyCountStart": "بدأنا العدّ من صفر. ورّيني الورق اللي عايز تجمعه، وبعد ما تسمع المجموع شيل كل الورق قبل المجموعة اللي بعدها.",
+  "moneyCountRepeatHint": "اضغط عشان تسمع مجموع العدّ.",
+  "moneyCountClear": "شيل كل الورق من قدام الكاميرا قبل الدفعة اللي بعدها.",
+  "moneyCountReady": "جاهز للدفعة اللي بعدها.",
+  "moneyCountTotal": "المجموع لحد دلوقتي {amount} جنيه.",
+  "@moneyCountTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyCountFinished": "العدّ خلص. المجموع {amount} جنيه.",
+  "@moneyCountFinished": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyCountAdded": "{notes} {total} {next}",
+  "@moneyCountAdded": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
   "ocrReadButton": "اقرأ المكتوب",
   "@ocrReadButton": {
     "description": "قراءة النص حرفيا من صورة واحدة بطلب المستخدم"
@@ -1158,5 +1195,31 @@
   "voiceReminderPrefix": "فكرني",
   "@voiceReminderPrefix": {
     "description": "Parser prefix for changing reminder times in local voice commands."
-  }
+  },
+  "sceneButton": "إيه قدامي؟",
+  "@sceneButton": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance."
+  },
+  "sceneWorking": "بحاول أتعرف على الحاجات اللي قدامي.",
+  "@sceneWorking": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance."
+  },
+  "sceneEmpty": "مش متأكد من وجود حاجة واضحة. ثبت الموبايل وجرّب تاني.",
+  "@sceneEmpty": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance."
+  },
+  "sceneUnavailable": "التعرف على الحاجات مش متاح على الجهاز ده.",
+  "@sceneUnavailable": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance."
+  },
+  "sceneObjects": "شايف: {objects}. الوصف ده مش كفاية للاعتماد عليه في الحركة.",
+  "@sceneObjects": {
+    "description": "On-device fixed-vocabulary object detection, not safe-navigation guidance.",
+    "placeholders": {
+      "objects": {
+        "type": "String"
+      }
+    }
+  },
+  "sceneSeparator": "، "
 }

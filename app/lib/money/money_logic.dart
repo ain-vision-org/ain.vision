@@ -47,6 +47,8 @@ class Detection {
 
 /// التطبيق يقول إيه.
 enum MoneySpeechKind {
+  count,
+  countReady,
   /// اللي قدامه دلوقتي: «دي خمسين جنيه»، أو «قدامك ورقتين بعشرين، مجموعهم أربعين جنيه».
   scene,
 
@@ -62,16 +64,19 @@ enum MoneySpeechKind {
 
 class MoneySpeech {
   /// [values]: قيمة كل ورقة واثق منها قدام الكاميرا، من الأكبر للأصغر.
-  const MoneySpeech.scene(this.values) : kind = MoneySpeechKind.scene, otherBill = false;
-  const MoneySpeech.unsureCloser({this.otherBill = false}) : kind = MoneySpeechKind.unsureCloser, values = const [];
-  const MoneySpeech.unsureTip({this.otherBill = false}) : kind = MoneySpeechKind.unsureTip, values = const [];
-  const MoneySpeech.nothing() : kind = MoneySpeechKind.nothing, values = const [], otherBill = false;
+  const MoneySpeech.scene(this.values) : kind = MoneySpeechKind.scene, otherBill = false, sessionTotal = null;
+  const MoneySpeech.unsureCloser({this.otherBill = false}) : kind = MoneySpeechKind.unsureCloser, values = const [], sessionTotal = null;
+  const MoneySpeech.unsureTip({this.otherBill = false}) : kind = MoneySpeechKind.unsureTip, values = const [], sessionTotal = null;
+  const MoneySpeech.nothing() : kind = MoneySpeechKind.nothing, values = const [], otherBill = false, sessionTotal = null;
+  const MoneySpeech.count(this.sessionTotal, [this.values = const []]) : kind = MoneySpeechKind.count, otherBill = false;
+  const MoneySpeech.countReady() : kind = MoneySpeechKind.countReady, values = const [], otherBill = false, sessionTotal = null;
 
   /// ورقة واحدة: «دي X جنيه».
   factory MoneySpeech.value(int value) => MoneySpeech.scene([value]);
 
   final MoneySpeechKind kind;
   final List<int> values;
+  final int? sessionTotal;
 
   /// «مش متأكد» على ورقة، وفيه ورقة تانية واثق منها قدام الكاميرا.
   final bool otherBill;
@@ -83,11 +88,12 @@ class MoneySpeech {
       other is MoneySpeech &&
       other.kind == kind &&
       other.otherBill == otherBill &&
+      other.sessionTotal == sessionTotal &&
       other.values.length == values.length &&
       [for (var i = 0; i < values.length; i++) other.values[i] == values[i]].every((same) => same);
 
   @override
-  int get hashCode => Object.hash(kind, otherBill, Object.hashAll(values));
+  int get hashCode => Object.hash(kind, otherBill, sessionTotal, Object.hashAll(values));
 
   @override
   String toString() => 'MoneySpeech($kind, $values${otherBill ? ', other' : ''})';
@@ -173,6 +179,26 @@ class MoneyLogic {
 
   final List<_Bill> _bills = [];
   int _nextId = 1;
+  int? _countTotal;
+  bool _presentationCounted = false;
+  Duration? _emptySince;
+  int _emptyFrames = 0;
+
+  bool get counting => _countTotal != null;
+
+  void startCount() {
+    _countTotal = 0;
+    _presentationCounted = false;
+    reset();
+  }
+
+  int endCount() {
+    final total = _countTotal ?? 0;
+    _countTotal = null;
+    _presentationCounted = false;
+    reset();
+    return total;
+  }
 
   /// من إمتى فيه تغيير في المشهد مستني يتقال.
   Duration? _pendingSince;
@@ -243,11 +269,51 @@ class MoneyLogic {
       _judge(b, now);
     }
 
-    return _speak(now);
+    if (!counting) return _speak(now);
+    final group = _countPresentation(now, hasNotes: found.isNotEmpty);
+    return [
+      ?group,
+      for (final speech in _speak(now))
+        if (speech.kind != MoneySpeechKind.scene) speech,
+    ];
+  }
+
+  MoneySpeech? _countPresentation(Duration now, {required bool hasNotes}) {
+    if (_presentationCounted) {
+      if (hasNotes) {
+        _emptySince = null;
+        _emptyFrames = 0;
+      } else {
+        _emptySince ??= now;
+        _emptyFrames++;
+        if (_emptyFrames >= settings.averageFrames && now - _emptySince! >= settings.goneAfter) {
+          reset();
+          _presentationCounted = false;
+          return const MoneySpeech.countReady();
+        }
+      }
+      return null;
+    }
+
+    final values = [
+      for (final bill in _bills)
+        if (bill.seenNow && !bill.fresh) ?bill.saidValue,
+    ]..sort((a, b) => b.compareTo(a));
+    if (values.isEmpty) return null;
+    final pending = _pendingSince;
+    if (pending != null && now - pending < settings.sceneSettle &&
+        _bills.any((bill) => bill.collecting(settings))) {
+      return null;
+    }
+    final total = values.fold(_countTotal!, (sum, value) => sum + value);
+    _countTotal = total;
+    _presentationCounted = true;
+    return MoneySpeech.count(total, values);
   }
 
   /// الضغطة على الشاشة: النتيجة الحالية على طول، من غير مهلة.
   List<MoneySpeech> repeat(Duration now) {
+    if (counting) return [MoneySpeech.count(_countTotal)];
     final values = _sceneValues();
     final unsure = _unsureBills(held: false, now: now);
     final speech = <MoneySpeech>[
@@ -268,6 +334,8 @@ class MoneyLogic {
   /// الكاميرا وقفت (التطبيق راح الخلفية أو ساب «شوف»): نبدأ من الأول لما ترجع.
   void reset() {
     _bills.clear();
+    _emptySince = null;
+    _emptyFrames = 0;
     _pendingSince = null;
     _lastValues = null;
     _lastSpoke = null;

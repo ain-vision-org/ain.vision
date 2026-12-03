@@ -7,6 +7,7 @@ import 'package:ain/l10n/app_localizations.dart';
 import 'package:ain/money/money_logic.dart';
 import 'package:ain/screens/see_screen.dart';
 import 'package:ain/vision/frame_ocr.dart';
+import 'package:ain/vision/local_objects.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,13 @@ class _PendingOcrReader implements OcrReader {
 
   @override
   void dispose() => disposed = true;
+}
+
+class _PendingSceneReader implements SceneReader {
+  final result = Completer<List<String>>();
+
+  @override
+  Future<List<String>> identify(CameraFrame frame) => result.future;
 }
 
 void main() {
@@ -86,6 +94,20 @@ void main() {
     final context = tester.element(find.text(s.permissionExplain));
     expect(Directionality.of(context), TextDirection.rtl);
     expect(Localizations.localeOf(context).languageCode, 'ar');
+  });
+
+  testWidgets('the accessible counting control starts, resets and reports the final total', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpApp(tester, CameraPermission.granted);
+    expect(find.bySemanticsLabel(s.moneyCountButton), findsOneWidget);
+    await tapKey(tester, 'see-count');
+    detector.next = const [Detection(3, 0.95)];
+    await sendFrames(tester);
+    expect(speaker.said.last, contains(s.moneyCountTotal(s.num50)));
+    await tapKey(tester, 'see-count-reset');
+    await tapKey(tester, 'see-count');
+    expect(speaker.said.last, s.moneyCountFinished(s.num0));
+    handle.dispose();
   });
 
   testWidgets('أول مرة: شرح وزرار، والإذن مابيتطلبش غير بالزرار', (tester) async {
@@ -175,11 +197,11 @@ void main() {
     expect(camera.isOpen, isTrue);
   });
 
-  group('OCR', () {
-    Future<Harness> pumpOcrScreen(
+    Future<Harness> pumpCameraScreen(
       WidgetTester tester,
       _PendingOcrReader reader, {
       required bool consent,
+      SceneReader sceneReader = const LocalObjectReader(),
     }) async {
       final h = await pumpAin(tester);
       await h.settings.setConsent(consent);
@@ -193,6 +215,7 @@ void main() {
           settings: h.settings,
           onStop: () {},
           createOcrReader: () => reader,
+          sceneReader: sceneReader,
         )),
       ));
       await tester.pumpAndSettle();
@@ -200,9 +223,39 @@ void main() {
       return h;
     }
 
+  testWidgets('object discovery works without uploading a frame or enabling consent', (tester) async {
+    final scene = _PendingSceneReader();
+    final ocr = _PendingOcrReader();
+    final h = await pumpCameraScreen(tester, ocr, consent: false, sceneReader: scene);
+    await tapKey(tester, 'see-objects');
+    expect(h.speaker.said.last, s.sceneWorking);
+    scene.result.complete(['موبايل']);
+    await tester.pumpAndSettle();
+    expect(h.speaker.said.last, s.sceneObjects('موبايل'));
+    expect(ocr.requests, 0);
+  });
+
+  testWidgets('backgrounding silences a late object detection result', (tester) async {
+    final scene = _PendingSceneReader();
+    final h = await pumpCameraScreen(tester, _PendingOcrReader(), consent: false, sceneReader: scene);
+    await tapKey(tester, 'see-objects');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pumpAndSettle();
+    scene.result.complete(['موبايل']);
+    await tester.pumpAndSettle();
+    expect(h.speaker.said, isNot(contains(s.sceneObjects('موبايل'))));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  });
+
+  group('OCR', () {
     testWidgets('does not send a camera frame without sharing consent', (tester) async {
       final reader = _PendingOcrReader();
-      await pumpOcrScreen(tester, reader, consent: false);
+      await pumpCameraScreen(tester, reader, consent: false);
       await tapKey(tester, 'see-ocr');
       expect(reader.requests, 0);
       expect(find.text(s.ocrNeedsConsent), findsOneWidget);
@@ -210,7 +263,7 @@ void main() {
 
     testWidgets('reads a successful transcription with a safety message', (tester) async {
       final reader = _PendingOcrReader();
-      final h = await pumpOcrScreen(tester, reader, consent: true);
+      final h = await pumpCameraScreen(tester, reader, consent: true);
       await tapKey(tester, 'see-ocr');
       expect(reader.requests, 1);
       reader.result.complete('AIN');
@@ -222,7 +275,7 @@ void main() {
 
     testWidgets('backgrounding cancels OCR and a late result stays silent', (tester) async {
       final reader = _PendingOcrReader();
-      final h = await pumpOcrScreen(tester, reader, consent: true);
+      final h = await pumpCameraScreen(tester, reader, consent: true);
       await tapKey(tester, 'see-ocr');
       expect(reader.requests, 1);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);

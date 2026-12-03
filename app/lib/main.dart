@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -20,6 +21,10 @@ import 'speech/speaker.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle.loadString('assets/model/efficientdet-license.txt');
+    yield LicenseEntryWithLineBreaks(['EfficientDet-Lite0 (Google)'], license);
+  });
   // بالطول بس: لقطات الكاميرا بتتلف للموديل على الاتجاه ده (frame_converter.dart).
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final settings = await MoneySettings.load();

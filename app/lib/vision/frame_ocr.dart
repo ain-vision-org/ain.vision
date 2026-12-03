@@ -5,19 +5,24 @@ import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 
 import '../camera/camera_frame.dart';
+import 'frame_quality.dart';
 
 const ainOcrEndpoint = 'https://ain-vision.onrender.com/v1/ocr';
 
 /// Convert one camera stream frame to JPEG in memory. Never capture a photo to
 /// disk and never write image data to a log.
 Uint8List frameToJpeg(CameraFrame f) {
+  return img.encodeJpg(frameToImage(f), quality: 79);
+}
+
+img.Image frameToImage(CameraFrame f, {int maxSide = 1100}) {
   final rotated = f.rotation == 90 || f.rotation == 270;
   final width = rotated ? f.height : f.width;
   final height = rotated ? f.width : f.height;
   if (width < 2 || height < 2) throw const OcrFailure('invalid_frame');
-  final scale = (1100 / (width > height ? width : height)).clamp(0.0, 1.0);
-  final outW = (width * scale).round().clamp(1, 1100);
-  final outH = (height * scale).round().clamp(1, 1100);
+  final scale = (maxSide / (width > height ? width : height)).clamp(0.0, 1.0);
+  final outW = (width * scale).round().clamp(1, maxSide);
+  final outH = (height * scale).round().clamp(1, maxSide);
   final image = img.Image(width: outW, height: outH);
   for (var y = 0; y < outH; y++) {
     final ry = (y * height ~/ outH).clamp(0, height - 1);
@@ -49,12 +54,13 @@ Uint8List frameToJpeg(CameraFrame f) {
       );
     }
   }
-  return img.encodeJpg(image, quality: 79);
+  return image;
 }
 
 class OcrFailure implements Exception {
-  const OcrFailure(this.message);
+  const OcrFailure(this.message, {this.frameProblem});
   final String message;
+  final FrameProblem? frameProblem;
 }
 
 abstract class OcrReader {
@@ -76,6 +82,10 @@ class RenderOcrReader implements OcrReader {
 
   @override
   Future<String> read(CameraFrame frame) async {
+    final check = FrameQuality(await QualitySettings.load());
+    if (_closed) throw const OcrFailure('canceled');
+    final problem = check.check(frame);
+    if (problem != null) throw OcrFailure('frame_quality', frameProblem: problem);
     final jpeg = await compute(frameToJpeg, frame);
     if (_closed) throw const OcrFailure('canceled');
     if (jpeg.length > 2 * 1024 * 1024) {
