@@ -89,6 +89,16 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('أوامر الصوت تغيّر سرعة الكلام مباشرة وتتحفظ من غير API', (tester) async {
+      final h = await pumpAin(tester, start: AinPage.settings);
+      await h.settings.setSpeed(SpeechSpeed.slower, playSample: false);
+      expect(h.settings.speed, SpeechSpeed.slower);
+      expect(h.speaker.rate, realSpeechConfig().rates[SpeechSpeed.slower]);
+      final again = AppSettings(store: h.store, speaker: FakeSpeaker(), config: realSpeechConfig(), strings: s);
+      await again.load();
+      expect(again.speed, SpeechSpeed.slower);
+    });
+
     testWidgets('الصوت: الصف بيلف على الأصوات ويسمّع مثال', (tester) async {
       final handle = tester.ensureSemantics();
       final h = await pumpAin(tester, start: AinPage.settings);
