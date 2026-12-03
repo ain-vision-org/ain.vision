@@ -80,7 +80,7 @@ class _AinShellState extends State<AinShell> {
       case AinPage.home:
         return HomeScreen(onSee: nav.openSee, onTalk: nav.openTalk);
       case AinPage.see:
-        return SeeScreen(gate: widget.gate, money: widget.money, onStop: nav.goHome);
+        return SeeScreen(gate: widget.gate, money: widget.money, onStop: nav.goHome, settings: widget.settings);
       case AinPage.talk:
         return TalkScreen(onClose: nav.goHome, reminders: widget.reminders);
       case AinPage.reminders:
