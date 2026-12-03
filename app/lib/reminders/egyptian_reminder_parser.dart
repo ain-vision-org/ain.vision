@@ -17,10 +17,10 @@ class ParsedReminder {
 
   String get confirmation {
     final h = hour % 12 == 0 ? 12 : hour % 12;
-    final mm = minute == 0 ? '' : ':\u0024{minute.toString().padLeft(2, '0')}';
+    final mm = minute == 0 ? '' : ':${minute.toString().padLeft(2, '0')}';
     final when = hour >= 12 ? 'بالليل' : 'الصبح';
     final recurring = repeat == ReminderRepeat.daily ? 'كل يوم' : 'مرة واحدة';
-    return 'هفكرك \u0024name الساعة \u0024h\u0024mm \u0024when، \u0024recurring. تمام؟';
+    return 'هفكرك $name الساعة $h$mm $when، $recurring. تمام؟';
   }
 }
 
@@ -45,7 +45,7 @@ class EgyptianReminderParser {
     // the user's requested hour.
     final western = input.replaceAllMapped(
       RegExp(r'[٠-٩]'),
-      (m) => '\u0024{ '٠١٢٣٤٥٦٧٨٩'.indexOf(m.group(0)!) }',
+      (m) => '${ '٠١٢٣٤٥٦٧٨٩'.indexOf(m.group(0)!) }',
     );
     final text = western
         .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
