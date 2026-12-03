@@ -142,7 +142,7 @@ class _SeeScreenState extends State<SeeScreen> with WidgetsBindingObserver {
     try {
       final labels = await _objects.identify(frame);
       if (!mounted) return;
-      final message = labels.isEmpty ? s.sceneEmpty : s.sceneObjects(labels.join('، '));
+      final message = labels.isEmpty ? s.sceneEmpty : s.sceneObjects(labels.join(' / '));
       setState(() => _ocrNote = message);
       await money.speaker.say(message);
     } catch (_) {
