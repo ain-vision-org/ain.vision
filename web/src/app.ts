@@ -1,5 +1,6 @@
 // الشاشات (W02، قرار 25): الرئيسية فيها «شوف» و«اتكلم»، والكاميرا بتفتح في «شوف» بس.
-import { askAi, type AiFailure } from './ai/gemini';
+import { askAi, askAiCommand, type AiFailure, type VoiceCommandResult } from './ai/gemini';
+import { resolveAction } from './assistant/intent';
 import { MoneyDetector } from './money/detector';
 import { MoneyLogic, type MoneySpeech } from './money/logic';
 import { egyptianNumber, moneyPhrase } from './money/phrases';
@@ -7,16 +8,11 @@ import { moneySettings } from './money/settings';
 import type { ParsedReminder, Reminder } from './reminders/types';
 import { browserStorage, Settings, type Speed } from './settings';
 import { listenOnce, micSupported } from './speech/listen';
+import { recordUtterance } from './speech/recorder';
 import { browserSynth, Speaker } from './speech/speaker';
 import { t } from './strings';
 import config from './config.json';
-import {
-  parseReminder,
-  parseVoiceCommand,
-  ReminderScheduler,
-  ReminderStore,
-  todayReminders,
-} from './talk/reminders-adapter';
+import { ReminderScheduler, ReminderStore, todayReminders } from './reminders';
 import { button, el } from './ui/dom';
 import { Camera, toJpegBase64 } from './vision/camera';
 import { readLocally } from './vision/ocr';
@@ -71,70 +67,56 @@ function consentScreen(next: () => void) {
   show(s);
 }
 
-// ───────────── الرئيسية
+// ───────────── الشاشة الوحيدة: الكاميرا + الكلام بضغطة في أي حتة (طلب صاحب المشروع: من غير زراير)
 
-function home() {
-  const s = el('section', { className: 'screen' },
-    el('h1', { textContent: t('webAppName'), tabIndex: -1 }),
-    button(t('seeButton'), see, 'huge'),
-    button(t('talkButton'), talk, 'huge'),
-    el('div', { className: 'row' },
-      button(t('webRemindersTitle'), remindersScreen, 'secondary'),
-      button(t('webSettings'), settingsScreen, 'secondary'),
-    ),
-    message,
-  );
-  show(s);
-  message.textContent = t('webHomeHint');
+function beep() {
+  try {
+    const ctx = new AudioContext();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = 880;
+    g.gain.value = 0.15;
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.12);
+    o.onended = () => void ctx.close();
+  } catch {
+    // مفيش صوت: الهزّة كفاية.
+  }
+  navigator.vibrate?.(60);
 }
 
-// ───────────── «شوف»: الفلوس + معايا كام؟ + اقرأ المكتوب + إيه قدامي؟
+function timeWords(hour: number, minute: number) {
+  const h = hour % 12 === 0 ? 12 : hour % 12;
+  const time = minute === 0 ? egyptianNumber(h) : `${h}:${String(minute).padStart(2, '0')}`;
+  return { time, period: t(hour >= 12 ? 'voicePm' : 'voiceAm') };
+}
 
 function see() {
   const camera = new Camera();
   const logic = new MoneyLogic(money);
   let running = true;
   let paused = false;
+  let busy = false;
   let checking = false;
+  let listening: { stop: () => void; abort: () => void } | null = null;
+  let pending: { kind: 'add'; p: ParsedReminder } | { kind: 'delete'; r: Reminder } | null = null;
   const clock = () => performance.now() / 1000;
 
-  const countBtn = button(t('moneyCountButton'), () => {
-    if (logic.counting) {
-      speaker.say(t('moneyCountFinished', { amount: egyptianNumber(logic.endCount()) }), 'user');
-    } else {
-      logic.startCount();
-      speaker.say(t('moneyCountStart'), 'user');
-    }
-    countBtn.textContent = t(logic.counting ? 'moneyCountEndButton' : 'moneyCountButton');
-    resetBtn.hidden = !logic.counting;
-  }, 'secondary');
-  const resetBtn = button(t('moneyCountResetButton'), () => {
-    logic.startCount();
-    speaker.say(t('moneyCountStart'), 'user');
-  }, 'secondary');
-  resetBtn.hidden = true;
-
-  const tap = button(t('seeRepeatHint'), () => sayMoney(logic.repeat(clock()), 'user'), 'tap');
+  const hint = el('p', { className: 'sr', textContent: t('webTapToTalk') });
+  const tap = button(t('webTapToTalk'), () => void onTap(), 'tap');
   tap.style.opacity = '0';
-
-  const s = el('section', { className: 'screen see' },
-    camera.video,
-    tap,
-    el('div', { className: 'panel' },
-      message,
-      el('div', { className: 'row' }, countBtn, resetBtn),
-      el('div', { className: 'row' },
-        button(t('ocrReadButton'), () => void read(), 'secondary'),
-        button(t('sceneButton'), () => void scene(), 'secondary'),
-      ),
-      button(t('stopButton'), home),
-    ),
+  const links = el('div', { className: 'corner' },
+    el('a', { href: '#', textContent: t('webRemindersTitle'), onclick: (e: Event) => { e.preventDefault(); remindersScreen(); } }),
+    el('a', { href: '#', textContent: t('webSettings'), onclick: (e: Event) => { e.preventDefault(); settingsScreen(); } }),
   );
-  // التطبيق راح الخلفية: الكاميرا تقفل، ولما يرجع تفتح تاني وتقول إنها شغالة (11-edge-cases).
+  const s = el('section', { className: 'screen see' }, camera.video, tap, links, el('div', { className: 'panel' }, hint, message));
+
   const onVisibility = async () => {
     if (!running) return;
     if (document.hidden) {
       paused = true;
+      listening?.abort();
       camera.stop();
       logic.reset();
     } else if (!camera.running) {
@@ -148,6 +130,7 @@ function see() {
   show(s, () => {
     running = false;
     document.removeEventListener('visibilitychange', onVisibility);
+    listening?.abort();
     camera.stop();
     speaker.stop();
   });
@@ -156,6 +139,139 @@ function see() {
     if (list.length) speaker.say(list.map(moneyPhrase).join('. '), priority);
   }
 
+  // ── الكلام: ضغطة واحدة = جملة واحدة (قرار 26). ضغطة تانية وهو سامع = خلّصت كلامي.
+  async function onTap() {
+    if (listening) return listening.stop();
+    if (busy) return speaker.say(t('webStillWorking'), 'user');
+    speaker.stop();
+    paused = true;
+    message.textContent = t('webListeningShown');
+    beep();
+    try {
+      const transcript = await hear();
+      if (transcript === null || !running) return;
+      await act(transcript.text, transcript.ai);
+    } finally {
+      listening = null;
+      if (!busy) paused = false;
+    }
+  }
+
+  /** Gemini بيسمع لو فيه نت وموافقة، وإلا مايك كروم. */
+  async function hear(): Promise<{ text: string; ai: VoiceCommandResult | null } | null> {
+    if (canUseAi()) {
+      const rec = recordUtterance();
+      listening = rec;
+      const r = await rec.result;
+      listening = null;
+      if (!r.ok) {
+        if (r.reason === 'denied') speaker.say(t('webMicDenied'), 'user');
+        else if (r.reason === 'silence') speaker.say(t('webTalkNotHeard'), 'user');
+        else if (r.reason === 'unsupported') return browserHear();
+        return null;
+      }
+      speaker.say(t('webAiWorking'), 'user');
+      const ai = await askAiCommand(r.wavBase64);
+      if (!ai.ok) {
+        speaker.say(ai.reason === 'busy' ? t('webAiBusy') : t('webVoiceFailed'), 'user');
+        return null;
+      }
+      if (!ai.value.transcript) {
+        speaker.say(t('webTalkNotHeard'), 'user');
+        return null;
+      }
+      return { text: ai.value.transcript, ai: ai.value };
+    }
+    return browserHear();
+  }
+
+  async function browserHear() {
+    if (!micSupported()) {
+      speaker.say(t('webTalkMicUnsupported'), 'user');
+      return null;
+    }
+    const l = listenOnce();
+    listening = { stop: l.abort, abort: l.abort };
+    const r = await l.result;
+    listening = null;
+    if (!r.ok) {
+      speaker.say(t(r.reason === 'denied' ? 'webMicDenied' : 'webTalkNotHeard'), 'user');
+      return null;
+    }
+    return { text: r.text, ai: null };
+  }
+
+  async function act(text: string, ai: VoiceCommandResult | null) {
+    const a = resolveAction(text, ai);
+    if (pending && (a.kind === 'yes' || a.kind === 'no')) {
+      const p = pending;
+      pending = null;
+      if (a.kind === 'no') return speaker.say(t('webTalkCancelled'), 'user');
+      if (p.kind === 'add') {
+        store.add(p.p, new Date());
+        return speaker.say(t('webTalkSaved'), 'user');
+      }
+      store.remove(p.r.id);
+      return speaker.say(t('webTalkDeleted', { name: p.r.name }), 'user');
+    }
+    pending = null;
+    switch (a.kind) {
+      case 'read':
+        return read();
+      case 'describe':
+        return scene();
+      case 'count':
+        logic.startCount();
+        return speaker.say(t('moneyCountStart'), 'user');
+      case 'end_count':
+        if (!logic.counting) return speaker.say(t('webCountNotStarted'), 'user');
+        return speaker.say(t('moneyCountFinished', { amount: egyptianNumber(logic.endCount()) }), 'user');
+      case 'repeat':
+        if (speaker.last) return speaker.repeat();
+        return sayMoney(logic.repeat(clock()), 'user');
+      case 'time': {
+        const now = new Date();
+        const w = timeWords(now.getHours(), now.getMinutes());
+        return speaker.say(t('webTalkTime', { time: `${w.time} ${w.period}` }), 'user');
+      }
+      case 'today': {
+        const list = todayReminders(store.list(), new Date());
+        if (!list.length) return speaker.say(t('webTalkTodayNone'), 'user');
+        const items = list.map((r) => t('webTalkTodayItem', { name: r.name, ...timeWords(r.hour, r.minute) }));
+        return speaker.say(t('webTalkToday', { items: items.join(t('sceneSeparator') + ' ') }), 'user');
+      }
+      case 'faster':
+        settings.faster();
+        return speaker.say(t('webTalkFaster'), 'user');
+      case 'slower':
+        settings.slower();
+        return speaker.say(t('webTalkSlower'), 'user');
+      case 'help':
+        return speaker.say(t('webVoiceHelp'), 'user');
+      case 'reminder': {
+        pending = { kind: 'add', p: a.reminder };
+        const w = timeWords(a.reminder.hour, a.reminder.minute);
+        return speaker.say(t('voiceConfirmation', {
+          name: a.reminder.name, time: w.time, period: w.period,
+          repeat: t(a.reminder.repeat === 'daily' ? 'voiceDaily' : 'voiceOnce'),
+        }) + ' ' + t('webTapToTalk'), 'user');
+      }
+      case 'reminder_needs_period':
+        return speaker.say(t('webReminderNeedPeriod', { name: a.name }), 'user');
+      case 'delete': {
+        const r = store.findByName(a.name)[0];
+        if (!r) return speaker.say(t('webTalkNotFound', { name: a.name }), 'user');
+        pending = { kind: 'delete', r };
+        return speaker.say(t('webTalkDeleteAsk', { name: r.name }), 'user');
+      }
+      case 'yes':
+      case 'no':
+      case 'unknown':
+        return speaker.say(`${t('webTalkHeard', { text })} ${t('webVoiceHelp')}`, 'user');
+    }
+  }
+
+  // ── الفلوس: شغالة لوحدها طول ما الكاميرا مفتوحة.
   async function reviewUnsure() {
     // Gemini بيراجع بس: لو قال نفس قيمة الموديل الورقة بتتقال، غير كده تفضل «مش متأكد» (قرار ثابت).
     if (checking || !canUseAi()) return;
@@ -174,7 +290,7 @@ function see() {
       if (!paused && detector.loaded) {
         const dets = await detector.detect(camera.video, camera.width, camera.height);
         if (!running) break;
-        if (dets) {
+        if (dets && !paused) {
           const out = logic.update(dets, clock());
           sayMoney(out);
           if (out.some((x) => x.kind === 'unsureCloser' || x.kind === 'unsureTip')) void reviewUnsure();
@@ -184,16 +300,18 @@ function see() {
     }
   }
 
-  let busy = false;
-  async function withFrame(work: (frame: HTMLCanvasElement) => Promise<void>) {
+  // ── القراية والوصف: صورة كاملة الجودة.
+  async function withPhoto(work: (frame: HTMLCanvasElement) => Promise<void>) {
     if (busy) return speaker.say(t('webStillWorking'), 'user');
-    const frame = camera.grab(config.read_frame_px);
-    if (!frame) return speaker.say(t('ocrNoFrame'), 'user');
-    const problem = checkCanvas(frame);
-    if (problem) return speaker.say(t(qualityPhraseKey[problem]), 'user');
-    paused = true;
     busy = true;
+    paused = true;
     try {
+      const frame = await camera.photo(config.read_frame_px);
+      if (!frame) return speaker.say(t('ocrNoFrame'), 'user');
+      const problem = checkCanvas(frame);
+      // المتغطية والضلمة مالهاش لازمة تتبعت. المهزوزة بنقول عليها ونكمّل.
+      if (problem === 'covered' || problem === 'dark') return speaker.say(t(qualityPhraseKey[problem]), 'user');
+      if (problem === 'blurry') speaker.say(t(qualityPhraseKey[problem]), 'user');
       await work(frame);
     } finally {
       busy = false;
@@ -203,16 +321,15 @@ function see() {
   }
 
   async function read() {
-    await withFrame(async (frame) => {
+    await withPhoto(async (frame) => {
       if (canUseAi()) {
         speaker.say(t('webAiWorking'), 'user');
         const r = await askAi('read', toJpegBase64(frame, 0.85));
         if (!running) return;
         if (r.ok) return speaker.say(r.value ? t('ocrTranscription', { text: r.value }) : t('ocrEmpty'), 'answer');
-        speaker.say(t('webAiFailedLocal'), 'answer');
-      } else {
-        speaker.say(t('webOcrLocalWorking'), 'user');
+        speaker.say(r.reason === 'busy' ? t('webAiBusy') : t('webAiFailedLocal'), 'answer');
       }
+      speaker.say(t('webOcrOfflineWeak'), 'answer');
       try {
         const text = await readLocally(frame);
         if (running) speaker.say(text ? t('ocrTranscription', { text }) : t('ocrEmpty'), 'answer');
@@ -224,7 +341,7 @@ function see() {
 
   async function scene() {
     if (!canUseAi()) return speaker.say(t('webSceneNeedsAi'), 'user');
-    await withFrame(async (frame) => {
+    await withPhoto(async (frame) => {
       speaker.say(t('webAiWorking'), 'user');
       const r = await askAi('scene', toJpegBase64(frame, 0.8));
       if (!running) return;
@@ -238,138 +355,12 @@ function see() {
     if (!running) return camera.stop();
     if (cam !== 'ok') return speaker.say(t(cam === 'denied' ? 'webCameraDenied' : 'webCameraUnavailable'), 'user');
     if (!detector.loaded) {
-      speaker.say(t('webLoadingModel'), 'user');
+      message.textContent = t('webLoadingModel');
       if (!(await detector.load())) return speaker.say(t('webModelFailed'), 'user');
-      if (running) speaker.say(t('webModelReady'), 'user');
     }
+    if (running) speaker.say(t('webSeeIntro'), 'user');
     void loop();
   })();
-}
-
-// ───────────── «اتكلم»: أوامر وتذكيرات بالكلام أو بالكتابة
-
-function timeWords(hour: number, minute: number) {
-  const h = hour % 12 === 0 ? 12 : hour % 12;
-  const time = minute === 0 ? egyptianNumber(h) : `${h}:${String(minute).padStart(2, '0')}`;
-  return { time, period: t(hour >= 12 ? 'voicePm' : 'voiceAm') };
-}
-
-function talk() {
-  let pending: { kind: 'add'; p: ParsedReminder } | { kind: 'delete'; r: Reminder } | null = null;
-  const input = el('input', { type: 'text', placeholder: t('webTalkType'), label: t('webTalkType') });
-  const yesNo = el('div', { className: 'row' },
-    button(t('webTalkYes'), () => answer(true)),
-    button(t('webTalkNo'), () => answer(false), 'secondary'),
-  );
-  yesNo.hidden = true;
-
-  let open = true;
-  let stopListening: (() => void) | null = null;
-  const mic = button(t('webTalkMic'), async () => {
-    if (!micSupported()) return speaker.say(t('webTalkMicUnsupported'), 'user');
-    if (stopListening) return; // مستني الكلام خلاص
-    speaker.stop();
-    mic.textContent = t('webTalkListen');
-    const l = listenOnce();
-    stopListening = l.abort;
-    const r = await l.result;
-    stopListening = null;
-    if (!open) return;
-    mic.textContent = t('webTalkMic');
-    if (!r.ok) {
-      return speaker.say(t(r.reason === 'denied' ? 'webTalkMicDenied' : r.reason === 'unsupported' ? 'webTalkMicUnsupported' : 'webTalkNotHeard'), 'user');
-    }
-    handle(r.text);
-  }, 'huge');
-
-  const form = el('form', {}, el('div', { className: 'row' }, input, button(t('webTalkSend'), () => form.requestSubmit())));
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = input.value.trim();
-    input.value = '';
-    if (text) handle(text);
-  });
-
-  show(el('section', { className: 'screen' },
-    el('h1', { textContent: t('talkButton'), tabIndex: -1 }),
-    mic, message, yesNo, form,
-    button(t('closeButton'), home, 'secondary'),
-  ), () => {
-    open = false;
-    stopListening?.();
-    speaker.stop();
-  });
-  message.textContent = t('webTalkHint');
-
-  function ask(text: string) {
-    yesNo.hidden = false;
-    speaker.say(text, 'user');
-  }
-
-  function answer(yes: boolean) {
-    yesNo.hidden = true;
-    const p = pending;
-    pending = null;
-    if (!p || !yes) return speaker.say(t('webTalkCancelled'), 'user');
-    if (p.kind === 'add') {
-      store.add(p.p, new Date());
-      speaker.say(t('webTalkSaved'), 'user');
-    } else {
-      store.remove(p.r.id);
-      speaker.say(t('webTalkDeleted', { name: p.r.name }), 'user');
-    }
-  }
-
-  function handle(text: string) {
-    yesNo.hidden = true;
-    if (pending) {
-      if (/^(اه|آه|ايوه|أيوه|ايوة|أيوة|تمام|ماشي|نعم)/.test(text.trim())) return answer(true);
-      if (/^(لا|لأ|لاء|مش عايز)/.test(text.trim())) return answer(false);
-      pending = null;
-    }
-    const cmd = parseVoiceCommand(text);
-    if (cmd) {
-      switch (cmd.kind) {
-        case 'time': {
-          const now = new Date();
-          const w = timeWords(now.getHours(), now.getMinutes());
-          return speaker.say(t('webTalkTime', { time: `${w.time} ${w.period}` }), 'user');
-        }
-        case 'help':
-          return speaker.say(t('webTalkHelp'), 'user');
-        case 'repeat':
-          return speaker.last ? speaker.repeat() : speaker.say(t('webTalkNothingToRepeat'), 'user');
-        case 'faster':
-          settings.faster();
-          return speaker.say(t('webTalkFaster'), 'user');
-        case 'slower':
-          settings.slower();
-          return speaker.say(t('webTalkSlower'), 'user');
-        case 'today': {
-          const list = todayReminders(store.list(), new Date());
-          if (!list.length) return speaker.say(t('webTalkTodayNone'), 'user');
-          const items = list.map((r) => t('webTalkTodayItem', { name: r.name, ...timeWords(r.hour, r.minute) }));
-          return speaker.say(t('webTalkToday', { items: items.join(t('sceneSeparator') + ' ') }), 'user');
-        }
-        case 'delete': {
-          const r = store.findByName(cmd.argument ?? '')[0];
-          if (!r) return speaker.say(t('webTalkNotFound', { name: cmd.argument ?? '' }), 'user');
-          pending = { kind: 'delete', r };
-          return ask(t('webTalkDeleteAsk', { name: r.name }));
-        }
-        case 'edit':
-          return speaker.say(t('webTalkEditHint', { name: cmd.argument ?? '' }), 'user');
-      }
-    }
-    const p = parseReminder(text);
-    if (p) {
-      pending = { kind: 'add', p };
-      const w = timeWords(p.hour, p.minute);
-      return ask(t('voiceConfirmation', { name: p.name, time: w.time, period: w.period, repeat: t(p.repeat === 'daily' ? 'voiceDaily' : 'voiceOnce') }));
-    }
-    // نقول اللي سمعناه عشان المستخدم يعرف المايك فهم إيه.
-    speaker.say(`${t('webTalkHeard', { text })} ${t('webTalkUnknown')}`, 'user');
-  }
 }
 
 // ───────────── تذكيراتي
@@ -398,7 +389,7 @@ function remindersScreen() {
     list,
     el('p', { textContent: t('webReminderNotifyAsk') }),
     notify,
-    button(t('webBack'), home, 'secondary'),
+    button(t('webBack'), see, 'secondary'),
   ));
 }
 
@@ -428,7 +419,7 @@ function settingsScreen() {
     consent,
     el('p', { textContent: t('webConsentText') }),
     el('p', { textContent: t('webSettingsAbout') }),
-    button(t('webBack'), home, 'secondary'),
+    button(t('webBack'), see, 'secondary'),
   ));
 }
 
@@ -452,6 +443,6 @@ function ring(r: Reminder) {
 export function start(container: HTMLElement) {
   root = container;
   new ReminderScheduler(store, ring).start();
-  if (settings.consent === null) consentScreen(home);
-  else home();
+  if (settings.consent === null) consentScreen(see);
+  else see();
 }

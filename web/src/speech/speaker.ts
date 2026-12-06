@@ -29,6 +29,7 @@ export class Speaker {
       return;
     }
     const item = { text, priority };
+    this.show(text, false); // يظهر على طول حتى لو الصوت مستني دوره.
     const cur = this.current;
     if (cur && rank[cur.priority] > rank[priority]) {
       // الفلوس بتتغيّر بسرعة: آخر جملة فلوس بس هي اللي تستنى.
@@ -57,13 +58,23 @@ export class Speaker {
     this.current = item;
     this.show(item.text, false);
     this.synth.cancel();
-    this.synth.speak(item.text, this.rate(), () => {
+    const done = () => {
       if (my !== this.token) return; // جملة قديمة اتلغت: نهايتها متأخرة ومالهاش دعوة باللي شغال دلوقتي.
+      this.token++;
+      clearTimeout(guard);
       this.current = null;
       const next = this.queue.shift();
       if (next) this.play(next);
-    });
+    };
+    // كروم على أندرويد ساعات مابيبعتش «خلصت»: بعد الوقت التقريبي للجملة بنكمّل لوحدنا عشان الطابور مايقفش.
+    const guard = setTimeout(done, maxSpeechMs(item.text, this.rate()));
+    this.synth.speak(item.text, this.rate(), done);
   }
+}
+
+/** أقصى وقت ممكن تاخده الجملة: حوالي 12 حرف في الثانية بالسرعة العادية، وضعفها كهامش. */
+export function maxSpeechMs(text: string, rate: number): number {
+  return 3000 + (text.length / (12 * Math.max(rate, 0.3))) * 1000 * 2;
 }
 
 /** speechSynthesis بتاع المتصفح بصوت عربي (مصري لو موجود). */

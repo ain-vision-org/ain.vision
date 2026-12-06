@@ -35,3 +35,31 @@ export async function askAi<T extends 'read' | 'scene' | 'money'>(
     clearTimeout(timer);
   }
 }
+
+export interface VoiceCommandResult {
+  transcript: string;
+  intent: string;
+  reminder: { name: string; hour: number | null; minute: number; daily: boolean } | null;
+}
+
+/** الصوت (WAV base64) ← كلام المستخدم وهو عايز إيه. */
+export async function askAiCommand(wavBase64: string, fetcher: typeof fetch = fetch): Promise<AiResult<VoiceCommandResult>> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, reason: 'offline' };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
+  try {
+    const r = await fetcher('/api/ai', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ task: 'command', audio: wavBase64 }),
+    });
+    if (r.status === 429) return { ok: false, reason: 'busy' };
+    if (!r.ok) return { ok: false, reason: 'failed' };
+    return { ok: true, value: (await r.json()) as VoiceCommandResult };
+  } catch {
+    return { ok: false, reason: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'failed' };
+  } finally {
+    clearTimeout(timer);
+  }
+}

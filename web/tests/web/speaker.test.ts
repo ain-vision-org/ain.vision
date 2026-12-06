@@ -60,3 +60,26 @@ describe('speaker priorities', () => {
     expect(shown).toEqual([['دي خمسين جنيه', true]]);
   });
 });
+
+describe('speaker when the phone never reports the end', () => {
+  it('moves on to the waiting sentence after the sentence time', async () => {
+    const { vi } = await import('vitest');
+    vi.useFakeTimers();
+    const spoken: string[] = [];
+    const s = new Speaker({ available: true, cancel: () => undefined, speak: (t) => void spoken.push(t) }, () => 1, () => undefined);
+    s.say('بشوفهالك', 'user');
+    s.say('مكتوب: بانادول 500 مجم', 'answer');
+    expect(spoken).toEqual(['بشوفهالك']);
+    vi.advanceTimersByTime(10_000);
+    expect(spoken).toEqual(['بشوفهالك', 'مكتوب: بانادول 500 مجم']);
+    vi.useRealTimers();
+  });
+
+  it('shows a waiting sentence on screen right away', () => {
+    const shown: string[] = [];
+    const s = new Speaker({ available: true, cancel: () => undefined, speak: () => undefined }, () => 1, (t) => void shown.push(t));
+    s.say('بشوفهالك', 'user');
+    s.say('النتيجة', 'answer');
+    expect(shown).toContain('النتيجة');
+  });
+});

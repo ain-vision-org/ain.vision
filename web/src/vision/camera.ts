@@ -20,7 +20,7 @@ export class Camera {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
       });
       this.video.srcObject = this.stream;
       await this.video.play();
@@ -36,6 +36,30 @@ export class Camera {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     this.video.srcObject = null;
+  }
+
+  /**
+   * صورة كاملة الجودة للقراية (ImageCapture في كروم أندرويد = نفس جودة زرار التصوير).
+   * لو المتصفح مابيدعمهاش: لقطة من الفيديو. في الذاكرة بس.
+   */
+  async photo(maxSide: number): Promise<HTMLCanvasElement | null> {
+    const track = this.stream?.getVideoTracks()[0];
+    const IC = (globalThis as unknown as { ImageCapture?: new (t: MediaStreamTrack) => { takePhoto(): Promise<Blob> } }).ImageCapture;
+    if (track && IC) {
+      try {
+        const bmp = await createImageBitmap(await new IC(track).takePhoto());
+        const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * scale);
+        c.height = Math.round(bmp.height * scale);
+        c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+        bmp.close();
+        return c;
+      } catch {
+        // بعض الموبايلات بترفض takePhoto: نرجع للقطة من الفيديو.
+      }
+    }
+    return this.grab(maxSide);
   }
 
   /** لقطة واحدة في الذاكرة (لـ القراية أو Gemini). [crop] من 0 لـ 1 لو عايزين حتة بس. */

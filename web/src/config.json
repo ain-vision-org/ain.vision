@@ -5,5 +5,9 @@
   "local_ocr_timeout_ms": 60000,
   "money_frame_gap_ms": 120,
   "money_review_crop_px": 640,
-  "read_frame_px": 1600
+  "read_frame_px": 2048,
+  "voice_rms_threshold": 0.015,
+  "voice_silence_ms": 1200,
+  "voice_wait_ms": 5000,
+  "voice_max_ms": 8000
 }

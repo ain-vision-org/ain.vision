@@ -40,3 +40,6 @@ ul.list li button { width: auto; min-height: 64px; font-size: 20px; }
 .ring { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; justify-content: center; gap: var(--gap); padding: var(--pad); z-index: 10; }
 .ring h1 { font-size: 48px; text-align: center; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* روابط صغيرة للعيلة فوق في الركن. الشاشة كلها غير كده زرار واحد للكلام. */
+.see .corner { position: absolute; top: 12px; inset-inline-start: 12px; display: flex; gap: 16px; z-index: 2; }
+.see .corner a { color: var(--text2); font-size: 16px; background: var(--overlay); padding: 6px 10px; border-radius: 10px; text-decoration: none; }

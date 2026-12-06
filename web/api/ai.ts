@@ -7,7 +7,39 @@ export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 export const TIMEOUT_MS = 20000;
 export const MAX_IMAGE_CHARS = 3_000_000;
 
-type Task = 'read' | 'scene' | 'money';
+type Task = 'read' | 'scene' | 'money' | 'command';
+
+export const INTENTS = ['read', 'describe', 'count', 'end_count', 'repeat', 'time', 'today', 'reminder', 'delete_reminder', 'yes', 'no', 'faster', 'slower', 'help', 'unknown'] as const;
+export type Intent = (typeof INTENTS)[number];
+
+export interface CommandResult {
+  transcript: string;
+  intent: Intent;
+  reminder: { name: string; hour: number | null; minute: number; daily: boolean } | null;
+}
+
+/** رد Gemini على الصوت ← نتيجة مضمونة الشكل. أي حاجة غريبة = unknown. */
+export function parseCommand(text: string): CommandResult {
+  const empty: CommandResult = { transcript: '', intent: 'unknown', reminder: null };
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return empty;
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(m[0]);
+  } catch {
+    return empty;
+  }
+  const transcript = typeof raw.transcript === 'string' ? raw.transcript.slice(0, 300) : '';
+  const intent = (INTENTS as readonly string[]).includes(raw.intent as string) ? (raw.intent as Intent) : 'unknown';
+  let reminder: CommandResult['reminder'] = null;
+  const r = raw.reminder as Record<string, unknown> | null | undefined;
+  if (r && typeof r === 'object' && typeof r.name === 'string' && r.name.trim()) {
+    const hour = typeof r.hour === 'number' && Number.isInteger(r.hour) && r.hour >= 0 && r.hour <= 23 ? r.hour : null;
+    const minute = typeof r.minute === 'number' && Number.isInteger(r.minute) && r.minute >= 0 && r.minute <= 59 ? r.minute : 0;
+    reminder = { name: r.name.trim().slice(0, 80), hour, minute, daily: r.daily === true };
+  }
+  return { transcript, intent, reminder };
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -29,16 +61,18 @@ export async function handle(req: Request, env: Record<string, string | undefine
   const key = env.GEMINI_API_KEY;
   if (!key) return json({ error: 'not_configured' }, 503);
 
-  let body: { task?: string; image?: string };
+  let body: { task?: string; image?: string; audio?: string };
   try {
     body = await req.json();
   } catch {
     return json({ error: 'bad_request' }, 400);
   }
   const task = body.task as Task;
-  if (!['read', 'scene', 'money'].includes(task)) return json({ error: 'bad_request' }, 400);
-  if (typeof body.image !== 'string' || body.image.length < 100) return json({ error: 'bad_request' }, 400);
-  if (body.image.length > MAX_IMAGE_CHARS) return json({ error: 'too_large' }, 413);
+  if (!['read', 'scene', 'money', 'command'].includes(task)) return json({ error: 'bad_request' }, 400);
+  const media = task === 'command' ? body.audio : body.image;
+  if (typeof media !== 'string' || media.length < 100) return json({ error: 'bad_request' }, 400);
+  if (media.length > MAX_IMAGE_CHARS) return json({ error: 'too_large' }, 413);
+  const mime = task === 'command' ? 'audio/wav' : 'image/jpeg';
 
   const model = env.GEMINI_MODEL || DEFAULT_MODEL;
   const controller = new AbortController();
@@ -49,8 +83,8 @@ export async function handle(req: Request, env: Record<string, string | undefine
       signal: controller.signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompts[task] }, { inline_data: { mime_type: 'image/jpeg', data: body.image } }] }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: task === 'money' ? 30 : 600 },
+        contents: [{ parts: [{ text: prompts[task] }, { inline_data: { mime_type: mime, data: media } }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: task === 'money' ? 30 : 600, ...(task === 'command' ? { responseMimeType: 'application/json' } : {}) },
       }),
     });
     if (r.status === 429) return json({ error: 'busy' }, 429);
@@ -58,6 +92,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
     const data = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
     if (task === 'money') return json({ value: parseMoney(text) });
+    if (task === 'command') return json(parseCommand(text));
     if (!text || text === 'EMPTY') return json({ text: '' });
     return json({ text });
   } catch {
