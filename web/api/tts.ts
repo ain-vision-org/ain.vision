@@ -50,7 +50,15 @@ export function pcmToWav(pcm: Uint8Array, rate: number): Uint8Array {
   return out;
 }
 
+/** موديل الصوت ساعات بيرجّع رد من غير صوت: بنجرّب مرة كمان قبل ما نرجع لصوت الموبايل. */
 export async function handle(req: Request, env: Record<string, string | undefined>, fetcher: typeof fetch = fetch): Promise<Response> {
+  const body = await req.text();
+  const again = () => new Request(req.url, { method: req.method, headers: req.headers, body: req.method === 'POST' ? body : undefined });
+  const first = await once(again(), env, fetcher);
+  return first.status === 502 ? once(again(), env, fetcher) : first;
+}
+
+async function once(req: Request, env: Record<string, string | undefined>, fetcher: typeof fetch): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const origin = req.headers.get('origin');
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
