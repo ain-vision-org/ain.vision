@@ -27,6 +27,44 @@ export function trimSilence(pcm: Uint8Array, threshold = 400): Uint8Array {
   return pcm.subarray(a * 2, (b + 1) * 2);
 }
 
+/**
+ * Gemini بيزوّد في آخر الصوت «تشويش» عالي زي اللاسلكي بعد سكتة قصيرة.
+ * بندوّر على آخر سكتة (150 مللي ثانية أو أكتر)، ولو اللي بعدها أقصر من 600 مللي ثانية بنشيله،
+ * وبعدين بنعمل fade صغير في الأول والآخر عشان مايبقاش فيه «تكّة».
+ */
+export function cleanTail(pcm: Uint8Array, rate = 24000): Uint8Array {
+  const n = Math.floor(pcm.length / 2);
+  const samples = new Int16Array(n);
+  const v = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+  for (let i = 0; i < n; i++) samples[i] = v.getInt16(i * 2, true);
+  const win = Math.round(rate * 0.05);
+  const windows = Math.floor(n / win);
+  const quiet: boolean[] = [];
+  for (let w = 0; w < windows; w++) {
+    let sum = 0;
+    for (let i = w * win; i < (w + 1) * win; i++) sum += samples[i] * samples[i];
+    quiet.push(Math.sqrt(sum / win) < 300);
+  }
+  let end = n;
+  for (let w = windows - 1, run = 0; w >= 0; w--) {
+    if (quiet[w]) {
+      run++;
+      if (run >= 3) {
+        const tail = n - (w + run) * win;
+        if (tail > 0 && tail < rate * 0.6) end = (w + 1) * win;
+        break;
+      }
+    } else run = 0;
+  }
+  const out = samples.slice(0, end);
+  const fade = Math.min(Math.round(rate * 0.01), Math.floor(out.length / 2));
+  for (let i = 0; i < fade; i++) {
+    out[i] = Math.round((out[i] * i) / fade);
+    out[out.length - 1 - i] = Math.round((out[out.length - 1 - i] * i) / fade);
+  }
+  return new Uint8Array(out.buffer);
+}
+
 /** PCM 16-bit mono ← WAV. */
 export function pcmToWav(pcm: Uint8Array, rate: number): Uint8Array {
   const out = new Uint8Array(44 + pcm.length);
@@ -94,7 +132,7 @@ async function once(req: Request, env: Record<string, string | undefined>, fetch
     const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
     if (!part?.data) return json({ error: 'empty' }, 502);
     const rate = Number(/rate=(\d+)/.exec(part.mimeType ?? '')?.[1] ?? 24000);
-    const wav = pcmToWav(trimSilence(Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0))), rate);
+    const wav = pcmToWav(trimSilence(cleanTail(Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0)), rate)), rate);
     return new Response(wav.buffer as ArrayBuffer, { status: 200, headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' } });
   } catch {
     return json({ error: controller.signal.aborted ? 'timeout' : 'upstream' }, 504);

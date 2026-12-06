@@ -131,3 +131,25 @@ describe('assistant remembers the conversation', () => {
     expect(() => commandPrompt('x', 5)).not.toThrow();
   });
 });
+
+import { cleanTail } from '../../api/tts';
+describe('walkie-talkie noise at the end', () => {
+  function pcm(parts: [number, number][]) { // [seconds, amplitude]
+    const rate = 24000;
+    const total = parts.reduce((n, [sec]) => n + Math.round(sec * rate), 0);
+    const out = new Int16Array(total);
+    let i = 0;
+    for (const [sec, amp] of parts) for (let k = 0; k < Math.round(sec * rate); k++) out[i++] = amp ? Math.round(amp * Math.sin(k / 3)) : 0;
+    return new Uint8Array(out.buffer);
+  }
+  it('drops a short loud burst after the last silence', () => {
+    const before = pcm([[1, 8000], [0.2, 0], [0.3, 30000]]);
+    const after = cleanTail(before);
+    expect(after.length / 2 / 24000).toBeLessThan(1.25);
+    expect(after.length / 2 / 24000).toBeGreaterThan(0.95);
+  });
+  it('keeps a real second sentence after a pause', () => {
+    const before = pcm([[1, 8000], [0.3, 0], [1.2, 8000]]);
+    expect(cleanTail(before).length).toBe(before.length);
+  });
+});
