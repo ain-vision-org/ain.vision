@@ -488,9 +488,13 @@ function talk() {
     commonAction(a, heard.text, state, renderToday);
   }
 
-  // فتح «اتكلم» نفسه ضغطة: بيسمع على طول بعد ما يقول اللي ممكن يتقال.
-  speaker.say(t('webTalkIntro'), 'user');
-  setTimeout(() => { if (open && !ear.listening) void listen(); }, 300);
+  // فتح «اتكلم» نفسه ضغطة: بيسمع على طول (الصفارة بتقول إنه سامع). الشرح مكتوب، ولو المستخدم سكت بيتقال.
+  void (async () => {
+    await new Promise((r) => setTimeout(r, 300));
+    if (!open) return;
+    await listen();
+    if (open && !speaker.last) speaker.say(t('webTalkIntro'), 'user');
+  })();
 }
 
 // ───────────── تذكيراتي (للعيلة)
