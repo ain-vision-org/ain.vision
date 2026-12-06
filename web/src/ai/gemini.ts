@@ -44,7 +44,9 @@ export interface VoiceCommandResult {
 }
 
 /** الصوت (WAV base64) ← كلام المستخدم وهو عايز إيه. */
-export async function askAiCommand(wavBase64: string, fetcher: typeof fetch = fetch): Promise<AiResult<VoiceCommandResult>> {
+export interface ChatContext { history: { user: string; assistant: string }[]; now: string; reminders: string[] }
+
+export async function askAiCommand(wavBase64: string, chat: ChatContext | null = null, fetcher: typeof fetch = fetch): Promise<AiResult<VoiceCommandResult>> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, reason: 'offline' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
@@ -53,7 +55,7 @@ export async function askAiCommand(wavBase64: string, fetcher: typeof fetch = fe
       method: 'POST',
       signal: controller.signal,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ task: 'command', audio: wavBase64 }),
+      body: JSON.stringify({ task: 'command', audio: wavBase64, ...(chat ? { history: chat.history, context: { now: chat.now, reminders: chat.reminders } } : {}) }),
     });
     if (r.status === 429) return { ok: false, reason: 'busy' };
     if (!r.ok) return { ok: false, reason: 'failed' };

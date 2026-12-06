@@ -90,3 +90,44 @@ describe('up to 10 keys', () => {
     expect(apiKeys({ GEMINI_API_KEY: 'a', GEMINI_API_KEY_3: 'c', GEMINI_API_KEY_10: 'j' })).toEqual(['a', 'c', 'j']);
   });
 });
+
+import { commandPrompt } from '../../api/ai';
+import { describePlace, handle as whereHandle } from '../../api/where';
+
+describe('أنا فين', () => {
+  it('street, area and city without repeats', () => {
+    expect(describePlace({ road: 'شارع الهرم', suburb: 'حدائق الأهرام', city: 'الجيزة' })).toBe('شارع الهرم، حدائق الأهرام، الجيزة');
+    expect(describePlace({ suburb: 'الجيزة', city: 'الجيزة' })).toBe('الجيزة');
+  });
+
+  it('asks OpenStreetMap in Arabic with our app name, and rejects other sites', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ address: { road: 'شارع التحرير', city: 'القاهرة' } })));
+    const ok = new Request('https://a.example/api/where', { method: 'POST', body: JSON.stringify({ lat: 30.04, lon: 31.23 }), headers: { origin: 'https://a.example', host: 'a.example' } });
+    const r = await whereHandle(ok, f);
+    expect(await r.json()).toEqual({ place: 'شارع التحرير، القاهرة' });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain('accept-language=ar');
+    expect((init.headers as Record<string, string>)['user-agent']).toContain('ain-vision');
+    const bad = new Request('https://a.example/api/where', { method: 'POST', body: '{}', headers: { origin: 'https://evil.example', host: 'a.example' } });
+    expect((await whereHandle(bad, f)).status).toBe(403);
+  });
+
+  it('رغي: understood by our own rules', () => {
+    expect(resolveAction('انا فين دلوقتي').kind).toBe('where');
+  });
+});
+
+describe('assistant remembers the conversation', () => {
+  it('sends the last turns, time and today reminders to Gemini', () => {
+    const p = commandPrompt(
+      [{ user: 'عندي ايه النهارده', assistant: 'الدوا الساعة تسعة بالليل' }],
+      { now: 'تمانية بالليل', reminders: ['الدوا الساعة تسعة بالليل'] },
+    );
+    expect(p).toContain('الدوا الساعة تسعة بالليل');
+    expect(p).toContain('تمانية بالليل');
+  });
+
+  it('ignores junk history', () => {
+    expect(() => commandPrompt('x', 5)).not.toThrow();
+  });
+});

@@ -10,7 +10,7 @@ export const MAX_IMAGE_CHARS = 3_000_000;
 
 type Task = 'read' | 'scene' | 'money' | 'command';
 
-export const INTENTS = ['read', 'describe', 'count', 'end_count', 'repeat', 'time', 'today', 'reminder', 'delete_reminder', 'yes', 'no', 'faster', 'slower', 'help', 'close', 'see', 'question', 'unknown'] as const;
+export const INTENTS = ['read', 'describe', 'count', 'end_count', 'repeat', 'time', 'today', 'reminder', 'delete_reminder', 'yes', 'no', 'faster', 'slower', 'help', 'close', 'see', 'where', 'question', 'unknown'] as const;
 export type Intent = (typeof INTENTS)[number];
 
 export interface CommandResult {
@@ -55,6 +55,26 @@ export function parseMoney(text: string): number | null {
   return [5, 10, 20, 50, 100, 200].includes(v) ? v : null;
 }
 
+/**
+ * «اتكلم» مساعد فاهم: بنبعت آخر كام جملة في المحادثة ووقت دلوقتي ومواعيد النهارده،
+ * عشان يكمّل الكلام ويفهم «طب وبكره؟». المحادثة دي في ذاكرة الصفحة بس، مش متخزنة في أي حتة.
+ */
+export function commandPrompt(history: unknown, context: unknown): string {
+  const turns = Array.isArray(history)
+    ? history
+        .slice(-6)
+        .filter((h): h is { user: string; assistant: string } => !!h && typeof (h as { user?: unknown }).user === 'string')
+        .map((h) => `المستخدم: ${String(h.user).slice(0, 300)}\nعين: ${String(h.assistant ?? '').slice(0, 300)}`)
+    : [];
+  const c = (context && typeof context === 'object' ? context : {}) as { now?: unknown; reminders?: unknown };
+  const lines: string[] = [prompts.command];
+  if (typeof c.now === 'string') lines.push(`الوقت دلوقتي: ${c.now.slice(0, 60)}.`);
+  if (Array.isArray(c.reminders) && c.reminders.length)
+    lines.push(`مواعيده النهارده: ${c.reminders.slice(0, 20).map((r) => String(r).slice(0, 80)).join('، ')}.`);
+  if (turns.length) lines.push(`ده آخر كلام بينكم، كمّل عليه:\n${turns.join('\n')}`);
+  return lines.join('\n');
+}
+
 export async function handle(req: Request, env: Record<string, string | undefined>, fetcher: typeof fetch = fetch): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   // الطلب لازم يكون من صفحتنا (عشان محدش تاني يخلّص حصة Gemini المجانية).
@@ -64,7 +84,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
   const keys = apiKeys(env);
   if (!keys.length) return json({ error: 'not_configured' }, 503);
 
-  let body: { task?: string; image?: string; audio?: string };
+  let body: { task?: string; image?: string; audio?: string; history?: unknown; context?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -86,7 +106,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
       signal: controller.signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompts[task] }, { inline_data: { mime_type: mime, data: media } }] }],
+        contents: [{ parts: [{ text: task === 'command' ? commandPrompt(body.history, body.context) : prompts[task] }, { inline_data: { mime_type: mime, data: media } }] }],
         generationConfig: { temperature: 0.1, maxOutputTokens: task === 'money' ? 30 : 800, ...(task === 'command' ? { responseMimeType: 'application/json' } : {}) },
       }),
     }));

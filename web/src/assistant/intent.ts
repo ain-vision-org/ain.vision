@@ -9,7 +9,7 @@ export type Action =
   | { kind: 'reminder'; reminder: ParsedReminder }
   | { kind: 'reminder_needs_period'; name: string }
   | { kind: 'delete'; name: string }
-  | { kind: 'close' | 'see' }
+  | { kind: 'close' | 'see' | 'where' }
   | { kind: 'answer'; text: string };
 
 const RULES: [RegExp, Action['kind']][] = [
@@ -19,6 +19,7 @@ const RULES: [RegExp, Action['kind']][] = [
   [/(?:^|\s)(?:اوصف|اوصفلي|وصف|ايه قدامي|ايه اللي قدامي|شايف ايه|قدامي ايه)(?:\s|$)/, 'describe'],
   [/(?:^|\s)(?:خلصت|خلاص العد|كفايه|وقف العد|بس كده)(?:\s|$)/, 'end_count'],
   [/^(?:ارجع|رجوع|اقفل|اقفل الكاميرا|خروج|الرئيسيه)$/, 'close'],
+  [/(?:انا فين|فين انا|احنا فين|انا في انهي حته|انا في مكان ايه|مكاني فين|موقعي)/, 'where'],
   [/^(?:افتح الكاميرا|شوف|الكاميرا)$/, 'see'],
   [/(?:معايا كام|عد الفلوس|عدلي|احسب الفلوس|احسبلي)/, 'count'],
 ];
@@ -47,6 +48,7 @@ export function resolveAction(transcript: string, ai: VoiceCommandResult | null 
       return ai.answer ? { kind: 'answer', text: ai.answer } : { kind: 'unknown' };
     case 'close':
     case 'see':
+    case 'where':
       return { kind: ai.intent };
     case 'delete_reminder':
       return ai.reminder?.name ? { kind: 'delete', name: ai.reminder.name } : { kind: 'unknown' };

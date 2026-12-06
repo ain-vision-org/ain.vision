@@ -2,7 +2,7 @@
 // الرئيسية فيها «شوف» و«اتكلم» والبار اللي تحت (الرئيسية، تذكيراتي، الإعدادات).
 // «شوف»: الكاميرا والفلوس لوحدها، وضغطة في أي حتة = اتكلم (اقرا، اوصف، معايا كام…).
 // «اتكلم»: مواعيد النهارده، وبيسمع على طول: تذكيرات وأي سؤال.
-import { askAi, askAiCommand, type AiFailure, type VoiceCommandResult } from './ai/gemini';
+import { askAi, askAiCommand, type AiFailure, type ChatContext, type VoiceCommandResult } from './ai/gemini';
 import { resolveAction, type Action } from './assistant/intent';
 import config from './config.json';
 import { MoneyDetector } from './money/detector';
@@ -21,6 +21,7 @@ import { button, el } from './ui/dom';
 import { Camera, toJpegBase64 } from './vision/camera';
 import { readLocally } from './vision/ocr';
 import { checkCanvas, qualityPhraseKey } from './vision/quality';
+import { whereAmI } from './where';
 
 const storage = browserStorage();
 const settings = new Settings(storage);
@@ -115,7 +116,7 @@ class Ear {
   stop() { this.current?.stop(); }
   abort() { this.current?.abort(); }
 
-  async hear(): Promise<Heard | null> {
+  async hear(chat: ChatContext | null = null): Promise<Heard | null> {
     message.textContent = t('webListeningShown');
     beep();
     if (canUseAi()) {
@@ -129,7 +130,7 @@ class Ear {
         else if (r.reason === 'unsupported') return this.browserHear();
         return null;
       }
-      const ai = await askAiCommand(r.wavBase64);
+      const ai = await askAiCommand(r.wavBase64, chat);
       if (!ai.ok) {
         speaker.say(ai.reason === 'busy' ? t('webAiBusy') : t('webVoiceFailed'), 'user');
         return null;
@@ -214,6 +215,9 @@ function commonAction(a: Action, heard: string, state: { pending: Pending }, onC
     case 'answer':
       speaker.say(a.text, 'answer');
       return true;
+    case 'where':
+      void sayWhere();
+      return true;
     case 'reminder': {
       state.pending = { kind: 'add', p: a.reminder };
       const w = timeWords(a.reminder.hour, a.reminder.minute);
@@ -242,6 +246,31 @@ function commonAction(a: Action, heard: string, state: { pending: Pending }, onC
       return true;
     default:
       return false;
+  }
+}
+
+async function sayWhere() {
+  speaker.say(t('webWhereWorking'), 'user');
+  const r = await whereAmI();
+  if (r.ok) return speaker.say(t(r.rough ? 'webWhereRough' : 'webWhereResult', { place: r.place }), 'answer');
+  speaker.say(t(r.reason === 'denied' ? 'webWhereDenied' : r.reason === 'offline' ? 'webNeedsInternet' : 'webWhereFailed'), 'answer');
+}
+
+/** المحادثة في «اتكلم»: آخر كام جملة، في ذاكرة الصفحة بس (مش متخزنة). */
+class Chat {
+  private turns: { user: string; assistant: string }[] = [];
+  context(): ChatContext {
+    const now = new Date();
+    const w = timeWords(now.getHours(), now.getMinutes());
+    return {
+      history: this.turns,
+      now: `${w.time} ${w.period}`,
+      reminders: todayReminders(store.list(), now).map((r) => t('webTalkTodayItem', { name: r.name, ...timeWords(r.hour, r.minute) })),
+    };
+  }
+  add(user: string, assistant: string) {
+    this.turns.push({ user, assistant });
+    if (this.turns.length > config.chat_history_turns) this.turns.shift();
   }
 }
 
@@ -465,6 +494,7 @@ function see(firstAction: Action['kind'] | null = null) {
 
 function talk() {
   const ear = new Ear();
+  const chat = new Chat();
   const state: { pending: Pending } = { pending: null };
   let open = true;
   const list = el('ul', { className: 'list' });
@@ -491,7 +521,7 @@ function talk() {
   async function listen() {
     if (ear.listening) return ear.stop();
     speaker.stop();
-    const heard = await ear.hear();
+    const heard = await ear.hear(chat.context());
     if (!heard || !open) return;
     const a = resolveAction(heard.text, heard.ai);
     if (a.kind === 'read' || a.kind === 'describe' || a.kind === 'count' || a.kind === 'see') {
@@ -501,6 +531,7 @@ function talk() {
     }
     if (a.kind === 'close') return history.back();
     commonAction(a, heard.text, state, renderToday);
+    chat.add(heard.text, speaker.last);
   }
 
   // فتح «اتكلم» نفسه ضغطة: بيسمع على طول (الصفارة بتقول إنه سامع). الشرح مكتوب، ولو المستخدم سكت بيتقال.
@@ -567,6 +598,7 @@ function settingsScreen() {
     consent,
     el('p', { textContent: t('webConsentText') }),
     el('p', { textContent: t('webSettingsAbout') }),
+    el('p', { textContent: t('webMapCredit') }),
   ), null, 'settings');
 }
 
