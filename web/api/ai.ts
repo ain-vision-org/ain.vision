@@ -1,6 +1,6 @@
 // وسيط Gemini على Vercel (W02). المفتاح في متغيّر GEMINI_API_KEY على Vercel بس، عمره ما بيوصل للمتصفح.
 // مفيش أي سجل للصورة أو للنص (CLAUDE.md: ممنوع محتوى في السجل الفني)، ومفيش حفظ لأي صورة.
-import prompts from './prompts.json';
+import { prompts } from './prompts.js';
 
 /** نفس server/settings.toml [gemini] understand (اختبار بيتأكد). GEMINI_MODEL على Vercel بيغيّره من غير كود. */
 export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
