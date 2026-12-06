@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { withKeys } from '../../api/_keys';
+import { REST_MS, resetKeyRest, withKeys } from '../../api/_keys';
 import { DEFAULT_TTS_MODEL, handle, pcmToWav, trimSilence, VOICE } from '../../api/tts';
 import { resolveAction } from '../../src/assistant/intent';
 
@@ -43,7 +43,21 @@ describe('gemini voice', () => {
 });
 
 describe('backup keys', () => {
+  it('a key that ran out is skipped for a while, then tried again', async () => {
+    resetKeyRest();
+    let t = 0;
+    const seen: string[] = [];
+    const call = async (k: string) => { seen.push(k); return new Response('', { status: k === 'a' && t < REST_MS ? 429 : 200 }); };
+    await withKeys(['a', 'b'], call, () => t);
+    await withKeys(['a', 'b'], call, () => t);
+    expect(seen).toEqual(['a', 'b', 'b']);
+    t = REST_MS + 1;
+    await withKeys(['a', 'b'], call, () => t);
+    expect(seen.at(-1)).toBe('a');
+  });
+
   it('moves to the next key only when the limit is hit', async () => {
+    resetKeyRest();
     const seen: string[] = [];
     const r = await withKeys(['a', 'b', 'c'], async (k) => { seen.push(k); return new Response('', { status: k === 'a' ? 429 : 200 }); });
     expect(r.status).toBe(200);
@@ -51,6 +65,7 @@ describe('backup keys', () => {
   });
 
   it('a normal error does not burn the other keys', async () => {
+    resetKeyRest();
     const seen: string[] = [];
     await withKeys(['a', 'b'], async (k) => { seen.push(k); return new Response('', { status: 500 }); });
     expect(seen).toEqual(['a']);
