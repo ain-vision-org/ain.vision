@@ -269,7 +269,22 @@ function home() {
     button(t('talkButton'), () => { enter('talk'); talk(); }, 'huge'),
     message,
   ), () => speaker.stop(), 'home');
-  message.textContent = t('webHomeHint');
+  greet(t('webHomeHint'));
+}
+
+/**
+ * الرئيسية بتتكلم أول ما تفتح. المتصفح مابيسمحش بصوت قبل أول لمسة في الصفحة،
+ * فلو لسه مفيش لمسة: الجملة بتتكتب، وبتتقال مع أول لمسة.
+ */
+function greet(text: string) {
+  message.textContent = text;
+  const active = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive;
+  if (active !== false) return speaker.say(text, 'answer');
+  const once = () => {
+    document.removeEventListener('pointerdown', once, true);
+    if (message.isConnected && message.textContent === text) speaker.say(text, 'answer');
+  };
+  document.addEventListener('pointerdown', once, true);
 }
 
 // ───────────── «شوف»: الكاميرا + الفلوس لوحدها + ضغطة في أي حتة = اتكلم
