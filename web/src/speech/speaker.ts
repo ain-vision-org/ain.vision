@@ -9,6 +9,8 @@ export interface Synth {
   speak(text: string, rate: number, onEnd: () => void): void;
   cancel(): void;
   readonly available: boolean;
+  /** وقت زيادة ممكن الصوت ياخده قبل ما يبدأ (تحميل من النت). */
+  readonly extraMs?: number;
 }
 
 interface Item { text: string; priority: Priority }
@@ -67,7 +69,7 @@ export class Speaker {
       if (next) this.play(next);
     };
     // كروم على أندرويد ساعات مابيبعتش «خلصت»: بعد الوقت التقريبي للجملة بنكمّل لوحدنا عشان الطابور مايقفش.
-    const guard = setTimeout(done, maxSpeechMs(item.text, this.rate()));
+    const guard = setTimeout(done, maxSpeechMs(item.text, this.rate()) + (this.synth.extraMs ?? 0));
     this.synth.speak(item.text, this.rate(), done);
   }
 }

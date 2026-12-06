@@ -43,3 +43,10 @@ ul.list li button { width: auto; min-height: 64px; font-size: 20px; }
 /* روابط صغيرة للعيلة فوق في الركن. الشاشة كلها غير كده زرار واحد للكلام. */
 .see .corner { position: absolute; top: 12px; inset-inline-start: 12px; display: flex; gap: 16px; z-index: 2; }
 .see .corner a { color: var(--text2); font-size: 16px; background: var(--overlay); padding: 6px 10px; border-radius: 10px; text-decoration: none; }
+/* البار اللي تحت: الرئيسية، تذكيراتي، الإعدادات (نفس نسخة الموبايل). */
+.bottombar { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 8px; background: var(--surface); border-top: 1px solid #2a2c33; }
+.bottombar button { min-height: 64px; font-size: 20px; background: transparent; color: var(--text2); }
+.bottombar button.active { background: var(--primary); color: var(--bg); }
+.screen.home { min-height: calc(100dvh - 80px); }
+.talk h2 { font-size: 24px; margin: 0; color: var(--text2); }
+.talk .talk-tap { min-height: 30dvh; font-size: 30px; }

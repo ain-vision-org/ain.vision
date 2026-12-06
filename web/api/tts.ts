@@ -1,5 +1,6 @@
 // صوت Gemini (W08): نص ← كلام بالعامية المصرية. المفتاح في GEMINI_API_KEY على Vercel بس.
 // مفيش أي سجل للنص (ممكن يكون اسم دوا). بيرجّع WAV جاهز يتشغّل.
+import { apiKeys, withKeys } from './_keys.js';
 
 /** نفس server/settings.toml [gemini] tts (اختبار بيتأكد). GEMINI_TTS_MODEL على Vercel بيغيّره من غير كود. */
 export const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
@@ -11,6 +12,20 @@ export const TIMEOUT_MS = 15000;
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+}
+
+/** بيشيل السكوت من أول وآخر الصوت (Gemini ساعات بيزوّد ثواني فاضية). */
+export function trimSilence(pcm: Uint8Array, threshold = 400): Uint8Array {
+  const v = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+  const n = Math.floor(pcm.length / 2);
+  let a = 0;
+  let b = n - 1;
+  while (a < n && Math.abs(v.getInt16(a * 2, true)) < threshold) a++;
+  while (b > a && Math.abs(v.getInt16(b * 2, true)) < threshold) b--;
+  const pad = 2400; // عُشر ثانية قبل وبعد عشان الكلام مايتقطعش
+  a = Math.max(0, a - pad);
+  b = Math.min(n - 1, b + pad);
+  return pcm.subarray(a * 2, (b + 1) * 2);
 }
 
 /** PCM 16-bit mono ← WAV. */
@@ -40,8 +55,8 @@ export async function handle(req: Request, env: Record<string, string | undefine
   const origin = req.headers.get('origin');
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
   if (!origin || !host || new URL(origin).host !== host) return json({ error: 'forbidden' }, 403);
-  const key = env.GEMINI_API_KEY;
-  if (!key) return json({ error: 'not_configured' }, 503);
+  const keys = apiKeys(env);
+  if (!keys.length) return json({ error: 'not_configured' }, 503);
   let text = '';
   try {
     text = String(((await req.json()) as { text?: unknown }).text ?? '').trim();
@@ -54,7 +69,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const r = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const r = await withKeys(keys, (key) => fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       signal: controller.signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
@@ -65,14 +80,14 @@ export async function handle(req: Request, env: Record<string, string | undefine
           speechConfig: { languageCode: 'ar-EG', voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } },
         },
       }),
-    });
+    }));
     if (r.status === 429) return json({ error: 'busy' }, 429);
     if (!r.ok) return json({ error: 'upstream', status: r.status }, 502);
     const data = (await r.json()) as { candidates?: { content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] } }[] };
     const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
     if (!part?.data) return json({ error: 'empty' }, 502);
     const rate = Number(/rate=(\d+)/.exec(part.mimeType ?? '')?.[1] ?? 24000);
-    const wav = pcmToWav(Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0)), rate);
+    const wav = pcmToWav(trimSilence(Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0))), rate);
     return new Response(wav.buffer as ArrayBuffer, { status: 200, headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' } });
   } catch {
     return json({ error: controller.signal.aborted ? 'timeout' : 'upstream' }, 504);

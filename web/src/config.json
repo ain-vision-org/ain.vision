@@ -9,5 +9,8 @@
   "voice_rms_threshold": 0.015,
   "voice_silence_ms": 1200,
   "voice_wait_ms": 5000,
-  "voice_max_ms": 8000
+  "voice_max_ms": 8000,
+  "tts_timeout_ms": 8000,
+  "tts_busy_pause_ms": 600000,
+  "tts_max_chars": 700
 }

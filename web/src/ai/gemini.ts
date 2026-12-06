@@ -40,6 +40,7 @@ export interface VoiceCommandResult {
   transcript: string;
   intent: string;
   reminder: { name: string; hour: number | null; minute: number; daily: boolean } | null;
+  answer?: string | null;
 }
 
 /** الصوت (WAV base64) ← كلام المستخدم وهو عايز إيه. */

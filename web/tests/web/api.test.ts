@@ -69,7 +69,7 @@ import { parseCommand } from '../../api/ai';
 
 describe('voice command answer from Gemini', () => {
   it('keeps only known intents and valid times', () => {
-    expect(parseCommand('{"transcript":"اقرا","intent":"read","reminder":null}')).toEqual({ transcript: 'اقرا', intent: 'read', reminder: null });
+    expect(parseCommand('{"transcript":"اقرا","intent":"read","reminder":null}')).toEqual({ transcript: 'اقرا', intent: 'read', reminder: null, answer: null });
     expect(parseCommand('{"transcript":"x","intent":"hack","reminder":null}').intent).toBe('unknown');
     expect(parseCommand('{"transcript":"x","intent":"reminder","reminder":{"name":"الدوا","hour":25,"minute":0,"daily":true}}').reminder)
       .toEqual({ name: 'الدوا', hour: null, minute: 0, daily: true });

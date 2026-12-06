@@ -1,0 +1,70 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { withKeys } from '../../api/_keys';
+import { DEFAULT_TTS_MODEL, handle, pcmToWav, trimSilence, VOICE } from '../../api/tts';
+import { resolveAction } from '../../src/assistant/intent';
+
+const req = (text: string, origin = 'https://ain.example') =>
+  new Request('https://ain.example/api/tts', { method: 'POST', body: JSON.stringify({ text }), headers: { origin, host: 'ain.example' } });
+const audio = (status = 200) =>
+  vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;codec=pcm;rate=24000', data: btoa('\x00\x10'.repeat(100)) } }] } }] }), { status }));
+
+describe('gemini voice', () => {
+  it('model and voice follow server/settings.toml and voice/voice_config.json', () => {
+    const toml = readFileSync(new URL('../../../server/settings.toml', import.meta.url), 'utf8');
+    expect(toml).toMatch(new RegExp(`tts\\s*=\\s*"${DEFAULT_TTS_MODEL}"`));
+    const voice = JSON.parse(readFileSync(new URL('../../../voice/voice_config.json', import.meta.url), 'utf8'));
+    expect(voice.voices[0]).toBe(VOICE);
+  });
+
+  it('returns a playable WAV', async () => {
+    const r = await handle(req('دي خمسين جنيه'), { GEMINI_API_KEY: 'k' }, audio());
+    expect(r.headers.get('content-type')).toBe('audio/wav');
+    const b = new Uint8Array(await r.arrayBuffer());
+    expect(String.fromCharCode(...b.slice(0, 4))).toBe('RIFF');
+  });
+
+  it('rejects other sites and too long text', async () => {
+    expect((await handle(req('x', 'https://evil.example'), { GEMINI_API_KEY: 'k' }, audio())).status).toBe(403);
+    expect((await handle(req('ا'.repeat(800)), { GEMINI_API_KEY: 'k' }, audio())).status).toBe(400);
+  });
+
+  it('wav header has the right sizes', () => {
+    const w = pcmToWav(new Uint8Array(10), 24000);
+    expect(w.length).toBe(54);
+    expect(new DataView(w.buffer).getUint32(24, true)).toBe(24000);
+  });
+
+  it('trims leading and trailing silence', () => {
+    const pcm = new Uint8Array(2 * 20000);
+    new DataView(pcm.buffer).setInt16(2 * 10000, 5000, true);
+    expect(trimSilence(pcm).length).toBeLessThan(pcm.length);
+  });
+});
+
+describe('backup keys', () => {
+  it('moves to the next key only when the limit is hit', async () => {
+    const seen: string[] = [];
+    const r = await withKeys(['a', 'b', 'c'], async (k) => { seen.push(k); return new Response('', { status: k === 'a' ? 429 : 200 }); });
+    expect(r.status).toBe(200);
+    expect(seen).toEqual(['a', 'b']);
+  });
+
+  it('a normal error does not burn the other keys', async () => {
+    const seen: string[] = [];
+    await withKeys(['a', 'b'], async (k) => { seen.push(k); return new Response('', { status: 500 }); });
+    expect(seen).toEqual(['a']);
+  });
+});
+
+describe('questions in «اتكلم»', () => {
+  it('a general question uses Gemini\'s short answer', () => {
+    expect(resolveAction('عاصمة الإمارات ايه', { transcript: 'عاصمة الإمارات ايه', intent: 'question', reminder: null, answer: 'عاصمة الإمارات أبوظبي.' }))
+      .toEqual({ kind: 'answer', text: 'عاصمة الإمارات أبوظبي.' });
+  });
+
+  it('close and open camera by voice', () => {
+    expect(resolveAction('ارجع').kind).toBe('close');
+    expect(resolveAction('افتح الكاميرا').kind).toBe('see');
+  });
+});

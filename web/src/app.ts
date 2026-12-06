@@ -1,18 +1,22 @@
-// الشاشات (W02، قرار 25): الرئيسية فيها «شوف» و«اتكلم»، والكاميرا بتفتح في «شوف» بس.
+// الشاشات (قرار 25 + طلب صاحب المشروع 6 ديسمبر):
+// الرئيسية فيها «شوف» و«اتكلم» والبار اللي تحت (الرئيسية، تذكيراتي، الإعدادات).
+// «شوف»: الكاميرا والفلوس لوحدها، وضغطة في أي حتة = اتكلم (اقرا، اوصف، معايا كام…).
+// «اتكلم»: مواعيد النهارده، وبيسمع على طول: تذكيرات وأي سؤال.
 import { askAi, askAiCommand, type AiFailure, type VoiceCommandResult } from './ai/gemini';
-import { resolveAction } from './assistant/intent';
+import { resolveAction, type Action } from './assistant/intent';
+import config from './config.json';
 import { MoneyDetector } from './money/detector';
 import { MoneyLogic, type MoneySpeech } from './money/logic';
 import { egyptianNumber, moneyPhrase } from './money/phrases';
 import { moneySettings } from './money/settings';
+import { ReminderScheduler, ReminderStore, todayReminders } from './reminders';
 import type { ParsedReminder, Reminder } from './reminders/types';
 import { browserStorage, Settings, type Speed } from './settings';
+import { geminiSynth } from './speech/gemini-voice';
 import { listenOnce, micSupported } from './speech/listen';
 import { recordUtterance } from './speech/recorder';
 import { browserSynth, Speaker } from './speech/speaker';
 import { t } from './strings';
-import config from './config.json';
-import { ReminderScheduler, ReminderStore, todayReminders } from './reminders';
 import { button, el } from './ui/dom';
 import { Camera, toJpegBase64 } from './vision/camera';
 import { readLocally } from './vision/ocr';
@@ -24,8 +28,13 @@ const money = moneySettings();
 const store = new ReminderStore(storage);
 const message = el('div', { className: 'message' });
 message.setAttribute('role', 'status');
+
+const online = () => navigator.onLine !== false;
+const canUseAi = () => settings.consent === 'yes' && online();
+
+// صوت Gemini المصري، ولو مش متاح: صوت الموبايل.
 const speaker = new Speaker(
-  browserSynth(),
+  geminiSynth(browserSynth(), () => settings.consent === 'yes'),
   () => settings.rate,
   (text: string, announce: boolean) => {
     message.textContent = text;
@@ -37,37 +46,41 @@ let root: HTMLElement;
 let leaveScreen: (() => void) | null = null;
 const detector = new MoneyDetector(money);
 
-function show(screen: HTMLElement, onLeave: (() => void) | null = null) {
+type Tab = 'home' | 'reminders' | 'settings';
+
+function show(screen: HTMLElement, onLeave: (() => void) | null = null, tab: Tab | null = null) {
   leaveScreen?.();
   leaveScreen = onLeave;
-  root.replaceChildren(screen);
-  (screen.querySelector('h1, button') as HTMLElement | null)?.focus();
+  const parts: HTMLElement[] = [screen];
+  if (tab) parts.push(bottomBar(tab));
+  root.replaceChildren(...parts);
+  (screen.querySelector('h1') as HTMLElement | null)?.focus();
 }
 
-const online = () => navigator.onLine !== false;
-const canUseAi = () => settings.consent === 'yes' && online();
+/** زرار الرجوع في الموبايل بيرجّع للرئيسية. */
+function enter(name: string) {
+  history.pushState({ ain: name }, '');
+}
+window.addEventListener('popstate', () => home());
+
+function bottomBar(current: Tab): HTMLElement {
+  const tabs: [Tab, string, () => void][] = [
+    ['home', 'tabHome', home],
+    ['reminders', 'tabReminders', remindersScreen],
+    ['settings', 'tabSettings', settingsScreen],
+  ];
+  return el('nav', { className: 'bottombar', label: t('tabHome') },
+    ...tabs.map(([tab, key, go]) => {
+      const b = button(t(key), () => { if (tab !== current) { if (tab !== 'home') enter(tab); go(); } }, tab === current ? 'active' : '');
+      if (tab === current) b.setAttribute('aria-current', 'page');
+      return b;
+    }),
+  );
+}
 
 function aiFailText(r: AiFailure) {
   return t(r === 'busy' ? 'webAiBusy' : r === 'offline' ? 'webNeedsInternet' : 'webAiFailed');
 }
-
-// ───────────── أول تشغيل: الموافقة
-
-function consentScreen(next: () => void) {
-  const s = el('section', { className: 'screen' },
-    el('h1', { textContent: t('webConsentTitle'), tabIndex: -1 }),
-    el('p', { textContent: t('webConsentText') }),
-    button(t('webConsentAgree'), () => { settings.consent = 'yes'; next(); }),
-    button(t('webConsentRefuse'), () => {
-      settings.consent = 'no';
-      speaker.say(t('webConsentRefusedNote'), 'user');
-      next();
-    }, 'secondary'),
-  );
-  show(s);
-}
-
-// ───────────── الشاشة الوحيدة: الكاميرا + الكلام بضغطة في أي حتة (طلب صاحب المشروع: من غير زراير)
 
 function beep() {
   try {
@@ -92,31 +105,198 @@ function timeWords(hour: number, minute: number) {
   return { time, period: t(hour >= 12 ? 'voicePm' : 'voiceAm') };
 }
 
-function see() {
+// ───────────── السماع: ضغطة واحدة = جملة واحدة (قرار 26). Gemini بيسمع، ولو مش متاح: مايك كروم.
+
+type Heard = { text: string; ai: VoiceCommandResult | null };
+
+class Ear {
+  private current: { stop: () => void; abort: () => void } | null = null;
+  get listening() { return this.current !== null; }
+  stop() { this.current?.stop(); }
+  abort() { this.current?.abort(); }
+
+  async hear(): Promise<Heard | null> {
+    message.textContent = t('webListeningShown');
+    beep();
+    if (canUseAi()) {
+      const rec = recordUtterance();
+      this.current = rec;
+      const r = await rec.result;
+      this.current = null;
+      if (!r.ok) {
+        if (r.reason === 'denied') speaker.say(t('webMicDenied'), 'user');
+        else if (r.reason === 'silence') speaker.say(t('webTalkNotHeard'), 'user');
+        else if (r.reason === 'unsupported') return this.browserHear();
+        return null;
+      }
+      const ai = await askAiCommand(r.wavBase64);
+      if (!ai.ok) {
+        speaker.say(ai.reason === 'busy' ? t('webAiBusy') : t('webVoiceFailed'), 'user');
+        return null;
+      }
+      if (!ai.value.transcript) {
+        speaker.say(t('webTalkNotHeard'), 'user');
+        return null;
+      }
+      return { text: ai.value.transcript, ai: ai.value };
+    }
+    return this.browserHear();
+  }
+
+  private async browserHear(): Promise<Heard | null> {
+    if (!micSupported()) {
+      speaker.say(t('webTalkMicUnsupported'), 'user');
+      return null;
+    }
+    const l = listenOnce();
+    this.current = { stop: l.abort, abort: l.abort };
+    const r = await l.result;
+    this.current = null;
+    if (!r.ok) {
+      speaker.say(t(r.reason === 'denied' ? 'webMicDenied' : 'webTalkNotHeard'), 'user');
+      return null;
+    }
+    return { text: r.text, ai: null };
+  }
+}
+
+// ───────────── الحاجات المشتركة بين «شوف» و«اتكلم»: التذكيرات والأسئلة والوقت.
+
+type Pending = { kind: 'add'; p: ParsedReminder } | { kind: 'delete'; r: Reminder } | null;
+
+/** بيرجّع true لو الأمر اتعمل هنا. */
+function commonAction(a: Action, heard: string, state: { pending: Pending }, onChange?: () => void): boolean {
+  if (state.pending && (a.kind === 'yes' || a.kind === 'no')) {
+    const p = state.pending;
+    state.pending = null;
+    if (a.kind === 'no') speaker.say(t('webTalkCancelled'), 'user');
+    else if (p.kind === 'add') {
+      store.add(p.p, new Date());
+      speaker.say(t('webTalkSaved'), 'user');
+    } else {
+      store.remove(p.r.id);
+      speaker.say(t('webTalkDeleted', { name: p.r.name }), 'user');
+    }
+    onChange?.();
+    return true;
+  }
+  state.pending = null;
+  switch (a.kind) {
+    case 'repeat':
+      speaker.repeat();
+      return true;
+    case 'time': {
+      const now = new Date();
+      const w = timeWords(now.getHours(), now.getMinutes());
+      speaker.say(t('webTalkTime', { time: `${w.time} ${w.period}` }), 'user');
+      return true;
+    }
+    case 'today': {
+      const list = todayReminders(store.list(), new Date());
+      if (!list.length) speaker.say(t('webTalkTodayNone'), 'user');
+      else {
+        const items = list.map((r) => t('webTalkTodayItem', { name: r.name, ...timeWords(r.hour, r.minute) }));
+        speaker.say(t('webTalkToday', { items: items.join(t('sceneSeparator') + ' ') }), 'user');
+      }
+      return true;
+    }
+    case 'faster':
+      settings.faster();
+      speaker.say(t('webTalkFaster'), 'user');
+      return true;
+    case 'slower':
+      settings.slower();
+      speaker.say(t('webTalkSlower'), 'user');
+      return true;
+    case 'help':
+      speaker.say(t('webVoiceHelp'), 'user');
+      return true;
+    case 'answer':
+      speaker.say(a.text, 'answer');
+      return true;
+    case 'reminder': {
+      state.pending = { kind: 'add', p: a.reminder };
+      const w = timeWords(a.reminder.hour, a.reminder.minute);
+      speaker.say(t('voiceConfirmation', {
+        name: a.reminder.name, time: w.time, period: w.period,
+        repeat: t(a.reminder.repeat === 'daily' ? 'voiceDaily' : 'voiceOnce'),
+      }), 'user');
+      return true;
+    }
+    case 'reminder_needs_period':
+      speaker.say(t('webReminderNeedPeriod', { name: a.name }), 'user');
+      return true;
+    case 'delete': {
+      const r = store.findByName(a.name)[0];
+      if (!r) speaker.say(t('webTalkNotFound', { name: a.name }), 'user');
+      else {
+        state.pending = { kind: 'delete', r };
+        speaker.say(t('webTalkDeleteAsk', { name: r.name }), 'user');
+      }
+      return true;
+    }
+    case 'yes':
+    case 'no':
+    case 'unknown':
+      speaker.say(`${t('webTalkHeard', { text: heard })} ${t('webVoiceHelp')}`, 'user');
+      return true;
+    default:
+      return false;
+  }
+}
+
+// ───────────── أول تشغيل: الموافقة
+
+function consentScreen(next: () => void) {
+  show(el('section', { className: 'screen' },
+    el('h1', { textContent: t('webConsentTitle'), tabIndex: -1 }),
+    el('p', { textContent: t('webConsentText') }),
+    button(t('webConsentAgree'), () => { settings.consent = 'yes'; next(); }),
+    button(t('webConsentRefuse'), () => {
+      settings.consent = 'no';
+      speaker.say(t('webConsentRefusedNote'), 'user');
+      next();
+    }, 'secondary'),
+  ));
+}
+
+// ───────────── الرئيسية
+
+function home() {
+  show(el('section', { className: 'screen home' },
+    el('h1', { textContent: t('webAppName'), tabIndex: -1 }),
+    button(t('seeButton'), () => { enter('see'); see(); }, 'huge'),
+    button(t('talkButton'), () => { enter('talk'); talk(); }, 'huge'),
+    message,
+  ), () => speaker.stop(), 'home');
+  message.textContent = t('webHomeHint');
+}
+
+// ───────────── «شوف»: الكاميرا + الفلوس لوحدها + ضغطة في أي حتة = اتكلم
+
+function see(firstAction: Action['kind'] | null = null) {
   const camera = new Camera();
   const logic = new MoneyLogic(money);
+  const ear = new Ear();
+  const state: { pending: Pending } = { pending: null };
   let running = true;
   let paused = false;
   let busy = false;
   let checking = false;
-  let listening: { stop: () => void; abort: () => void } | null = null;
-  let pending: { kind: 'add'; p: ParsedReminder } | { kind: 'delete'; r: Reminder } | null = null;
   const clock = () => performance.now() / 1000;
 
-  const hint = el('p', { className: 'sr', textContent: t('webTapToTalk') });
   const tap = button(t('webTapToTalk'), () => void onTap(), 'tap');
   tap.style.opacity = '0';
-  const links = el('div', { className: 'corner' },
-    el('a', { href: '#', textContent: t('webRemindersTitle'), onclick: (e: Event) => { e.preventDefault(); remindersScreen(); } }),
-    el('a', { href: '#', textContent: t('webSettings'), onclick: (e: Event) => { e.preventDefault(); settingsScreen(); } }),
-  );
-  const s = el('section', { className: 'screen see' }, camera.video, tap, links, el('div', { className: 'panel' }, hint, message));
+  const back = el('a', { href: '#', textContent: t('webSeeBack'), onclick: (e: Event) => { e.preventDefault(); history.back(); } });
+  const s = el('section', { className: 'screen see' },
+    camera.video, tap, el('div', { className: 'corner' }, back),
+    el('div', { className: 'panel' }, el('p', { className: 'sr', textContent: t('webTapToTalk') }), message));
 
   const onVisibility = async () => {
     if (!running) return;
     if (document.hidden) {
       paused = true;
-      listening?.abort();
+      ear.abort();
       camera.stop();
       logic.reset();
     } else if (!camera.running) {
@@ -130,7 +310,7 @@ function see() {
   show(s, () => {
     running = false;
     document.removeEventListener('visibilitychange', onVisibility);
-    listening?.abort();
+    ear.abort();
     camera.stop();
     speaker.stop();
   });
@@ -139,82 +319,21 @@ function see() {
     if (list.length) speaker.say(list.map(moneyPhrase).join('. '), priority);
   }
 
-  // ── الكلام: ضغطة واحدة = جملة واحدة (قرار 26). ضغطة تانية وهو سامع = خلّصت كلامي.
   async function onTap() {
-    if (listening) return listening.stop();
+    if (ear.listening) return ear.stop();
     if (busy) return speaker.say(t('webStillWorking'), 'user');
     speaker.stop();
     paused = true;
-    message.textContent = t('webListeningShown');
-    beep();
     try {
-      const transcript = await hear();
-      if (transcript === null || !running) return;
-      await act(transcript.text, transcript.ai);
+      const heard = await ear.hear();
+      if (!heard || !running) return;
+      await act(resolveAction(heard.text, heard.ai), heard.text);
     } finally {
-      listening = null;
       if (!busy) paused = false;
     }
   }
 
-  /** Gemini بيسمع لو فيه نت وموافقة، وإلا مايك كروم. */
-  async function hear(): Promise<{ text: string; ai: VoiceCommandResult | null } | null> {
-    if (canUseAi()) {
-      const rec = recordUtterance();
-      listening = rec;
-      const r = await rec.result;
-      listening = null;
-      if (!r.ok) {
-        if (r.reason === 'denied') speaker.say(t('webMicDenied'), 'user');
-        else if (r.reason === 'silence') speaker.say(t('webTalkNotHeard'), 'user');
-        else if (r.reason === 'unsupported') return browserHear();
-        return null;
-      }
-      speaker.say(t('webAiWorking'), 'user');
-      const ai = await askAiCommand(r.wavBase64);
-      if (!ai.ok) {
-        speaker.say(ai.reason === 'busy' ? t('webAiBusy') : t('webVoiceFailed'), 'user');
-        return null;
-      }
-      if (!ai.value.transcript) {
-        speaker.say(t('webTalkNotHeard'), 'user');
-        return null;
-      }
-      return { text: ai.value.transcript, ai: ai.value };
-    }
-    return browserHear();
-  }
-
-  async function browserHear() {
-    if (!micSupported()) {
-      speaker.say(t('webTalkMicUnsupported'), 'user');
-      return null;
-    }
-    const l = listenOnce();
-    listening = { stop: l.abort, abort: l.abort };
-    const r = await l.result;
-    listening = null;
-    if (!r.ok) {
-      speaker.say(t(r.reason === 'denied' ? 'webMicDenied' : 'webTalkNotHeard'), 'user');
-      return null;
-    }
-    return { text: r.text, ai: null };
-  }
-
-  async function act(text: string, ai: VoiceCommandResult | null) {
-    const a = resolveAction(text, ai);
-    if (pending && (a.kind === 'yes' || a.kind === 'no')) {
-      const p = pending;
-      pending = null;
-      if (a.kind === 'no') return speaker.say(t('webTalkCancelled'), 'user');
-      if (p.kind === 'add') {
-        store.add(p.p, new Date());
-        return speaker.say(t('webTalkSaved'), 'user');
-      }
-      store.remove(p.r.id);
-      return speaker.say(t('webTalkDeleted', { name: p.r.name }), 'user');
-    }
-    pending = null;
+  async function act(a: Action, heard: string) {
     switch (a.kind) {
       case 'read':
         return read();
@@ -226,52 +345,15 @@ function see() {
       case 'end_count':
         if (!logic.counting) return speaker.say(t('webCountNotStarted'), 'user');
         return speaker.say(t('moneyCountFinished', { amount: egyptianNumber(logic.endCount()) }), 'user');
-      case 'repeat':
-        if (speaker.last) return speaker.repeat();
+      case 'close':
+        return history.back();
+      case 'see':
         return sayMoney(logic.repeat(clock()), 'user');
-      case 'time': {
-        const now = new Date();
-        const w = timeWords(now.getHours(), now.getMinutes());
-        return speaker.say(t('webTalkTime', { time: `${w.time} ${w.period}` }), 'user');
-      }
-      case 'today': {
-        const list = todayReminders(store.list(), new Date());
-        if (!list.length) return speaker.say(t('webTalkTodayNone'), 'user');
-        const items = list.map((r) => t('webTalkTodayItem', { name: r.name, ...timeWords(r.hour, r.minute) }));
-        return speaker.say(t('webTalkToday', { items: items.join(t('sceneSeparator') + ' ') }), 'user');
-      }
-      case 'faster':
-        settings.faster();
-        return speaker.say(t('webTalkFaster'), 'user');
-      case 'slower':
-        settings.slower();
-        return speaker.say(t('webTalkSlower'), 'user');
-      case 'help':
-        return speaker.say(t('webVoiceHelp'), 'user');
-      case 'reminder': {
-        pending = { kind: 'add', p: a.reminder };
-        const w = timeWords(a.reminder.hour, a.reminder.minute);
-        return speaker.say(t('voiceConfirmation', {
-          name: a.reminder.name, time: w.time, period: w.period,
-          repeat: t(a.reminder.repeat === 'daily' ? 'voiceDaily' : 'voiceOnce'),
-        }) + ' ' + t('webTapToTalk'), 'user');
-      }
-      case 'reminder_needs_period':
-        return speaker.say(t('webReminderNeedPeriod', { name: a.name }), 'user');
-      case 'delete': {
-        const r = store.findByName(a.name)[0];
-        if (!r) return speaker.say(t('webTalkNotFound', { name: a.name }), 'user');
-        pending = { kind: 'delete', r };
-        return speaker.say(t('webTalkDeleteAsk', { name: r.name }), 'user');
-      }
-      case 'yes':
-      case 'no':
-      case 'unknown':
-        return speaker.say(`${t('webTalkHeard', { text })} ${t('webVoiceHelp')}`, 'user');
+      default:
+        commonAction(a, heard, state);
     }
   }
 
-  // ── الفلوس: شغالة لوحدها طول ما الكاميرا مفتوحة.
   async function reviewUnsure() {
     // Gemini بيراجع بس: لو قال نفس قيمة الموديل الورقة بتتقال، غير كده تفضل «مش متأكد» (قرار ثابت).
     if (checking || !canUseAi()) return;
@@ -300,7 +382,6 @@ function see() {
     }
   }
 
-  // ── القراية والوصف: صورة كاملة الجودة.
   async function withPhoto(work: (frame: HTMLCanvasElement) => Promise<void>) {
     if (busy) return speaker.say(t('webStillWorking'), 'user');
     busy = true;
@@ -309,7 +390,6 @@ function see() {
       const frame = await camera.photo(config.read_frame_px);
       if (!frame) return speaker.say(t('ocrNoFrame'), 'user');
       const problem = checkCanvas(frame);
-      // المتغطية والضلمة مالهاش لازمة تتبعت. المهزوزة بنقول عليها ونكمّل.
       if (problem === 'covered' || problem === 'dark') return speaker.say(t(qualityPhraseKey[problem]), 'user');
       if (problem === 'blurry') speaker.say(t(qualityPhraseKey[problem]), 'user');
       await work(frame);
@@ -358,12 +438,62 @@ function see() {
       message.textContent = t('webLoadingModel');
       if (!(await detector.load())) return speaker.say(t('webModelFailed'), 'user');
     }
-    if (running) speaker.say(t('webSeeIntro'), 'user');
+    if (!running) return;
+    if (firstAction === 'read') void read();
+    else if (firstAction === 'describe') void scene();
+    else speaker.say(t('webSeeIntro'), 'user');
     void loop();
   })();
 }
 
-// ───────────── تذكيراتي
+// ───────────── «اتكلم»: مواعيد النهارده + بيسمع على طول + تذكيرات وأسئلة
+
+function talk() {
+  const ear = new Ear();
+  const state: { pending: Pending } = { pending: null };
+  let open = true;
+  const list = el('ul', { className: 'list' });
+  const renderToday = () => {
+    const today = todayReminders(store.list(), new Date());
+    list.replaceChildren(...today.map((r) => el('li', { textContent: t('webTalkTodayItem', { name: r.name, ...timeWords(r.hour, r.minute) }) })));
+    if (!today.length) list.append(el('li', { textContent: t('webTalkTodayNone') }));
+  };
+  renderToday();
+
+  const tap = button(t('webTalkTapAgain'), () => void listen(), 'tap talk-tap');
+  show(el('section', { className: 'screen talk' },
+    el('h1', { textContent: t('talkButton'), tabIndex: -1 }),
+    el('h2', { textContent: t('webTodayTitle') }),
+    list,
+    message,
+    tap,
+  ), () => {
+    open = false;
+    ear.abort();
+    speaker.stop();
+  });
+
+  async function listen() {
+    if (ear.listening) return ear.stop();
+    speaker.stop();
+    const heard = await ear.hear();
+    if (!heard || !open) return;
+    const a = resolveAction(heard.text, heard.ai);
+    if (a.kind === 'read' || a.kind === 'describe' || a.kind === 'count' || a.kind === 'see') {
+      speaker.say(t('webOpeningCamera'), 'user');
+      enter('see');
+      return see(a.kind === 'read' || a.kind === 'describe' ? a.kind : null);
+    }
+    if (a.kind === 'close') return history.back();
+    commonAction(a, heard.text, state, renderToday);
+  }
+
+  // فتح «اتكلم» نفسه ضغطة: بيسمع على طول بعد ما يقول اللي ممكن يتقال.
+  speaker.say(t('webTalkIntro'), 'user');
+  setTimeout(() => { if (open && !ear.listening) void listen(); }, 300);
+}
+
+// ───────────── تذكيراتي (للعيلة)
 
 function remindersScreen() {
   const list = el('ul', { className: 'list' });
@@ -389,8 +519,7 @@ function remindersScreen() {
     list,
     el('p', { textContent: t('webReminderNotifyAsk') }),
     notify,
-    button(t('webBack'), see, 'secondary'),
-  ));
+  ), null, 'reminders');
 }
 
 // ───────────── الإعدادات
@@ -419,8 +548,7 @@ function settingsScreen() {
     consent,
     el('p', { textContent: t('webConsentText') }),
     el('p', { textContent: t('webSettingsAbout') }),
-    button(t('webBack'), see, 'secondary'),
-  ));
+  ), null, 'settings');
 }
 
 // ───────────── الرنّة
@@ -442,7 +570,8 @@ function ring(r: Reminder) {
 
 export function start(container: HTMLElement) {
   root = container;
+  history.replaceState({ ain: 'home' }, '');
   new ReminderScheduler(store, ring).start();
-  if (settings.consent === null) consentScreen(see);
-  else see();
+  if (settings.consent === null) consentScreen(home);
+  else home();
 }

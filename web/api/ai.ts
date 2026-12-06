@@ -1,5 +1,6 @@
 // وسيط Gemini على Vercel (W02). المفتاح في متغيّر GEMINI_API_KEY على Vercel بس، عمره ما بيوصل للمتصفح.
 // مفيش أي سجل للصورة أو للنص (CLAUDE.md: ممنوع محتوى في السجل الفني)، ومفيش حفظ لأي صورة.
+import { apiKeys, withKeys } from './_keys.js';
 import { prompts } from './prompts.js';
 
 /** نفس server/settings.toml [gemini] understand (اختبار بيتأكد). GEMINI_MODEL على Vercel بيغيّره من غير كود. */
@@ -9,18 +10,19 @@ export const MAX_IMAGE_CHARS = 3_000_000;
 
 type Task = 'read' | 'scene' | 'money' | 'command';
 
-export const INTENTS = ['read', 'describe', 'count', 'end_count', 'repeat', 'time', 'today', 'reminder', 'delete_reminder', 'yes', 'no', 'faster', 'slower', 'help', 'unknown'] as const;
+export const INTENTS = ['read', 'describe', 'count', 'end_count', 'repeat', 'time', 'today', 'reminder', 'delete_reminder', 'yes', 'no', 'faster', 'slower', 'help', 'close', 'see', 'question', 'unknown'] as const;
 export type Intent = (typeof INTENTS)[number];
 
 export interface CommandResult {
   transcript: string;
   intent: Intent;
   reminder: { name: string; hour: number | null; minute: number; daily: boolean } | null;
+  answer: string | null;
 }
 
 /** رد Gemini على الصوت ← نتيجة مضمونة الشكل. أي حاجة غريبة = unknown. */
 export function parseCommand(text: string): CommandResult {
-  const empty: CommandResult = { transcript: '', intent: 'unknown', reminder: null };
+  const empty: CommandResult = { transcript: '', intent: 'unknown', reminder: null, answer: null };
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return empty;
   let raw: Record<string, unknown>;
@@ -38,7 +40,8 @@ export function parseCommand(text: string): CommandResult {
     const minute = typeof r.minute === 'number' && Number.isInteger(r.minute) && r.minute >= 0 && r.minute <= 59 ? r.minute : 0;
     reminder = { name: r.name.trim().slice(0, 80), hour, minute, daily: r.daily === true };
   }
-  return { transcript, intent, reminder };
+  const answer = typeof raw.answer === 'string' && raw.answer.trim() ? raw.answer.trim().slice(0, 600) : null;
+  return { transcript, intent, reminder, answer };
 }
 
 function json(body: unknown, status = 200): Response {
@@ -58,8 +61,8 @@ export async function handle(req: Request, env: Record<string, string | undefine
   const origin = req.headers.get('origin');
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
   if (!origin || !host || new URL(origin).host !== host) return json({ error: 'forbidden' }, 403);
-  const key = env.GEMINI_API_KEY;
-  if (!key) return json({ error: 'not_configured' }, 503);
+  const keys = apiKeys(env);
+  if (!keys.length) return json({ error: 'not_configured' }, 503);
 
   let body: { task?: string; image?: string; audio?: string };
   try {
@@ -78,15 +81,15 @@ export async function handle(req: Request, env: Record<string, string | undefine
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const r = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const r = await withKeys(keys, (key) => fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       signal: controller.signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompts[task] }, { inline_data: { mime_type: mime, data: media } }] }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: task === 'money' ? 30 : 600, ...(task === 'command' ? { responseMimeType: 'application/json' } : {}) },
+        generationConfig: { temperature: 0.1, maxOutputTokens: task === 'money' ? 30 : 800, ...(task === 'command' ? { responseMimeType: 'application/json' } : {}) },
       }),
-    });
+    }));
     if (r.status === 429) return json({ error: 'busy' }, 429);
     if (!r.ok) return json({ error: 'upstream', status: r.status }, 502);
     const data = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };

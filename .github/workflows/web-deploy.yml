@@ -43,9 +43,18 @@ jobs:
         working-directory: web
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then echo "GEMINI_API_KEY secret is missing"; exit 1; fi
-          printf '%s' "$GEMINI_API_KEY" | npx --yes vercel@latest env add GEMINI_API_KEY production --force --token "$VERCEL_TOKEN" > /dev/null
+          # الاحتياطيين (من مشاريع تانية) بيتحطوا بس لو موجودين في GitHub Secrets.
+          for name in GEMINI_API_KEY GEMINI_API_KEY_2 GEMINI_API_KEY_3; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | npx --yes vercel@latest env add "$name" production --force --token "$VERCEL_TOKEN" > /dev/null
+              echo "$name set"
+            fi
+          done
       - name: Pull settings
         working-directory: web
         run: npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN"
