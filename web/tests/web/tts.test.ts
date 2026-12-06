@@ -83,3 +83,10 @@ describe('questions in «اتكلم»', () => {
     expect(resolveAction('افتح الكاميرا').kind).toBe('see');
   });
 });
+
+import { apiKeys } from '../../api/_keys';
+describe('up to 10 keys', () => {
+  it('keeps the order and skips missing ones', () => {
+    expect(apiKeys({ GEMINI_API_KEY: 'a', GEMINI_API_KEY_3: 'c', GEMINI_API_KEY_10: 'j' })).toEqual(['a', 'c', 'j']);
+  });
+});

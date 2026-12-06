@@ -6,8 +6,11 @@ export const REST_MS = 15 * 60 * 1000;
 const restingUntil = new Map<string, number>();
 
 /** المفاتيح بالترتيب: الأساسي وبعده الاحتياطيين (كل واحد من مشروع مختلف، لأن الحد على المشروع). */
+export const MAX_KEYS = 10;
+
 export function apiKeys(env: Record<string, string | undefined>): string[] {
-  return [env.GEMINI_API_KEY, env.GEMINI_API_KEY_2, env.GEMINI_API_KEY_3].filter((k): k is string => !!k);
+  const names = ['GEMINI_API_KEY', ...Array.from({ length: MAX_KEYS - 1 }, (_, i) => `GEMINI_API_KEY_${i + 2}`)];
+  return names.map((n) => env[n]).filter((k): k is string => !!k);
 }
 
 /** نفس الطلب بالمفتاح اللي بعده لو اللي قبله رجّع 429 (الحد خلص). */
