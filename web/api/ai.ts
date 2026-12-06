@@ -22,6 +22,10 @@ export function parseMoney(text: string): number | null {
 
 export async function handle(req: Request, env: Record<string, string | undefined>, fetcher: typeof fetch = fetch): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  // الطلب لازم يكون من صفحتنا (عشان محدش تاني يخلّص حصة Gemini المجانية).
+  const origin = req.headers.get('origin');
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  if (!origin || !host || new URL(origin).host !== host) return json({ error: 'forbidden' }, 403);
   const key = env.GEMINI_API_KEY;
   if (!key) return json({ error: 'not_configured' }, 503);
 

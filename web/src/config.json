@@ -1,0 +1,9 @@
+{
+  "_comment": "توقيتات نسخة الويب (W02). بالمللي ثانية. تقدير لحد التجربة على الموبايل.",
+  "ai_timeout_ms": 25000,
+  "mic_timeout_ms": 10000,
+  "local_ocr_timeout_ms": 60000,
+  "money_frame_gap_ms": 120,
+  "money_review_crop_px": 640,
+  "read_frame_px": 1600
+}

@@ -7,8 +7,9 @@ import { moneySettings } from './money/settings';
 import type { ParsedReminder, Reminder } from './reminders/types';
 import { browserStorage, Settings, type Speed } from './settings';
 import { listenOnce, micSupported } from './speech/listen';
-import { Speaker } from './speech/speaker';
+import { browserSynth, Speaker } from './speech/speaker';
 import { t } from './strings';
+import config from './config.json';
 import {
   parseReminder,
   parseVoiceCommand,
@@ -28,8 +29,9 @@ const store = new ReminderStore(storage);
 const message = el('div', { className: 'message' });
 message.setAttribute('role', 'status');
 const speaker = new Speaker(
+  browserSynth(),
   () => settings.rate,
-  (text, announce) => {
+  (text: string, announce: boolean) => {
     message.textContent = text;
     message.setAttribute('aria-live', announce ? 'assertive' : 'off');
   },
@@ -128,8 +130,24 @@ function see() {
       button(t('stopButton'), home),
     ),
   );
+  // التطبيق راح الخلفية: الكاميرا تقفل، ولما يرجع تفتح تاني وتقول إنها شغالة (11-edge-cases).
+  const onVisibility = async () => {
+    if (!running) return;
+    if (document.hidden) {
+      paused = true;
+      camera.stop();
+      logic.reset();
+    } else if (!camera.running) {
+      if ((await camera.start()) === 'ok' && running) {
+        paused = busy;
+        speaker.say(t('webCameraBack'), 'user');
+      }
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
   show(s, () => {
     running = false;
+    document.removeEventListener('visibilitychange', onVisibility);
     camera.stop();
     speaker.stop();
   });
@@ -143,12 +161,12 @@ function see() {
     if (checking || !canUseAi()) return;
     const c = logic.unsureCandidates().find((x) => x.average >= money.low);
     if (!c) return;
-    const frame = camera.grab(640, c.box);
+    const frame = camera.grab(config.money_review_crop_px, c.box);
     if (!frame) return;
     checking = true;
     const r = await askAi('money', toJpegBase64(frame));
     checking = false;
-    if (running && r.ok && r.value === c.value) logic.confirm(c.box, c.value, clock());
+    if (running && r.ok && r.value === c.value) logic.confirm(c.id, c.value, clock());
   }
 
   async function loop() {
@@ -162,19 +180,23 @@ function see() {
           if (out.some((x) => x.kind === 'unsureCloser' || x.kind === 'unsureTip')) void reviewUnsure();
         }
       }
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, config.money_frame_gap_ms));
     }
   }
 
+  let busy = false;
   async function withFrame(work: (frame: HTMLCanvasElement) => Promise<void>) {
-    const frame = camera.grab(1600);
+    if (busy) return speaker.say(t('webStillWorking'), 'user');
+    const frame = camera.grab(config.read_frame_px);
     if (!frame) return speaker.say(t('ocrNoFrame'), 'user');
     const problem = checkCanvas(frame);
     if (problem) return speaker.say(t(qualityPhraseKey[problem]), 'user');
     paused = true;
+    busy = true;
     try {
       await work(frame);
     } finally {
+      busy = false;
       paused = false;
       logic.reset();
     }
@@ -241,11 +263,18 @@ function talk() {
   );
   yesNo.hidden = true;
 
+  let open = true;
+  let stopListening: (() => void) | null = null;
   const mic = button(t('webTalkMic'), async () => {
     if (!micSupported()) return speaker.say(t('webTalkMicUnsupported'), 'user');
+    if (stopListening) return; // مستني الكلام خلاص
     speaker.stop();
     mic.textContent = t('webTalkListen');
-    const r = await listenOnce();
+    const l = listenOnce();
+    stopListening = l.abort;
+    const r = await l.result;
+    stopListening = null;
+    if (!open) return;
     mic.textContent = t('webTalkMic');
     if (!r.ok) {
       return speaker.say(t(r.reason === 'denied' ? 'webTalkMicDenied' : r.reason === 'unsupported' ? 'webTalkMicUnsupported' : 'webTalkNotHeard'), 'user');
@@ -265,7 +294,11 @@ function talk() {
     el('h1', { textContent: t('talkButton'), tabIndex: -1 }),
     mic, message, yesNo, form,
     button(t('closeButton'), home, 'secondary'),
-  ), () => speaker.stop());
+  ), () => {
+    open = false;
+    stopListening?.();
+    speaker.stop();
+  });
   message.textContent = t('webTalkHint');
 
   function ask(text: string) {

@@ -62,9 +62,19 @@ describe('money logic', () => {
     const { t } = run(logic, Array(5).fill([det(200, 0.8)]));
     const c = logic.unsureCandidates()[0];
     expect(c.value).toBe(200);
-    logic.confirm(c.box, 200, t);
+    logic.confirm(c.id, 200, t);
     const { out } = run(logic, [[det(200, 0.8)]], t + 0.1);
     expect(out).toEqual([{ kind: 'scene', values: [200] }]);
+  });
+
+  it('Gemini answer arriving after the note changed is ignored', () => {
+    const logic = new MoneyLogic(s);
+    let r = run(logic, Array(5).fill([det(50, 0.8)]));
+    const c = logic.unsureCandidates()[0];
+    r = run(logic, Array(5).fill([det(100, 0.8)]), r.t); // اتبدّلت في نفس المكان
+    logic.confirm(c.id, 50, r.t);
+    r = run(logic, Array(3).fill([det(100, 0.8)]), r.t);
+    expect(r.out.some((x) => x.kind === 'scene')).toBe(false);
   });
 
   it('count mode: adds a presentation once, waits for empty camera', () => {

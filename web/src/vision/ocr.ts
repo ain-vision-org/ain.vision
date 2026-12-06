@@ -1,14 +1,21 @@
 // قراية المكتوب جوه الموبايل (Tesseract.js، Apache-2.0). احتياطي لما Gemini مش متاح أو المستخدم مش موافق.
 import type { Worker } from 'tesseract.js';
+import config from '../config.json';
 
 let worker: Promise<Worker> | null = null;
 
 function getWorker(): Promise<Worker> {
-  worker ??= import('tesseract.js').then((m) => m.createWorker(['ara', 'eng']));
+  // لو فشل (مثلًا أول مرة من غير نت)، المرة الجاية يحاول تاني بدل ما يفضل بايظ.
+  worker ??= import('tesseract.js')
+    .then((m) => m.createWorker(['ara', 'eng']))
+    .catch((e: unknown) => {
+      worker = null;
+      throw e;
+    });
   return worker;
 }
 
-export async function readLocally(c: HTMLCanvasElement, timeoutMs = 60000): Promise<string> {
+export async function readLocally(c: HTMLCanvasElement, timeoutMs = config.local_ocr_timeout_ms): Promise<string> {
   const w = await withTimeout(getWorker(), timeoutMs);
   const result = await withTimeout(w.recognize(c), timeoutMs);
   return cleanText(result.data.text);

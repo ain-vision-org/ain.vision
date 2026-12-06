@@ -1,3 +1,5 @@
+import config from '../config.json';
+
 // المايك بيفتح بعد ضغطة بس (قرار 26). محرّك المتصفح (كروم بيبعت الصوت لخدمة جوجل)، والكتابة احتياطي دايمًا.
 type Rec = {
   lang: string;
@@ -19,10 +21,12 @@ export const micSupported = () => ctor() !== null;
 
 export type ListenResult = { ok: true; text: string } | { ok: false; reason: 'unsupported' | 'denied' | 'nothing' };
 
-export function listenOnce(timeoutMs = 10000): Promise<ListenResult> {
+/** [abort] بيقفل المايك على طول (لما المستخدم يخرج من الشاشة). */
+export function listenOnce(timeoutMs = config.mic_timeout_ms): { result: Promise<ListenResult>; abort: () => void } {
   const C = ctor();
-  if (!C) return Promise.resolve({ ok: false, reason: 'unsupported' });
-  return new Promise((resolve) => {
+  if (!C) return { result: Promise.resolve({ ok: false, reason: 'unsupported' }), abort: () => undefined };
+  let abort = () => undefined as void;
+  const result = new Promise<ListenResult>((resolve) => {
     const r = new C();
     let done = false;
     const finish = (res: ListenResult) => {
@@ -43,10 +47,12 @@ export function listenOnce(timeoutMs = 10000): Promise<ListenResult> {
     r.onerror = (e) =>
       finish({ ok: false, reason: e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'denied' : 'nothing' });
     r.onend = () => finish({ ok: false, reason: 'nothing' });
+    abort = () => finish({ ok: false, reason: 'nothing' });
     try {
       r.start();
     } catch {
       finish({ ok: false, reason: 'nothing' });
     }
   });
+  return { result, abort: () => abort() };
 }

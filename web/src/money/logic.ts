@@ -101,13 +101,13 @@ export class MoneyLogic {
   }
 
   /** الورق اللي لسه مش متأكد منه (للمراجعة بـ Gemini): أعلى فئة ومكانها ومتوسطها. */
-  unsureCandidates(): { value: number; average: number; box: Box }[] {
-    const out: { value: number; average: number; box: Box }[] = [];
+  unsureCandidates(): { id: number; value: number; average: number; box: Box }[] {
+    const out: { id: number; value: number; average: number; box: Box }[] = [];
     for (const b of this.bills) {
       if (b.saidValue !== null || !b.seenNow) continue;
       const v = b.verdict(this.s);
       if (!v || v.value === null || v.average >= this.s.high) continue;
-      out.push({ value: v.value, average: v.average, box: b.box });
+      out.push({ id: b.id, value: v.value, average: v.average, box: b.box });
     }
     return out;
   }
@@ -186,10 +186,13 @@ export class MoneyLogic {
     this.lastUnsure = null;
   }
 
-  /** Gemini أكّد إن الورقة دي قيمتها [value]: بتتقال زي ورقة واثق منها. */
-  confirm(box: Box, value: number, now: number) {
-    const b = this.bills.find((x) => x.box.iou(box) > 0.5 || x.box.contains(box.centerX, box.centerY));
-    if (!b || b.saidValue !== null) return;
+  /**
+   * Gemini أكّد نفس قيمة الموديل للورقة [id]. بتتقال بس لو نفس الورقة لسه قدامه والموديل لسه شايفها
+   * بنفس القيمة (YOLO هو الوحيد اللي يحدد القيمة، Gemini بيأكّد بس).
+   */
+  confirm(id: number, value: number, now: number) {
+    const b = this.bills.find((x) => x.id === id);
+    if (!b || b.saidValue !== null || !b.seenNow || b.verdict(this.s)?.value !== value) return;
     b.saidValue = value;
     b.fresh = false;
     b.refArea = b.box.area;

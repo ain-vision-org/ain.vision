@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_MODEL, handle, parseMoney } from '../../api/ai';
 
 const image = 'A'.repeat(200);
-const req = (body: unknown) => new Request('http://x/api/ai', { method: 'POST', body: JSON.stringify(body) });
+const req = (body: unknown, origin = 'https://ain.example') =>
+  new Request('https://ain.example/api/ai', {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { origin, host: 'ain.example' },
+  });
 const gemini = (text: string, status = 200) =>
   vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status }));
 
@@ -43,6 +48,13 @@ describe('gemini proxy', () => {
   it('rejects unknown tasks and tiny images', async () => {
     expect((await handle(req({ task: 'chat', image }), { GEMINI_API_KEY: 'k' }, gemini('x'))).status).toBe(400);
     expect((await handle(req({ task: 'read', image: 'x' }), { GEMINI_API_KEY: 'k' }, gemini('x'))).status).toBe(400);
+  });
+
+  it('rejects requests from other sites', async () => {
+    const f = gemini('x');
+    const r = await handle(req({ task: 'read', image }, 'https://evil.example'), { GEMINI_API_KEY: 'k' }, f);
+    expect(r.status).toBe(403);
+    expect(f).not.toHaveBeenCalled();
   });
 
   it('money answer only accepts real Egyptian values', () => {

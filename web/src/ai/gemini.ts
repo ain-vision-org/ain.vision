@@ -4,7 +4,9 @@
 export type AiFailure = 'offline' | 'busy' | 'failed';
 export type AiResult<T> = { ok: true; value: T } | { ok: false; reason: AiFailure };
 
-export const AI_TIMEOUT_MS = 25000;
+import config from '../config.json';
+
+export const AI_TIMEOUT_MS = config.ai_timeout_ms;
 
 export async function askAi<T extends 'read' | 'scene' | 'money'>(
   task: T,
@@ -27,7 +29,8 @@ export async function askAi<T extends 'read' | 'scene' | 'money'>(
     const value = task === 'money' ? (data.value ?? null) : (data.text ?? '');
     return { ok: true, value: value as never };
   } catch {
-    return { ok: false, reason: controller.signal.aborted ? 'failed' : 'offline' };
+    // من غير نت = offline. أي فشل تاني والنت موجود (مهلة، رد بايظ) = failed.
+    return { ok: false, reason: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'failed' };
   } finally {
     clearTimeout(timer);
   }

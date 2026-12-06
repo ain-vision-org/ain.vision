@@ -27,6 +27,8 @@ model/models/
 *.pt
 *.pth
 *.onnx
+# W02: نفس موديل الفلوس النهائي (money.tflite) بصيغة المتصفح. ده الملف الوحيد المسموح.
+!web/public/model/money.onnx
 *.h5
 *.ckpt
 *.weights
