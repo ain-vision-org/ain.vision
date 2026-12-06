@@ -1,0 +1,86 @@
+// صوت Gemini (W08): نص ← كلام بالعامية المصرية. المفتاح في GEMINI_API_KEY على Vercel بس.
+// مفيش أي سجل للنص (ممكن يكون اسم دوا). بيرجّع WAV جاهز يتشغّل.
+
+/** نفس server/settings.toml [gemini] tts (اختبار بيتأكد). GEMINI_TTS_MODEL على Vercel بيغيّره من غير كود. */
+export const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+/** نفس voice/voice_config.json: أول صوت في voices، والـ style. */
+export const VOICE = 'Kore';
+export const STYLE = 'اتكلم بالعامية المصرية بهدوء ووضوح، بسرعة عادية.';
+export const MAX_CHARS = 700;
+export const TIMEOUT_MS = 15000;
+
+function json(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+}
+
+/** PCM 16-bit mono ← WAV. */
+export function pcmToWav(pcm: Uint8Array, rate: number): Uint8Array {
+  const out = new Uint8Array(44 + pcm.length);
+  const v = new DataView(out.buffer);
+  const str = (o: number, s: string) => { for (let i = 0; i < s.length; i++) out[o + i] = s.charCodeAt(i); };
+  str(0, 'RIFF');
+  v.setUint32(4, 36 + pcm.length, true);
+  str(8, 'WAVE');
+  str(12, 'fmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  str(36, 'data');
+  v.setUint32(40, pcm.length, true);
+  out.set(pcm, 44);
+  return out;
+}
+
+export async function handle(req: Request, env: Record<string, string | undefined>, fetcher: typeof fetch = fetch): Promise<Response> {
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  const origin = req.headers.get('origin');
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  if (!origin || !host || new URL(origin).host !== host) return json({ error: 'forbidden' }, 403);
+  const key = env.GEMINI_API_KEY;
+  if (!key) return json({ error: 'not_configured' }, 503);
+  let text = '';
+  try {
+    text = String(((await req.json()) as { text?: unknown }).text ?? '').trim();
+  } catch {
+    return json({ error: 'bad_request' }, 400);
+  }
+  if (!text || text.length > MAX_CHARS) return json({ error: 'bad_request' }, 400);
+
+  const model = env.GEMINI_TTS_MODEL || DEFAULT_TTS_MODEL;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `${STYLE}\n${text}` }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { languageCode: 'ar-EG', voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } },
+        },
+      }),
+    });
+    if (r.status === 429) return json({ error: 'busy' }, 429);
+    if (!r.ok) return json({ error: 'upstream', status: r.status }, 502);
+    const data = (await r.json()) as { candidates?: { content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] } }[] };
+    const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+    if (!part?.data) return json({ error: 'empty' }, 502);
+    const rate = Number(/rate=(\d+)/.exec(part.mimeType ?? '')?.[1] ?? 24000);
+    const wav = pcmToWav(Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0)), rate);
+    return new Response(wav.buffer as ArrayBuffer, { status: 200, headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' } });
+  } catch {
+    return json({ error: controller.signal.aborted ? 'timeout' : 'upstream' }, 504);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function POST(req: Request): Promise<Response> {
+  return handle(req, process.env);
+}
