@@ -4,9 +4,8 @@ import { apiKeys, withKeys } from './_keys.js';
 
 /** نفس server/settings.toml [gemini] tts (اختبار بيتأكد). GEMINI_TTS_MODEL على Vercel بيغيّره من غير كود. */
 export const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
-/** نفس voice/voice_config.json: أول صوت في voices، والـ style. */
+/** نفس voice/voice_config.json: أول صوت في voices. اللهجة من languageCode بس: أي تعليمات في النص كان بيقراها بصوت عالي. */
 export const VOICE = 'Kore';
-export const STYLE = 'اتكلم بالعامية المصرية بهدوء ووضوح، بسرعة عادية.';
 export const MAX_CHARS = 700;
 export const TIMEOUT_MS = 15000;
 
@@ -82,7 +81,7 @@ async function once(req: Request, env: Record<string, string | undefined>, fetch
       signal: controller.signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: `${STYLE}\n${text}` }] }],
+        contents: [{ parts: [{ text }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: { languageCode: 'ar-EG', voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } },
