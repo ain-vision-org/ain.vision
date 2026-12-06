@@ -1,0 +1,42 @@
+/* نفس ألوان ومقاسات التطبيق (app/lib/theme/ain_theme.dart، قرار 25). */
+:root {
+  --bg: #0b0c0f;
+  --surface: #16171b;
+  --primary: #5cd3ff;
+  --text: #f4f7fb;
+  --text2: #c2cad6;
+  --overlay: rgba(11, 12, 15, 0.9);
+  --gap: 16px;
+  --pad: 24px;
+  --radius: 20px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { font-family: system-ui, 'Segoe UI', Tahoma, sans-serif; font-size: 22px; line-height: 1.5; }
+#app { min-height: 100%; display: flex; flex-direction: column; }
+.screen { flex: 1; display: flex; flex-direction: column; gap: var(--gap); padding: var(--pad); min-height: 100dvh; }
+h1 { font-size: 40px; margin: 0; }
+p { margin: 0; color: var(--text2); }
+button, .btn {
+  font: inherit; font-size: 26px; font-weight: 700; color: var(--bg); background: var(--primary);
+  border: 0; border-radius: var(--radius); min-height: 88px; padding: 12px 20px; width: 100%; cursor: pointer;
+}
+button.secondary { background: var(--surface); color: var(--text); border: 2px solid var(--text2); }
+button.huge { flex: 1; font-size: 48px; min-height: 30dvh; }
+button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.row { display: flex; gap: var(--gap); }
+.row > * { flex: 1; }
+.message { font-size: 26px; color: var(--text); background: var(--surface); border-radius: var(--radius); padding: 16px; min-height: 2em; }
+.see { position: relative; padding: 0; gap: 0; }
+.see video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.see .tap { position: absolute; inset: 0; background: transparent; min-height: 0; border-radius: 0; }
+.see .panel { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--overlay); }
+.see .panel .message { background: transparent; padding: 0; }
+.see .panel button { min-height: 72px; font-size: 24px; }
+input[type=text] { font: inherit; font-size: 26px; width: 100%; padding: 16px; border-radius: var(--radius); border: 2px solid var(--text2); background: var(--surface); color: var(--text); }
+ul.list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+ul.list li { background: var(--surface); border-radius: var(--radius); padding: 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+ul.list li button { width: auto; min-height: 64px; font-size: 20px; }
+.ring { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; justify-content: center; gap: var(--gap); padding: var(--pad); z-index: 10; }
+.ring h1 { font-size: 48px; text-align: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
