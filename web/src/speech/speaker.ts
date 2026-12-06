@@ -79,11 +79,13 @@ export function browserSynth(): Synth {
     speechSynthesis.addEventListener?.('voiceschanged', pick);
   }
   return {
-    get available() { return ok && voice !== null; },
+    // على أندرويد كروم أحيانًا بيرجّع قايمة أصوات فاضية، والكلام بيشتغل برضه بمحرّك الموبايل.
+    // فبنتكلم طالما speechSynthesis موجود، حتى لو مالقيناش صوت عربي في القايمة.
+    get available() { return ok; },
     cancel: () => { if (ok) speechSynthesis.cancel(); },
     speak(text, rate, onEnd) {
       const u = new SpeechSynthesisUtterance(text);
-      u.voice = voice;
+      if (voice) u.voice = voice;
       u.lang = voice?.lang ?? 'ar-EG';
       u.rate = rate;
       u.onend = onEnd;
