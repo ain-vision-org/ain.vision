@@ -321,9 +321,11 @@ function talk() {
   }
 
   function handle(text: string) {
+    yesNo.hidden = true;
     if (pending) {
       if (/^(اه|آه|ايوه|أيوه|ايوة|أيوة|تمام|ماشي|نعم)/.test(text.trim())) return answer(true);
       if (/^(لا|لأ|لاء|مش عايز)/.test(text.trim())) return answer(false);
+      pending = null;
     }
     const cmd = parseVoiceCommand(text);
     if (cmd) {
@@ -365,7 +367,8 @@ function talk() {
       const w = timeWords(p.hour, p.minute);
       return ask(t('voiceConfirmation', { name: p.name, time: w.time, period: w.period, repeat: t(p.repeat === 'daily' ? 'voiceDaily' : 'voiceOnce') }));
     }
-    speaker.say(t('webTalkUnknown'), 'user');
+    // نقول اللي سمعناه عشان المستخدم يعرف المايك فهم إيه.
+    speaker.say(`${t('webTalkHeard', { text })} ${t('webTalkUnknown')}`, 'user');
   }
 }
 

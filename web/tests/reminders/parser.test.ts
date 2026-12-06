@@ -72,3 +72,19 @@ describe('parseReminder', () => {
     expect(parseReminder('   ')).toBeNull();
   });
 });
+
+describe('what Chrome speech recognition writes', () => {
+  it.each([
+    ['فكرني آخد الدواء الساعة التاسعة مساءً كل يوم', 21, 0, 'daily'],
+    ['فكرني اخد الدوا الساعه 9 م كل يوم.', 21, 0, 'daily'],
+    ['فكرني آخد الدوا الساعة 9:30 مساء', 21, 30, 'once'],
+    ['فكريني اكلم ماما الساعة 8 الصبح', 8, 0, 'once'],
+    ['يا عين فكرني اخد العلاج الساعه ٩ بليل كل يوم', 21, 0, 'daily'],
+  ])('%s', (text, hour, minute, repeat) => {
+    expect(parseReminder(text)).toMatchObject({ hour, minute, repeat });
+  });
+
+  it('still refuses a time without morning or evening', () => {
+    expect(parseReminder('فكرني اخد الدوا الساعه 9')).toBeNull();
+  });
+});

@@ -12,6 +12,10 @@ const HOUR_WORDS: Record<string, number> = {
   'تمانيه': 8, 'ثمانيه': 8, 'تسعه': 9,
   'عشره': 10, 'حداشر': 11, 'احداشر': 11,
   'اتناشر': 12, 'اثناشر': 12,
+  // الصيغ اللي محرّك الكلام بيكتبها كتير («الساعة التاسعة»).
+  'الواحده': 1, 'التانيه': 2, 'الثانيه': 2, 'التالته': 3, 'الثالثه': 3, 'الرابعه': 4,
+  'الخامسه': 5, 'السادسه': 6, 'السابعه': 7, 'التامنه': 8, 'الثامنه': 8, 'التاسعه': 9,
+  'العاشره': 10, 'الحداشر': 11, 'الاتناشر': 12,
 };
 
 /** الأرقام العربية (٠-٩) لأرقام عادية. */
@@ -32,12 +36,12 @@ function unifyLetters(source: string): string {
 }
 
 const DAY_WORDS = /(?:^|\s)(بكره|بكرا|بعد بكره|الاسبوع|الجمعه|السبت|الاحد|الاتنين|الثلاثاء|الاربعاء|الخميس)(?:\s|$)/;
-const COMMAND = /^(?:فكرني|ذكرني|نبهني|عايزك تفكرني)\s+(.+)$/;
-const TIME = /(?:الساعه|ساعه)\s+(\d{1,2}|[ء-ي]+)(?:\s+(ونص|وربع|الا\s+ربع))?/;
+const COMMAND = /^(?:يا عين\s+)?(?:فكرني|فكريني|ذكرني|ذكريني|نبهني|نبهيني|عايزك تفكرني)\s+(.+)$/;
+const TIME = /(?:الساعه|ساعه)\s+(\d{1,2}|[ء-ي]+)(?::(\d{2}))?(?:\s+(ونص|وربع|الا\s+ربع))?/;
 
 /** «فكّرني…»: الصبح/بالليل لازم تتقال للساعات 1-12. */
 export function parseReminder(input: string): ParsedReminder | null {
-  const text = unifyLetters(toWesternDigits(input)).replace(/\s+/g, ' ').trim();
+  const text = unifyLetters(toWesternDigits(input)).replace(/[.؟?!]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (text.length === 0) return null;
   // تذكير ليوم معيّن محتاج تقويم: مش مدعوم.
   if (DAY_WORDS.test(text)) return null;
@@ -52,9 +56,10 @@ export function parseReminder(input: string): ParsedReminder | null {
 
   const timeEnd = time.index + time[0].length;
   const after = body.substring(timeEnd);
-  const morning = /(?:الصبح|صباحا|الفجر)/.test(after);
-  const night = /(?:بالليل|الليل)/.test(after);
-  const evening = /(?:بالليل|الليل|المسا|مساء|بالضهر|الضهر|العصر)/.test(after);
+  // «ص» و«م» لوحدهم: محرّك الكلام بيكتب «9 م» أو «9:00 ص».
+  const morning = /(?:الصبح|صباحا|صباح|الفجر|(?:^|\s)ص(?:\s|$))/.test(after);
+  const night = /(?:بالليل|الليل|بليل)/.test(after);
+  const evening = /(?:بالليل|الليل|بليل|المسا|مساء|بالضهر|الضهر|العصر|(?:^|\s)م(?:\s|$))/.test(after);
   if (morning === evening && hour <= 12) return null;
   if (hour > 12 && (morning || evening)) return null;
   if (hour === 0 && (morning || evening)) return null;
@@ -65,8 +70,9 @@ export function parseReminder(input: string): ParsedReminder | null {
       hour += 12;
     }
   }
-  let minute = 0;
-  const fraction = time[2];
+  let minute = time[2] !== undefined ? Number(time[2]) : 0;
+  if (minute > 59) return null;
+  const fraction = time[3];
   if (fraction === 'ونص') minute = 30;
   if (fraction === 'وربع') minute = 15;
   if (fraction !== undefined && fraction.includes('ربع') && fraction.startsWith('الا')) {
