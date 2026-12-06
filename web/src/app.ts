@@ -317,7 +317,7 @@ function talk() {
           return speaker.say(t('webTalkToday', { items: items.join(t('sceneSeparator') + ' ') }), 'user');
         }
         case 'delete': {
-          const r = store.findByName(cmd.argument ?? '');
+          const r = store.findByName(cmd.argument ?? '')[0];
           if (!r) return speaker.say(t('webTalkNotFound', { name: cmd.argument ?? '' }), 'user');
           pending = { kind: 'delete', r };
           return ask(t('webTalkDeleteAsk', { name: r.name }));
