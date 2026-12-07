@@ -4,7 +4,7 @@ import config from '../config.json';
 import type { Synth } from './speaker';
 
 // v3: الأصوات القديمة كان فيها جملة التعليمات (v1) أو التشويش في الآخر (v2)، فبتتمسح.
-const CACHE = 'ain-voice-v3';
+const CACHE = 'ain-voice-v4';
 
 export function geminiSynth(fallback: Synth, allowed: () => boolean, fetcher: typeof fetch = fetch): Synth {
   const memory = new Map<string, string>(); // نص ← رابط الصوت في الذاكرة

@@ -40,18 +40,29 @@ export function cleanTail(pcm: Uint8Array, rate = 24000): Uint8Array {
   const win = Math.round(rate * 0.05);
   const windows = Math.floor(n / win);
   const quiet: boolean[] = [];
+  const rms: number[] = [];
   for (let w = 0; w < windows; w++) {
     let sum = 0;
     for (let i = w * win; i < (w + 1) * win; i++) sum += samples[i] * samples[i];
-    quiet.push(Math.sqrt(sum / win) < 300);
+    rms.push(Math.sqrt(sum / win));
+    quiet.push(rms[w] < 300);
   }
   let end = n;
+  // تشويش عالي في آخر 0.6 ثانية بعد وقفة قصيرة: أعلى من ضعف الكلام العادي، فبنقص من عند الوقفة.
+  const loud = rms.filter((r) => r >= 300).sort((a, b) => a - b);
+  const median = loud.length ? loud[Math.floor(loud.length / 2)] : 0;
+  for (let w = Math.max(1, windows - 12); median && w < windows; w++) {
+    if (rms[w] <= 2.2 * median) continue;
+    let dip = -1;
+    for (let d = w - 1; d >= Math.max(0, w - 3); d--) if (rms[d] < 0.3 * median) { dip = d; break; }
+    if (dip >= 0) { end = (dip + 1) * win; break; }
+  }
   for (let w = windows - 1, run = 0; w >= 0; w--) {
     if (quiet[w]) {
       run++;
       if (run >= 3) {
         const tail = n - (w + run) * win;
-        if (tail > 0 && tail < rate * 0.6) end = (w + 1) * win;
+        if (tail > 0 && tail < rate * 0.6) end = Math.min(end, (w + 1) * win);
         break;
       }
     } else run = 0;

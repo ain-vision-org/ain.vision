@@ -148,6 +148,16 @@ describe('walkie-talkie noise at the end', () => {
     expect(after.length / 2 / 24000).toBeLessThan(1.25);
     expect(after.length / 2 / 24000).toBeGreaterThan(0.95);
   });
+  it('drops a loud burst after a very short dip at the end', () => {
+    const before = pcm([[1.5, 5000], [0.05, 500], [0.15, 25000]]);
+    const after = cleanTail(before);
+    expect(after.length / 2 / 24000).toBeLessThan(1.6);
+    expect(after.length / 2 / 24000).toBeGreaterThan(1.4);
+  });
+  it('keeps loud normal speech at the end', () => {
+    const before = pcm([[1.5, 5000], [0.3, 9000]]);
+    expect(cleanTail(before).length).toBe(before.length);
+  });
   it('keeps a real second sentence after a pause', () => {
     const before = pcm([[1, 8000], [0.3, 0], [1.2, 8000]]);
     expect(cleanTail(before).length).toBe(before.length);

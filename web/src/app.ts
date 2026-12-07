@@ -341,9 +341,28 @@ function see(firstAction: Action['kind'] | null = null) {
 
   const tap = button(t('webTapToTalk'), () => void onTap(), 'tap');
   tap.style.opacity = '0';
+  // زرارين صغيرين للعرض بس: العد، والرجوع للفلوس عادي.
+  const countBtn = button(t('webDemoCount'), () => {
+    speaker.stop();
+    if (!logic.counting) {
+      logic.startCount();
+      countBtn.textContent = t('webDemoCountEnd');
+      speaker.say(t('moneyCountStart'), 'user');
+    } else {
+      countBtn.textContent = t('webDemoCount');
+      speaker.say(t('moneyCountFinished', { amount: egyptianNumber(logic.endCount()) }), 'user');
+    }
+  });
+  const moneyBtn = button(t('webDemoMoney'), () => {
+    speaker.stop();
+    if (logic.counting) logic.endCount();
+    countBtn.textContent = t('webDemoCount');
+    logic.reset();
+  });
   const s = el('section', { className: 'screen see' },
     camera.video, tap,
-    el('div', { className: 'panel' }, el('p', { className: 'sr', textContent: t('webTapToTalk') }), message));
+    el('div', { className: 'panel' }, el('p', { className: 'sr', textContent: t('webTapToTalk') }), message,
+      el('div', { className: 'demo' }, countBtn, moneyBtn)));
 
   const onVisibility = async () => {
     if (!running) return;
@@ -427,7 +446,8 @@ function see(firstAction: Action['kind'] | null = null) {
         if (!running) break;
         if (dets && !paused) {
           const out = logic.update(dets, clock());
-          sayMoney(out);
+          // من غير كلام زيادة: القيمة والعد بس، و«قرّب الورقة» مايتقالش لوحده.
+          sayMoney(out.filter((x) => x.kind !== 'unsureCloser' && x.kind !== 'unsureTip' && x.kind !== 'nothing'));
           if (out.some((x) => x.kind === 'unsureCloser' || x.kind === 'unsureTip')) void reviewUnsure();
         }
       }
