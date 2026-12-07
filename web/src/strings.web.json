@@ -92,5 +92,7 @@
   "webDemoMoney": "الفلوس بس",
   "moneyCountStart": "بنعد.",
   "moneyCountFinished": "المجموع {amount} جنيه.",
-  "moneyCountReady": "جاهز."
+  "moneyCountReady": "",
+  "moneyCountAdded": "{notes}. {total}",
+  "moneyCountTotal": "المجموع {amount} جنيه."
 }
