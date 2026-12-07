@@ -1,7 +1,7 @@
 {
   "_comment": "جمل نسخة الويب بس (W02). الجمل المشتركة في app/lib/l10n/app_ar.arb. بالعامية المصرية.",
   "webAppName": "عين",
-  "webHomeHint": "دوس «شوف» عشان الكاميرا، أو «اتكلم» عشان تكلمني.",
+  "webHomeHint": "",
   "webBack": "رجوع",
   "webSettings": "الإعدادات",
   "webLoadingModel": "بجهّز موديل الفلوس، ثانية واحدة.",
