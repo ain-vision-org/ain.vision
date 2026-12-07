@@ -75,6 +75,27 @@ jobs:
         working-directory: app
         run: flutter test
 
+  web:
+    name: Web app check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: npm ci
+        working-directory: web
+        run: npm ci
+      - name: TypeScript and tests
+        working-directory: web
+        run: npm run check
+      - name: Build
+        working-directory: web
+        run: npm run build
+
   server:
     name: Server tests
     runs-on: ubuntu-latest

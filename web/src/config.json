@@ -1,0 +1,21 @@
+{
+  "_comment": "توقيتات نسخة الويب (W02). بالمللي ثانية. تقدير لحد التجربة على الموبايل.",
+  "ai_timeout_ms": 25000,
+  "mic_timeout_ms": 10000,
+  "local_ocr_timeout_ms": 60000,
+  "money_frame_gap_ms": 120,
+  "money_review_crop_px": 640,
+  "read_frame_px": 2048,
+  "voice_rms_threshold": 0.015,
+  "voice_silence_ms": 1200,
+  "voice_wait_ms": 5000,
+  "voice_max_ms": 8000,
+  "tts_timeout_ms": 8000,
+  "tts_busy_pause_ms": 600000,
+  "tts_max_chars": 700,
+  "gps_timeout_ms": 12000,
+  "gps_max_age_ms": 30000,
+  "gps_rough_meters": 100,
+  "where_timeout_ms": 10000,
+  "chat_history_turns": 6
+}

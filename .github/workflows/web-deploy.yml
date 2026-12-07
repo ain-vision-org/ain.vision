@@ -1,0 +1,76 @@
+# W05: رفع نسخة الويب على Vercel (الخطة المجانية Hobby) من GitHub Actions.
+# Vercel المجاني مابيربطش مستودع خاص تبع منظمة، فالبناء بيحصل هنا وبيترفع جاهز (--prebuilt).
+# المفاتيح في GitHub Secrets بس: VERCEL_TOKEN وGEMINI_API_KEY. مفيش أي مفتاح في الكود.
+name: web-deploy
+
+on:
+  push:
+    branches: [main, claude/web-mvp]
+    paths: ['web/**', 'app/lib/l10n/app_ar.arb', 'app/assets/config/**', '.github/workflows/web-deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy to Vercel
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: npm ci
+        working-directory: web
+        run: npm ci
+      - name: Tests
+        working-directory: web
+        run: npm run check
+      - name: Link the Vercel project (creates it the first time)
+        working-directory: web
+        run: npx --yes vercel@latest link --yes --project ain-vision --token "$VERCEL_TOKEN"
+      - name: Gemini key on Vercel (from GitHub Secrets)
+        working-directory: web
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+          GEMINI_API_KEY_5: ${{ secrets.GEMINI_API_KEY_5 }}
+          GEMINI_API_KEY_6: ${{ secrets.GEMINI_API_KEY_6 }}
+          GEMINI_API_KEY_7: ${{ secrets.GEMINI_API_KEY_7 }}
+          GEMINI_API_KEY_8: ${{ secrets.GEMINI_API_KEY_8 }}
+          GEMINI_API_KEY_9: ${{ secrets.GEMINI_API_KEY_9 }}
+          GEMINI_API_KEY_10: ${{ secrets.GEMINI_API_KEY_10 }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then echo "GEMINI_API_KEY secret is missing"; exit 1; fi
+          # الاحتياطيين (من مشاريع تانية) بيتحطوا بس لو موجودين في GitHub Secrets.
+          for name in GEMINI_API_KEY GEMINI_API_KEY_2 GEMINI_API_KEY_3 GEMINI_API_KEY_4 GEMINI_API_KEY_5 GEMINI_API_KEY_6 GEMINI_API_KEY_7 GEMINI_API_KEY_8 GEMINI_API_KEY_9 GEMINI_API_KEY_10; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | npx --yes vercel@latest env add "$name" production --force --token "$VERCEL_TOKEN" > /dev/null
+              echo "$name set"
+            fi
+          done
+      - name: Pull settings
+        working-directory: web
+        run: npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN"
+      - name: Build
+        working-directory: web
+        run: npx --yes vercel@latest build --prod --token "$VERCEL_TOKEN"
+      - name: Deploy
+        working-directory: web
+        run: |
+          url=$(npx --yes vercel@latest deploy --prebuilt --prod --token "$VERCEL_TOKEN")
+          echo "Deployed: $url"
+          echo "### $url" >> "$GITHUB_STEP_SUMMARY"
