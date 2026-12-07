@@ -18,6 +18,7 @@ import { recordUtterance } from './speech/recorder';
 import { browserSynth, Speaker } from './speech/speaker';
 import { t } from './strings';
 import { button, el } from './ui/dom';
+import { icon, type IconName } from './ui/icons';
 import { Camera, toJpegBase64 } from './vision/camera';
 import { readLocally } from './vision/ocr';
 import { checkCanvas, qualityPhraseKey } from './vision/quality';
@@ -65,14 +66,16 @@ function enter(name: string) {
 window.addEventListener('popstate', () => home());
 
 function bottomBar(current: Tab): HTMLElement {
-  const tabs: [Tab, string, () => void][] = [
-    ['home', 'tabHome', home],
-    ['reminders', 'tabReminders', remindersScreen],
-    ['settings', 'tabSettings', settingsScreen],
+  const tabs: [Tab, string, IconName, () => void][] = [
+    ['home', 'tabHome', 'home', home],
+    ['reminders', 'tabReminders', 'alarm', remindersScreen],
+    ['settings', 'tabSettings', 'settings', settingsScreen],
   ];
-  return el('nav', { className: 'bottombar', label: t('tabHome') },
-    ...tabs.map(([tab, key, go]) => {
-      const b = button(t(key), () => { if (tab !== current) { if (tab !== 'home') enter(tab); go(); } }, tab === current ? 'active' : '');
+  return el('nav', { className: 'bottombar' },
+    ...tabs.map(([tab, key, ic, go]) => {
+      const b = button('', () => { if (tab !== current) { if (tab !== 'home') enter(tab); go(); } }, tab === current ? 'active' : '');
+      b.append(icon(ic, 32), el('span', { textContent: t(key) }));
+      b.setAttribute('aria-label', t(key));
       if (tab === current) b.setAttribute('aria-current', 'page');
       return b;
     }),
@@ -291,12 +294,19 @@ function consentScreen(next: () => void) {
 
 // ───────────── الرئيسية
 
+function bigButton(label: string, ic: IconName, primary: boolean, onClick: () => void) {
+  const b = button('', onClick, primary ? 'big primary' : 'big');
+  b.append(icon(ic, 72), el('span', { textContent: label }));
+  b.setAttribute('aria-label', label);
+  return b;
+}
+
 function home() {
+  // زي التطبيق القديم: زرارين بس مالين الشاشة، من غير عنوان ظاهر. الجملة بتتقال ومش بتتكتب.
   show(el('section', { className: 'screen home' },
-    el('h1', { textContent: t('webAppName'), tabIndex: -1 }),
-    button(t('seeButton'), () => { enter('see'); see(); }, 'huge'),
-    button(t('talkButton'), () => { enter('talk'); talk(); }, 'huge'),
-    message,
+    el('h1', { className: 'sr', textContent: t('webAppName'), tabIndex: -1 }),
+    bigButton(t('seeButton'), 'see', true, () => { enter('see'); see(); }),
+    bigButton(t('talkButton'), 'mic', false, () => { enter('talk'); talk(); }),
   ), () => speaker.stop(), 'home');
   greet(t('webHomeHint'));
 }
@@ -331,9 +341,8 @@ function see(firstAction: Action['kind'] | null = null) {
 
   const tap = button(t('webTapToTalk'), () => void onTap(), 'tap');
   tap.style.opacity = '0';
-  const back = el('a', { href: '#', textContent: t('webSeeBack'), onclick: (e: Event) => { e.preventDefault(); history.back(); } });
   const s = el('section', { className: 'screen see' },
-    camera.video, tap, el('div', { className: 'corner' }, back),
+    camera.video, tap,
     el('div', { className: 'panel' }, el('p', { className: 'sr', textContent: t('webTapToTalk') }), message));
 
   const onVisibility = async () => {
@@ -505,14 +514,20 @@ function talk() {
   };
   renderToday();
 
-  const tap = button(t('webTalkTapAgain'), () => void listen(), 'tap talk-tap');
-  show(el('section', { className: 'screen talk' },
-    el('h1', { textContent: t('talkButton'), tabIndex: -1 }),
+  // من غير زراير: الشاشة كلها بتسمع. ضغطة في أي حتة = اتكلم.
+  const screen = el('section', { className: 'screen talk' },
+    el('h1', { className: 'sr', textContent: t('talkButton'), tabIndex: -1 }),
     el('h2', { textContent: t('webTodayTitle') }),
     list,
-    message,
-    tap,
-  ), () => {
+    el('div', { className: 'talk-message' }, message),
+    el('p', { className: 'talk-hint', textContent: t('webTalkTapAgain') }),
+  );
+  screen.setAttribute('role', 'button');
+  screen.setAttribute('aria-label', t('webTalkTapAgain'));
+  screen.tabIndex = 0;
+  screen.addEventListener('click', () => void listen());
+  screen.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void listen(); } });
+  show(screen, () => {
     open = false;
     ear.abort();
     speaker.stop();
